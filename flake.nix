@@ -12,6 +12,7 @@
       url = "github:systemfsoftware/comment-checker";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    dprint.url = "github:systemfsoftware/dprint";
     # Bend 2, for the release PR's laws and proofs (release-pr/). Apache-2.0.
     bend = {
       url = "github:bendlang/bend";
@@ -23,7 +24,7 @@
     };
   };
 
-  outputs = { self, nixpkgs, comment-checker, importPnpmLock, bend }:
+  outputs = { self, nixpkgs, comment-checker, dprint, importPnpmLock, bend }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
       forEachSystem = fn: nixpkgs.lib.genAttrs systems (system: fn nixpkgs.legacyPackages.${system});
@@ -59,8 +60,7 @@
       packages = forEachSystem (pkgs:
         let
           ipl = iplFor pkgs.stdenv.hostPlatform.system;
-          dprint = pkgs.callPackage ./nix/dprint.nix { };
-          cc = comment-checker.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker;
+          cc =comment-checker.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker;
           comment-checker-bwrap = pkgs.callPackage ./nix/comment-checker-bwrap.nix { comment-checker = cc; };
           denort = pkgs.callPackage ./nix/denort.nix { };
           sandbox = pkgs.callPackage ./nix/sandbox { };
@@ -88,10 +88,9 @@
             inherit (ipl) iplConfigHook;
           };
         in workspace // {
-          inherit dprint comment-checker-bwrap;
+          inherit comment-checker-bwrap;
           bendtt = pkgs.callPackage ./nix/bendtt.nix { bend = bend.packages.${pkgs.stdenv.hostPlatform.system}.default; };
           comment-checker = cc;
-          default = dprint;
           inherit sandbox;
           sandbox-proofs = proofs.sandbox-proofs;
           inherit (proofs)
@@ -415,7 +414,7 @@
       devShells = forEachSystem (pkgs: {
         default = pkgs.mkShell {
           packages = [
-            self.packages.${pkgs.stdenv.hostPlatform.system}.dprint
+            dprint.packages.${pkgs.stdenv.hostPlatform.system}.default
             self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker-bwrap
             self.packages.${pkgs.stdenv.hostPlatform.system}.sandbox
             self.packages.${pkgs.stdenv.hostPlatform.system}.release-tools
@@ -434,7 +433,7 @@
         ci = pkgs.mkShell {
           packages = [
             pkgs.git
-            self.packages.${pkgs.stdenv.hostPlatform.system}.dprint
+            dprint.packages.${pkgs.stdenv.hostPlatform.system}.default
             self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker-bwrap
             pkgs.nodejs_24
             pkgs.pnpm_11

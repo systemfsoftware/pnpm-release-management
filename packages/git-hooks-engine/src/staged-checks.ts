@@ -38,7 +38,7 @@ const CHECK_PROGRAMS: Record<
   (command: StagedChecksCommand, formattable: ReadonlyArray<StagedPath>) => CheckProgram
 > = {
   format: (_command, formattable) => ({
-    program: './bin/dprint',
+    program: 'dprint',
     args: ['fmt', '--allow-no-files', '--', ...formattable],
   }),
   typecheck: (command) => ({ program: 'deno', args: ['check', ...command.scripts] }),

@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ./bin/dprint fmt >/dev/null || true",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && dprint fmt >/dev/null || true",
             "async": true,
             "timeout": 5
           }

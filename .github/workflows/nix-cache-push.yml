@@ -13,7 +13,6 @@ env:
   EXTRA_OUTPUTS: >-
     release-tools
     sandbox
-    dprint
     sandbox-proofs
     pnpm-store
     bendtt
