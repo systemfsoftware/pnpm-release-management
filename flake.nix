@@ -263,6 +263,32 @@
               ''
             );
 
+          workspace-single-package =
+            let
+              members = (self.lib.mkPnpmWorkspacePackages {
+                inherit pkgs;
+                src = ./nix/lib/fixtures/single-package;
+                pname = "single-package";
+              }).workspace-tarballs.passthru.members;
+              privateRoot = (self.lib.mkPnpmWorkspacePackages {
+                inherit pkgs;
+                src = ./nix/lib/fixtures/single-package-private;
+                pname = "single-package-private";
+              }).workspace-tarballs;
+            in
+            pkgs.runCommand "workspace-single-package" { nativeBuildInputs = [ pkgs.jq ]; } (
+              assert map (e: e.name) members == [ "@fixture/single" ]
+                || throw "pnpm-workspace-packages.nix: a single-package root was not the one member";
+              assert map (e: e.attr) members == [ "single" ]
+                || throw "pnpm-workspace-packages.nix: a single-package root's attribute did not drop the scope";
+              assert map (e: e.tarball) members == [ "single-1.0.0.tgz" ]
+                || throw "pnpm-workspace-packages.nix: a single-package root's tarball name did not follow its manifest";
+              ''
+                jq -e '. == []' ${privateRoot}/index.json
+                touch $out
+              ''
+            );
+
           # A member depending on a `file:` tarball packs only when the tarball
           # is laid into src where the lockfile names it.
           workspace-file-deps =

@@ -82,6 +82,16 @@ const SINGLE_WORKSPACE = `versioning:
 
 export const SINGLE_MEMBER = '@e2e/single' as const
 
+export const SINGLE_FILES: ReadonlyArray<readonly [string, string]> = [
+  ['release.jsonc', SINGLE_RELEASE_JSONC],
+  ['package.json', SINGLE_MANIFEST],
+  ['pnpm-workspace.yaml', SINGLE_WORKSPACE],
+  ['.gitignore', GITIGNORE],
+  ['.changeset/README.md', CHANGESET_README],
+  ['CHANGELOG.md', '# Changelog\n'],
+  ['src/index.js', 'export const single = 1\n'],
+]
+
 const createRemote = async (world: World): Promise<void> => {
   const [, name] = GITHUB_REPOSITORY.split('/')
   const seed = btoa('# fixture\n')
@@ -129,13 +139,9 @@ export const setupSinglePackageFixture = async (world: World): Promise<void> => 
   await world.must(`rm -rf ${FIXTURE} ${ORIGIN} && mkdir -p ${FIXTURE}/src`)
   await createRemote(world)
 
-  await world.write(`${FIXTURE}/release.jsonc`, SINGLE_RELEASE_JSONC)
-  await world.write(`${FIXTURE}/package.json`, SINGLE_MANIFEST)
-  await world.write(`${FIXTURE}/pnpm-workspace.yaml`, SINGLE_WORKSPACE)
-  await world.write(`${FIXTURE}/.gitignore`, GITIGNORE)
-  await world.write(`${FIXTURE}/.changeset/README.md`, CHANGESET_README)
-  await world.write(`${FIXTURE}/CHANGELOG.md`, '# Changelog\n')
-  await world.write(`${FIXTURE}/src/index.js`, 'export const single = 1\n')
+  for (const [file, text] of SINGLE_FILES) {
+    await world.write(`${FIXTURE}/${file}`, text)
+  }
 
   await publishFixture(world)
 }
