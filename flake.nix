@@ -265,11 +265,12 @@
 
           workspace-single-package =
             let
-              members = (self.lib.mkPnpmWorkspacePackages {
+              tarballs = (self.lib.mkPnpmWorkspacePackages {
                 inherit pkgs;
                 src = ./nix/lib/fixtures/single-package;
                 pname = "single-package";
-              }).workspace-tarballs.passthru.members;
+              }).workspace-tarballs;
+              members = tarballs.passthru.members;
               privateRoot = (self.lib.mkPnpmWorkspacePackages {
                 inherit pkgs;
                 src = ./nix/lib/fixtures/single-package-private;
@@ -284,6 +285,9 @@
               assert map (e: e.tarball) members == [ "single-1.0.0.tgz" ]
                 || throw "pnpm-workspace-packages.nix: a single-package root's tarball name did not follow its manifest";
               ''
+                jq -e '. == [{ name: "@fixture/single", file: "single-1.0.0.tgz" }]' ${tarballs}/index.json
+                tar -xOzf ${tarballs}/single-1.0.0.tgz package/package.json \
+                  | jq -e '.name == "@fixture/single" and .version == "1.0.0"'
                 jq -e '. == []' ${privateRoot}/index.json
                 touch $out
               ''
