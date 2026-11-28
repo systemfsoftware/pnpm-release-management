@@ -1,0 +1,13 @@
+{
+  "propertyTestModules": ["@effect/vitest", "@systemfsoftware/vitest"],
+  "integrationModules": ["@systemfsoftware/vitest/integration", "@systemfsoftware/effect-gherkin-spec"],
+  "integrationPath": "(\\.integration\\.(test|spec)\\.tsx?$)|((^|/)(integration|e2e)/)",
+  "citations": {
+    "drawn-values": "repos/constitution/CODING_STANDARDS.md",
+    "shown-to-fail": "repos/constitution/CODING_STANDARDS.md",
+    "independent-oracle": "repos/constitution/CODING_STANDARDS.md",
+    "constructed-boundaries": "repos/constitution/CODING_STANDARDS.md",
+    "real-adapters": "repos/constitution/CODING_STANDARDS.md"
+  },
+  "exclude": ["repos/**"]
+}
