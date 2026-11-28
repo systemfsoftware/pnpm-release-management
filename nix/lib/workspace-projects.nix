@@ -1,6 +1,9 @@
 { lib, src }:
 let
-  lines = lib.splitString "\n" (builtins.readFile (src + "/pnpm-workspace.yaml"));
+  workspaceFile = src + "/pnpm-workspace.yaml";
+  lines = if builtins.pathExists workspaceFile then
+    lib.splitString "\n" (builtins.readFile workspaceFile)
+  else [ ];
 
   blockEntries = key: entry:
     (builtins.foldl'
@@ -11,6 +14,8 @@ let
         else acc)
       { on = false; found = [ ]; }
       lines).found;
+
+  declaresPackages = builtins.any (line: builtins.match "packages:.*" line != null) lines;
 
   globs = blockEntries "packages" (line:
     builtins.match ''[[:space:]]*-[[:space:]]+["']?([^"'#]+[^"'#[:space:]])["']?[[:space:]]*(#.*)?'' line);
@@ -29,9 +34,17 @@ let
     else [ ];
 
   excluded = map (lib.removePrefix "!") (lib.filter (lib.hasPrefix "!") globs);
+
+  rootProject =
+    if !declaresPackages && builtins.pathExists (src + "/package.json") then
+      let manifest = lib.importJSON (src + "/package.json");
+      in if (manifest.name or null) != null && !((manifest.private or false)) then [ "." ] else [ ]
+    else [ ];
 in
 {
-  projects = lib.filter (dir: !(builtins.elem dir excluded)) (lib.unique (lib.concatMap dirsOf globs));
+  projects =
+    if declaresPackages then lib.filter (dir: !(builtins.elem dir excluded)) (lib.unique (lib.concatMap dirsOf globs))
+    else rootProject;
 
   patchFiles = blockEntries "patchedDependencies" (line:
     let m = builtins.match ''[[:space:]]+.*:[[:space:]]+["']?([^"'#[:space:]]+[.]patch)["']?[[:space:]]*(#.*)?'' line;

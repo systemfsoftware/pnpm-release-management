@@ -96,7 +96,7 @@ export const staleSurfacesOf = (
     (path.startsWith(`${dirs.base}/`) && !isIntentFile(dirs, path))
   )
 
-const ownsPath = (dir: RelativePath, path: string): boolean => path.startsWith(`${dir}/`)
+const ownsPath = (dir: RelativePath, path: string): boolean => dir === '.' || path.startsWith(`${dir}/`)
 
 const ownerOf = (members: ReadonlyArray<Member>, path: string): Member | undefined => {
   let owner: Member | undefined

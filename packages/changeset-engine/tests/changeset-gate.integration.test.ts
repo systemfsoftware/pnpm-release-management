@@ -1,4 +1,5 @@
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
+import { PackageName, PackageVersion, RelativePath } from '@systemfsoftware/release-language'
 import { Effect } from 'effect'
 import { expect } from 'vitest'
 import {
@@ -16,6 +17,18 @@ import {
 const Feature = makeFeature({ it, layer })
 
 const members = [member('a'), member('b'), member('p', false)]
+
+const rootMember = {
+  name: PackageName.make('@e2e/single'),
+  dir: RelativePath.make('.'),
+  manifest: { name: PackageName.make('@e2e/single'), version: PackageVersion.make('1.0.0') },
+  publishable: true,
+} as const
+
+const rootBase: Tree = {
+  'package.json': '{"name":"@e2e/single","version":"1.0.0"}',
+  'src/index.ts': 'export const single = 1\n',
+}
 
 const base: Tree = {
   [manifestPath('a')]: '{"name":"a"}',
@@ -120,6 +133,45 @@ Feature('The changeset gate accounts for every package a range moves').body(({ s
           expect(s.reports.checked.text).toContain('names non-member package "ghost"')
           expect(s.reports.skipped.ok).toBe(true)
         })
+      ),
+    ),
+  )
+
+  scenario(
+    'Every tracked file in a single package root belongs to the root member',
+    Gherkin.Do.pipe(
+      Given('a range that edits src under the root package and adds an intent naming it')(
+        'run',
+        () =>
+          Effect.succeed<GateRun>({
+            members: [rootMember],
+            history: linear(
+              rootBase,
+              withFiles({
+                'src/index.ts': 'export const single = 2\n',
+                [intentPath('y')]: intentText({ '@e2e/single': 'minor' }),
+              }),
+            ),
+          }),
+      ),
+      When('the gate runs')('report', (s) => gateReport(s.run)),
+      Then('it passes naming the root package')(
+        passes('1 publishable package(s) changed, each accounted for — @e2e/single'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A change under a single package root with no intent is refused',
+    Gherkin.Do.pipe(
+      Given('a range that edits src under the root package only')('run', () =>
+        Effect.succeed<GateRun>({
+          members: [rootMember],
+          history: linear(rootBase, withFiles({ 'src/index.ts': 'export const single = 2\n' })),
+        })),
+      When('the gate runs')('report', (s) => gateReport(s.run)),
+      Then('it refuses and asks for an intent naming it')(
+        refuses('no intent names: @e2e/single', '"@e2e/single": patch'),
       ),
     ),
   )
