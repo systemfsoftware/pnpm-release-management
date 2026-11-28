@@ -25,38 +25,7 @@
 let
   inherit (pkgs) lib;
 
-  workspaceGlobs =
-    let
-      lines = lib.splitString "\n" (builtins.readFile (src + "/pnpm-workspace.yaml"));
-      entry = line: builtins.match ''[[:space:]]*-[[:space:]]+["']?([^"'#]+[^"'#[:space:]])["']?[[:space:]]*(#.*)?'' line;
-      inPackages =
-        builtins.foldl'
-          (acc: line:
-            if builtins.match "packages:[[:space:]]*" line != null then acc // { on = true; }
-            else if acc.on && builtins.match "[^[:space:]-].*" line != null then acc // { on = false; }
-            else if acc.on && entry line != null then acc // { globs = acc.globs ++ [ (builtins.head (entry line)) ]; }
-            else acc)
-          { on = false; globs = [ ]; }
-          lines;
-    in
-    inPackages.globs;
-
-  dirsOf = glob:
-    if lib.hasPrefix "!" glob then [ ]
-    else if lib.hasSuffix "/*" glob then
-      let parent = lib.removeSuffix "/*" glob;
-      in if !builtins.pathExists (src + "/${parent}") then [ ]
-      else lib.mapAttrsToList (name: _: "${parent}/${name}")
-        (lib.filterAttrs (name: type: type == "directory" && builtins.pathExists (src + "/${parent}/${name}/package.json"))
-          (builtins.readDir (src + "/${parent}")))
-    else if lib.hasInfix "*" glob then
-      throw "mkPnpmWorkspacePackages: workspace glob '${glob}' is not supported; use 'dir/*' or a literal path"
-    else if builtins.pathExists (src + "/${glob}/package.json") then [ glob ]
-    else [ ];
-
-  excluded = map (glob: lib.removePrefix "!" glob) (lib.filter (lib.hasPrefix "!") workspaceGlobs);
-
-  projects = lib.filter (dir: !(builtins.elem dir excluded)) (lib.unique (lib.concatMap dirsOf workspaceGlobs));
+  inherit (import ./workspace-projects.nix { inherit lib src; }) projects;
 
   manifestOf = dir: lib.importJSON (src + "/${dir}/package.json");
 
