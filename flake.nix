@@ -73,7 +73,7 @@
           };
           cliApp = appName:
             pkgs.callPackage ./nix/cli-app.nix {
-              inherit (pkgs) pnpm_11 nodejs_24 deno;
+              inherit (pkgs) pnpm_11 nodejs_26 deno;
               inherit (workspace) mitmCache;
               inherit (ipl) iplConfigHook;
               inherit denort;
@@ -108,7 +108,7 @@
           git-hooks = cliApp "git-hooks";
           npm-trust = pkgs.writeShellApplication {
             name = "npm-trust";
-            runtimeInputs = [ pkgs.nodejs_24 pkgs.jq pkgs.curl pkgs.git ];
+            runtimeInputs = [ pkgs.nodejs_26 pkgs.jq pkgs.curl pkgs.git ];
             text = builtins.readFile ./nix/npm-trust.sh;
           };
         });
@@ -418,7 +418,7 @@
             self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker-bwrap
             self.packages.${pkgs.stdenv.hostPlatform.system}.sandbox
             self.packages.${pkgs.stdenv.hostPlatform.system}.release-tools
-            pkgs.nodejs_24
+            pkgs.nodejs_26
             pkgs.pnpm_11
             pkgs.deno
             bend.packages.${pkgs.stdenv.hostPlatform.system}.default
@@ -435,7 +435,7 @@
             pkgs.git
             dprint.packages.${pkgs.stdenv.hostPlatform.system}.default
             self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker-bwrap
-            pkgs.nodejs_24
+            pkgs.nodejs_26
             pkgs.pnpm_11
             pkgs.deno
           ];

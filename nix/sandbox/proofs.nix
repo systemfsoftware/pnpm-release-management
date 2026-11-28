@@ -8,7 +8,7 @@
   git,
   gnugrep,
   hello,
-  nodejs_24,
+  nodejs_26,
   nix,
   pnpm_12,
   iplConfigHook,
@@ -53,7 +53,7 @@ in
 {
   sandbox-proofs = writeShellApplication {
     name = "sandbox-proofs";
-    runtimeInputs = [ sandbox coreutils curl git gnugrep nodejs_24 nix pnpm_12 ];
+    runtimeInputs = [ sandbox coreutils curl git gnugrep nodejs_26 nix pnpm_12 ];
     text = lib.replaceStrings
       (map (name: "@${name}@") (builtins.attrNames substitutions))
       (map toString (builtins.attrValues substitutions))

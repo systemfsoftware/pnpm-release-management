@@ -5,7 +5,7 @@ if [ "$#" -eq 0 ]; then
   exit 2
 fi
 
-# The nodejs on PATH (nixpkgs nodejs_24) bundles an npm new enough for `npm trust` (11.15 or later).
+# The nodejs on PATH (nixpkgs nodejs_26) bundles an npm new enough for `npm trust` (11.15 or later).
 npm_cli() { npm "$@"; }
 
 if ! npm_cli whoami >/dev/null 2>&1; then
