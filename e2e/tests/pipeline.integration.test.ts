@@ -2,7 +2,7 @@ import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoft
 import { Effect } from 'effect'
 import * as S from 'effect/Schema'
 import { expect } from 'vitest'
-import { headSha, MEMBERS, setupFixture } from '../fixture.js'
+import { headSha, MEMBERS, setupFixture, setupSinglePackageFixture, SINGLE_MEMBER } from '../fixture.js'
 import { FIXTURE, parseJson, REGISTRY, REGISTRY_LOG, REGISTRY_STORAGE, type World } from '../harness.js'
 import { Session } from '../session.js'
 import { CapturedEntry, Manifest, Release, Releases } from './__fixtures__/pipeline.schema.js'
@@ -10,7 +10,8 @@ import { CapturedEntry, Manifest, Release, Releases } from './__fixtures__/pipel
 const Feature = makeFeature({ it, layer })
 
 const repoRoot = decodeURIComponent(new URL('../..', import.meta.url).pathname)
-const artifacts = `${repoRoot}e2e/.artifacts/${new Date().toISOString().replace(/[:.]/g, '-')}`
+const artifactsFor = (label: string): string =>
+  `${repoRoot}e2e/.artifacts/${new Date().toISOString().replace(/[:.]/g, '-')}-${label}`
 
 const CARGO_MANIFEST = `[workspace]
 members = ["crates/*"]
@@ -72,6 +73,13 @@ const nextMinor = (version: string): string => {
 const nextPatch = (version: string): string => {
   const [major, minor, patch] = version.split('.').map(Number)
   return `${major}.${minor}.${(patch ?? 0) + 1}`
+}
+
+const readRootVersion = async (world: World): Promise<string> => {
+  const manifest = await Effect.runPromise(
+    S.decodeUnknownEffect(Manifest)(parseJson(await world.read(`${FIXTURE}/package.json`))),
+  )
+  return manifest.version
 }
 
 const capturedTags = (text: string): ReadonlyArray<string> => {
@@ -421,6 +429,106 @@ const runPhases = async (session: Session): Promise<void> => {
   })
 }
 
+const SINGLE_SUMMARY = 'single grows a public export'
+
+const runSinglePackagePhases = async (session: Session): Promise<void> => {
+  let base = ''
+
+  await session.phase('fixture is a single package at the root, tagged 1.0.0', async (world) => {
+    await setupSinglePackageFixture(world)
+    base = await headSha(world)
+    const tags = (await world.must('git ls-remote --tags origin', { cwd: FIXTURE })).stdout
+    expect(tags).toContain(`refs/tags/${SINGLE_MEMBER}@v1.0.0`)
+  })
+
+  await session.phase('gate refuses a publishable change with no intent', async (world) => {
+    await world.write(`${FIXTURE}/src/index.js`, 'export const single = 2\n')
+    await world.must('git add -A && git commit -q -m "feat: single grows"', { cwd: FIXTURE })
+
+    const blocked = await world.tool('changeset-management', 'check', base)
+    expect(blocked.code).toBe(1)
+    expect(`${blocked.stdout}${blocked.stderr}`).toContain(SINGLE_MEMBER)
+  })
+
+  await session.phase('gate passes once an intent names the root package', async (world) => {
+    const created = await world.tool(
+      'changeset-management',
+      'new',
+      `${SINGLE_MEMBER} --bump minor --summary "${SINGLE_SUMMARY}" --slug single-grows`,
+    )
+    expect(created.code).toBe(0)
+    await world.must('git add -A && git commit -q -m "chore: changeset"', { cwd: FIXTURE })
+
+    const passed = await world.tool('changeset-management', 'check', base)
+    expect(passed.code).toBe(0)
+    expect(`${passed.stdout}${passed.stderr}`).toContain(SINGLE_MEMBER)
+  })
+
+  await session.phase('plan asks for a version step', async (world) => {
+    const planned = await world.tool('github-release-management', 'plan')
+    const output = `${planned.stdout}${planned.stderr}`
+    expect(planned.code).toBe(0)
+    expect(output).toContain('pending_intents=1')
+    expect(output).toContain('this_cycle=0')
+    expect(output).toContain('phase=version')
+  })
+
+  await session.phase('version step bumps the root manifest and changelog, consuming the intent', async (world) => {
+    const versioned = await world.tool('version-management', 'bump')
+    expect(versioned.code).toBe(0)
+
+    expect(await readRootVersion(world)).toBe('1.1.0')
+
+    const changelog = await world.read(`${FIXTURE}/CHANGELOG.md`)
+    expect(changelog).toContain('## 1.1.0')
+    expect(changelog).toContain(SINGLE_SUMMARY)
+
+    const leftover = (await world.must('ls .changeset', { cwd: FIXTURE })).stdout
+    expect(leftover.trim()).toBe('README.md')
+
+    await world.must('git add -A && git commit -q -m "chore(release): version packages"', { cwd: FIXTURE })
+  })
+
+  await session.phase('the gate replays the release commit that bumped the root package', async (world) => {
+    const replayed = await world.tool('changeset-management', 'check', base)
+    expect(replayed.code).toBe(0)
+  })
+
+  await session.phase('plan asks for a release step', async (world) => {
+    const planned = await world.tool('github-release-management', 'plan')
+    const output = `${planned.stdout}${planned.stderr}`
+    expect(planned.code).toBe(0)
+    expect(output).toContain('pending_intents=0')
+    expect(output).toContain('this_cycle=1')
+    expect(output).toContain('phase=release')
+  })
+
+  await session.phase('tag, GitHub release and a settled plan name the root package', async (world) => {
+    const captured = await world.tool('github-release-management', 'tag', '--output /tmp/captured-single.json')
+    expect(captured.code).toBe(0)
+    const written = capturedTags(await world.read('/tmp/captured-single.json'))
+    expect(written).toEqual([`${SINGLE_MEMBER}@v1.1.0`])
+
+    const tagged = await world.tool('github-release-management', 'tag', '--captured /tmp/captured-single.json')
+    expect(tagged.code).toBe(0)
+    const tags = (await world.must('git ls-remote --tags origin', { cwd: FIXTURE })).stdout
+    expect(tags).toContain(`refs/tags/${SINGLE_MEMBER}@v1.1.0`)
+
+    const released = await world.tool('github-release-management', 'release', '--captured /tmp/captured-single.json')
+    const output = `${released.stdout}${released.stderr}`
+    expect(released.code).toBe(0)
+    expect(output).toContain('created 1 release(s)')
+
+    const release = await fetchRelease(world, `${SINGLE_MEMBER}@v1.1.0`)
+    expect(release.status).toBe(200)
+    expect(release.body?.body).toContain(SINGLE_SUMMARY)
+
+    const settled = await world.tool('github-release-management', 'plan')
+    expect(settled.code).toBe(0)
+    expect(`${settled.stdout}${settled.stderr}`).toContain('phase=none')
+  })
+}
+
 Feature('Releasing packages from change intents').body(({ scenario }) => {
   scenario(
     'an authored intent becomes a tagged release with notes',
@@ -429,7 +537,7 @@ Feature('Releasing packages from change intents').body(({ scenario }) => {
         Effect.promise(() =>
           Session.open({
             repoRoot,
-            artifacts,
+            artifacts: artifactsFor('workspace'),
             filter: process.env['E2E_FILTER'],
             keep: process.env['E2E_KEEP'] === '1',
           })
@@ -438,6 +546,36 @@ Feature('Releasing packages from change intents').body(({ scenario }) => {
         Effect.promise(async () => {
           try {
             await runPhases(s.session)
+          } finally {
+            await s.session.close()
+          }
+        })
+      ),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
+  scenario(
+    'a single package root releases through the same pipeline',
+    Gherkin.Do.pipe(
+      Given('a container world holding a repository whose only package is its root')(
+        'session',
+        () =>
+          Effect.promise(() =>
+            Session.open({
+              repoRoot,
+              artifacts: artifactsFor('single-package'),
+              filter: process.env['E2E_FILTER'],
+              keep: process.env['E2E_KEEP'] === '1',
+            })
+          ),
+      ),
+      When('the release pipeline runs through every phase')((s) =>
+        Effect.promise(async () => {
+          try {
+            await runSinglePackagePhases(s.session)
           } finally {
             await s.session.close()
           }

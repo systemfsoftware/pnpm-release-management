@@ -52,9 +52,37 @@ each package and its bump, body holding the one line a consumer reads.
 
 export const MEMBERS = ['@e2e/alpha', '@e2e/beta'] as const
 
-export const setupFixture = async (world: World): Promise<void> => {
-  await world.must(`rm -rf ${FIXTURE} ${ORIGIN} && mkdir -p ${FIXTURE}/packages/alpha ${FIXTURE}/packages/beta`)
+const SINGLE_RELEASE_JSONC = `{
+  "base": "main",
+  "branch": "changeset-release/main",
+  "changesetDir": ".changeset",
+  "changelogDir": ".changeset/changelogs",
+  "versioning": { "strategy": "changesets" },
+  "gate": { "strategy": "paths" },
+  "pr": {
+    "title": "chore(release): version packages",
+    "body": "Consumes the pending .changeset intents."
+  }
+}
+`
 
+const SINGLE_MANIFEST = `{
+  "name": "@e2e/single",
+  "version": "1.0.0",
+  "main": "src/index.js",
+  "repository": { "type": "git", "url": "https://example.invalid/admin/fixture.git" },
+  "packageManager": "pnpm@11.27.0"
+}
+`
+
+const SINGLE_WORKSPACE = `versioning:
+  changelog:
+    storage: repository
+`
+
+export const SINGLE_MEMBER = '@e2e/single' as const
+
+const createRemote = async (world: World): Promise<void> => {
   const [, name] = GITHUB_REPOSITORY.split('/')
   const seed = btoa('# fixture\n')
   await world.must(
@@ -67,19 +95,9 @@ export const setupFixture = async (world: World): Promise<void> => {
       `-d '{"message":"chore: fixture","content":"${seed}"}' ` +
       `${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/contents/README.md`,
   )
+}
 
-  await world.write(`${FIXTURE}/release.jsonc`, RELEASE_JSONC)
-  await world.write(`${FIXTURE}/package.json`, ROOT_MANIFEST)
-  await world.write(`${FIXTURE}/pnpm-workspace.yaml`, WORKSPACE)
-  await world.write(`${FIXTURE}/.gitignore`, GITIGNORE)
-  await world.write(`${FIXTURE}/.changeset/README.md`, CHANGESET_README)
-  await world.write(`${FIXTURE}/CHANGELOG.md`, '# Changelog\n')
-
-  for (const member of ['alpha', 'beta']) {
-    await world.write(`${FIXTURE}/packages/${member}/package.json`, MEMBER_MANIFEST(`@e2e/${member}`))
-    await world.write(`${FIXTURE}/packages/${member}/index.js`, `export const ${member} = 1\n`)
-  }
-
+const publishFixture = async (world: World): Promise<void> => {
   await world.must(
     [
       'git init -q -b main',
@@ -105,6 +123,41 @@ export const setupFixture = async (world: World): Promise<void> => {
   if (seeded.code !== 0) {
     throw new Error(`seeding 1.0.0 tags failed\n${seeded.stdout}${seeded.stderr}`)
   }
+}
+
+export const setupSinglePackageFixture = async (world: World): Promise<void> => {
+  await world.must(`rm -rf ${FIXTURE} ${ORIGIN} && mkdir -p ${FIXTURE}/src`)
+  await createRemote(world)
+
+  await world.write(`${FIXTURE}/release.jsonc`, SINGLE_RELEASE_JSONC)
+  await world.write(`${FIXTURE}/package.json`, SINGLE_MANIFEST)
+  await world.write(`${FIXTURE}/pnpm-workspace.yaml`, SINGLE_WORKSPACE)
+  await world.write(`${FIXTURE}/.gitignore`, GITIGNORE)
+  await world.write(`${FIXTURE}/.changeset/README.md`, CHANGESET_README)
+  await world.write(`${FIXTURE}/CHANGELOG.md`, '# Changelog\n')
+  await world.write(`${FIXTURE}/src/index.js`, 'export const single = 1\n')
+
+  await publishFixture(world)
+}
+
+export const setupFixture = async (world: World): Promise<void> => {
+  await world.must(`rm -rf ${FIXTURE} ${ORIGIN} && mkdir -p ${FIXTURE}/packages/alpha ${FIXTURE}/packages/beta`)
+
+  await createRemote(world)
+
+  await world.write(`${FIXTURE}/release.jsonc`, RELEASE_JSONC)
+  await world.write(`${FIXTURE}/package.json`, ROOT_MANIFEST)
+  await world.write(`${FIXTURE}/pnpm-workspace.yaml`, WORKSPACE)
+  await world.write(`${FIXTURE}/.gitignore`, GITIGNORE)
+  await world.write(`${FIXTURE}/.changeset/README.md`, CHANGESET_README)
+  await world.write(`${FIXTURE}/CHANGELOG.md`, '# Changelog\n')
+
+  for (const member of ['alpha', 'beta']) {
+    await world.write(`${FIXTURE}/packages/${member}/package.json`, MEMBER_MANIFEST(`@e2e/${member}`))
+    await world.write(`${FIXTURE}/packages/${member}/index.js`, `export const ${member} = 1\n`)
+  }
+
+  await publishFixture(world)
 }
 
 export const headSha = async (world: World): Promise<string> =>
