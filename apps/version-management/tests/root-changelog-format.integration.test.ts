@@ -62,6 +62,7 @@ const repositoryStartingWith = (start: keyof typeof STARTING_CHANGELOGS) =>
         yield* fs.makeDirectory(path.dirname(full), { recursive: true })
         yield* fs.writeFileString(full, text)
       }), { discard: true })
+    yield* fs.copyFile(path.join(REPOSITORY, 'dprint.json'), path.join(root, 'dprint.json'))
     return RepoRoot.make(root)
   })
 
@@ -81,8 +82,8 @@ const repositoryFormatCheck = (root: RepoRoot) =>
   Effect.scoped(
     Effect.gen(function*() {
       const handle = yield* ChildProcess.make(
-        `${REPOSITORY}bin/dprint`,
-        ['check', '--config', `${REPOSITORY}dprint.json`, ROOT_CHANGELOG],
+        'dprint',
+        ['check', ROOT_CHANGELOG],
         { cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' },
       )
       const [stdout, stderr, code] = yield* Effect.all(

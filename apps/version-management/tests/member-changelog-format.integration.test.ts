@@ -70,6 +70,7 @@ const repositoryWith = (storage: keyof typeof MEMBER_CHANGELOG, intents: keyof t
         yield* fs.makeDirectory(path.dirname(full), { recursive: true })
         yield* fs.writeFileString(full, text)
       }), { discard: true })
+    yield* fs.copyFile(path.join(REPOSITORY, 'dprint.json'), path.join(root, 'dprint.json'))
     return RepoRoot.make(root)
   })
 
@@ -89,8 +90,8 @@ const repositoryFormatCheck = (root: RepoRoot, file: string) =>
   Effect.scoped(
     Effect.gen(function*() {
       const handle = yield* ChildProcess.make(
-        `${REPOSITORY}bin/dprint`,
-        ['check', '--config', `${REPOSITORY}dprint.json`, file],
+        'dprint',
+        ['check', file],
         { cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' },
       )
       const [stdout, stderr, code] = yield* Effect.all(

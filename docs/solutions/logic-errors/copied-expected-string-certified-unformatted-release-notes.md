@@ -33,15 +33,15 @@ The real judge of that file is the consumer's gate: the repository's own `dprint
 
 - `rootBulletsOf` writes `- <summary>`.
 - The copied-string assertion is deleted, not re-pinned.
-- The version-management app's feature "Release notes in the root changelog pass the repository format check" runs the real `bumpCell` over the real workspace stores in a temporary repository and runs `bin/dprint check --config <repository>/dprint.json CHANGELOG.md` on the result. It runs once with no changelog and once with an earlier release. On the pre-fix commit both rows fail in CI's `check` job with dprint's diff.
+- The version-management app's feature "Release notes in the root changelog pass the repository format check" runs the real `bumpCell` over the real workspace stores in a temporary repository and copies `dprint.json` into that temporary repository and runs `dprint check CHANGELOG.md` there on the result. It runs once with no changelog and once with an earlier release. On the pre-fix commit both rows fail in CI's `check` job with dprint's diff.
 
 ## A format oracle needs a content assertion beside it
 
-dprint also accepts a changelog whose summaries lost their `-` marker: the repository's `bin/dprint check` exits 0 on a release section written as plain paragraphs. The feature therefore also requires each summary to start a line that begins with `-`, and requires the earlier release to survive the append. A passing format check alone cannot show either.
+dprint also accepts a changelog whose summaries lost their `-` marker: the repository's `dprint check` exits 0 on a release section written as plain paragraphs. The feature therefore also requires each summary to start a line that begins with `-`, and requires the earlier release to survive the append. A passing format check alone cannot show either.
 
 ## Where the test lives
 
-The oracle needs the flake's dprint binary and its plugins, which `dprint.json` loads from `plugins.dprint.dev`. The CI `check` lane has both because `format:check` runs before `turbo test`. The Sandbox lane is offline and tests only `./packages/*`. So the feature lives in the version-management app, and that package's `turbo.json` adds `dprint.json`, `bin/dprint` and `nix/dprint.nix` to the `test` inputs after `$TURBO_EXTENDS$`, so a formatter change re-runs it.
+The oracle needs the flake's dprint binary and its plugins, which `dprint.json` loads from `plugins.dprint.dev`. The CI `check` lane has both because `format:check` runs before `turbo test`. The Sandbox lane is offline and tests only `./packages/*`. So the feature lives in the version-management app, and that package's `turbo.json` adds `dprint.json` to the `test` inputs after `$TURBO_EXTENDS$`, so a formatter change re-runs it.
 
 ## Invariant
 

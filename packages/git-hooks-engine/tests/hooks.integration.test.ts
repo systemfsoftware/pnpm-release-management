@@ -564,7 +564,7 @@ Feature('Commit policy').body(({ scenario }) => {
             s.setup.process.commands.map((command) => ({ program: command.program, args: [...command.args] })),
           ).toEqual([
             {
-              program: './bin/dprint',
+              program: 'dprint',
               args: ['fmt', '--allow-no-files', '--', 'src/app.ts', 'README.md'],
             },
             { program: 'deno', args: ['check', 'scripts/a.ts'] },
@@ -578,7 +578,7 @@ Feature('Commit policy').body(({ scenario }) => {
   {
     const git = makeFakeGitPort({ staged: ['src/app.ts'], merge: false })
     const process = makeFakeProcessPort((command) => {
-      if (command.program === './bin/dprint') {
+      if (command.program === 'dprint') {
         return Effect.fail({ _tag: 'CommandRefused', command, reason: 'dprint boom' } as const)
       }
       return succeedAll(command)
@@ -603,7 +603,7 @@ Feature('Commit policy').body(({ scenario }) => {
               Match.value(refused.refusal).pipe(
                 Match.tag('FormatRefused', (format) => {
                   expect(format.command.kind).toEqual('format')
-                  expect(format.command.command.program).toEqual('./bin/dprint')
+                  expect(format.command.command.program).toEqual('dprint')
                   expect(format.reason).toEqual('dprint boom')
                 }),
                 Match.orElse(() => failUnexpected('expected format refusal')),

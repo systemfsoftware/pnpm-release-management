@@ -5,9 +5,7 @@
     "test": {
       "inputs": [
         "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/dprint.json",
-        "$TURBO_ROOT$/bin/dprint",
-        "$TURBO_ROOT$/nix/dprint.nix"
+        "$TURBO_ROOT$/dprint.json"
       ]
     }
   }
