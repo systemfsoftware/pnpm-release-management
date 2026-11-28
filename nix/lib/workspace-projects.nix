@@ -34,5 +34,6 @@ in
   projects = lib.filter (dir: !(builtins.elem dir excluded)) (lib.unique (lib.concatMap dirsOf globs));
 
   patchFiles = blockEntries "patchedDependencies" (line:
-    builtins.match ''[[:space:]]+.*:[[:space:]]+["']?([^"'#[:space:]]+[.]patch)["']?[[:space:]]*(#.*)?'' line);
+    let m = builtins.match ''[[:space:]]+.*:[[:space:]]+["']?([^"'#[:space:]]+[.]patch)["']?[[:space:]]*(#.*)?'' line;
+    in if m == null then null else [ (lib.removePrefix "./" (builtins.head m)) ]);
 }
