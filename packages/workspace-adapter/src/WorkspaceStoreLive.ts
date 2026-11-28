@@ -22,11 +22,12 @@ import * as S from 'effect/Schema'
 import * as Stream from 'effect/Stream'
 import { ChildProcess, ChildProcessSpawner } from 'effect/unstable/process'
 import { readTextFile } from './StoreFile.js'
-import { ManifestText, WorkspaceListing } from './Workspace.schema.js'
+import { JsonObject, ManifestText, WorkspaceListing } from './Workspace.schema.js'
 
 const MANIFEST_FILE = 'package.json'
 const WORKSPACE_FILE = 'pnpm-workspace.yaml'
 const LIST_ARGS = ['ls', '-r', '--json', '--depth=-1']
+const CONFIG_ARGS = ['config', 'list', '--json']
 const STORAGE_ARGS = ['config', 'get', 'versioning.changelog.storage']
 
 const unreadable = (path: FsPath): MemberRefusal => ManifestUnreadable.make({ path })
@@ -59,6 +60,7 @@ export const WorkspaceStoreLive = (
       const path = yield* Path
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
       const rootFs = FsPath.make(root)
+      const workspaceFile = FsPath.make(path.join(root, WORKSPACE_FILE))
 
       const readManifest = (dir: RelativePath): Effect.Effect<PackageManifest, MemberRefusal> =>
         Effect.gen(function*() {
@@ -85,8 +87,34 @@ export const WorkspaceStoreLive = (
           ),
         ).pipe(Effect.mapError((error) => CommandUnstartable.make({ command: 'pnpm', reason: spawnReasonOf(error) })))
 
+      const declaresPackages = (): Effect.Effect<boolean, MemberRefusal> =>
+        Effect.gen(function*() {
+          const { code, stdout, stderr } = yield* runPnpm(CONFIG_ARGS)
+          if (code !== 0) return yield* Effect.fail(invalid(workspaceFile, `${stderr}${stdout}`.trim()))
+          const listing = yield* S.decodeUnknownEffect(JsonObject)(stdout).pipe(
+            Effect.mapError(() => invalid(workspaceFile, 'pnpm config list --json did not print a JSON object')),
+          )
+          return Object.hasOwn(listing, 'packages')
+        })
+
+      const rootMembers = (): Effect.Effect<ReadonlyArray<Member>, MemberRefusal> =>
+        Effect.gen(function*() {
+          const file = FsPath.make(path.join(root, MANIFEST_FILE))
+          const present = yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false))
+          if (!present) return []
+          const text = yield* readTextFile(fs, file).pipe(Effect.mapError(() => unreadable(file)))
+          const fields = yield* S.decodeUnknownEffect(JsonObject)(text).pipe(
+            Effect.mapError((error) => invalid(file, error.message)),
+          )
+          if (!Object.hasOwn(fields, 'name') || fields['private'] === true) return []
+          const dir = RelativePath.make('.')
+          const manifest = yield* readManifest(dir)
+          return [{ name: manifest.name, dir, manifest, publishable: true }]
+        })
+
       const listMembers = (): Effect.Effect<ReadonlyArray<Member>, MemberRefusal> =>
         Effect.gen(function*() {
+          if (!(yield* declaresPackages())) return yield* rootMembers()
           const { code, stdout } = yield* runPnpm(LIST_ARGS)
           if (code !== 0) {
             return yield* Effect.fail(unreadable(rootFs))
@@ -120,7 +148,6 @@ export const WorkspaceStoreLive = (
 
       const changelogStorage = (): Effect.Effect<ChangelogStorage, MemberRefusal> =>
         Effect.flatMap(runPnpm(STORAGE_ARGS), ({ code, stdout, stderr }) => {
-          const workspaceFile = FsPath.make(path.join(root, WORKSPACE_FILE))
           const value = stdout.trim()
           if (code !== 0) return Effect.fail(invalid(workspaceFile, `${stderr}${stdout}`.trim()))
           if (value === 'repository') return Effect.succeed('repository' as const)
