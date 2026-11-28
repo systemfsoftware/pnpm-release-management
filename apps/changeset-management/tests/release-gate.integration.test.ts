@@ -99,15 +99,28 @@ const commitAll = (root: string, message: string) =>
     return yield* git(root, 'rev-parse', 'HEAD')
   })
 
-const repository = (pending: ReadonlyArray<readonly [string, string]>) =>
+const repositoryFrom = (
+  baseFiles: ReadonlyArray<readonly [string, string]>,
+  pending: ReadonlyArray<readonly [string, string]>,
+) =>
   Effect.gen(function*() {
     const fs = yield* FileSystem
     const root = yield* fs.makeTempDirectoryScoped({ prefix: 'changeset-management-gate-' })
     yield* git(root, 'init', '-q', '-b', 'main')
-    yield* write(root, BASE_FILES)
+    yield* write(root, baseFiles)
     yield* commitAll(root, 'base')
     yield* write(root, pending)
     yield* commitAll(root, 'pending intents')
+    return root
+  })
+
+const repository = (pending: ReadonlyArray<readonly [string, string]>) => repositoryFrom(BASE_FILES, pending)
+
+const topicBranch = (root: string, files: ReadonlyArray<readonly [string, string]>) =>
+  Effect.gen(function*() {
+    yield* git(root, 'checkout', '-q', '-b', 'topic', 'main')
+    yield* write(root, files)
+    yield* commitAll(root, 'topic')
     return root
   })
 
@@ -155,11 +168,47 @@ const gate = (root: string, base: string) =>
 
 const PENDING = [['.changeset/fix-a.md', intent({ '@t/a': 'patch' })]] as const
 
+const SINGLE_RELEASE_CONFIG = `${
+  JSON.stringify(
+    {
+      base: 'main',
+      branch: 'changeset-release/main',
+      versioning: { strategy: 'changesets' },
+      gate: { strategy: 'paths' },
+    },
+    null,
+    2,
+  )
+}\n`
+
+const SINGLE_BASE_FILES: ReadonlyArray<readonly [string, string]> = [
+  ['package.json', '{\n  "name": "@t/single",\n  "version": "1.0.0",\n  "main": "src/index.js"\n}\n'],
+  ['pnpm-workspace.yaml', 'versioning:\n  changelog:\n    storage: repository\n'],
+  ['release.jsonc', SINGLE_RELEASE_CONFIG],
+  ['CHANGELOG.md', '# Changelog\n'],
+  ['.changeset/README.md', '# Changesets\n'],
+  ['src/index.js', 'export const single = 1\n'],
+]
+
+const SINGLE_GROWTH = [['src/index.js', 'export const single = 2\n']] as const
+
+const SINGLE_PENDING = [
+  ...SINGLE_GROWTH,
+  ['.changeset/grow-single.md', intent({ '@t/single': 'minor' }, 'The root package grows.')],
+] as const
+
 const passes =
   (...fragments: ReadonlyArray<string>) => (s: { readonly report: { readonly ok: boolean; readonly text: string } }) =>
     Effect.sync(() => {
       expect(s.report.text).not.toContain('::error')
       expect(s.report.ok).toBe(true)
+      for (const fragment of fragments) expect(s.report.text).toContain(fragment)
+    })
+
+const refuses =
+  (...fragments: ReadonlyArray<string>) => (s: { readonly report: { readonly ok: boolean; readonly text: string } }) =>
+    Effect.sync(() => {
+      expect(s.report.ok).toBe(false)
       for (const fragment of fragments) expect(s.report.text).toContain(fragment)
     })
 
@@ -180,6 +229,58 @@ Feature('The changeset gate re-derives release commits in a real repository').bo
       ),
       When('the gate checks the draft against main')('report', (s) => gate(s.root, 'main')),
       Then('it passes naming the released package')(passes('released by a verified release commit — @t/a')),
+    ),
+  )
+
+  scenario(
+    'A change under a single-package root with no intent is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a repository whose only package is its root, with a change to src on a topic branch')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repositoryFrom(SINGLE_BASE_FILES, [])
+            return yield* topicBranch(root, SINGLE_GROWTH)
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('it refuses and asks for an intent naming the root package')(refuses('no intent names: @t/single')),
+    ),
+  )
+
+  scenario(
+    'A change under a single-package root passes once an intent names it',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a repository whose only package is its root, with a change and an intent on a topic branch')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repositoryFrom(SINGLE_BASE_FILES, [])
+            return yield* topicBranch(root, SINGLE_PENDING)
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('it passes naming the root package')(passes('@t/single')),
+    ),
+  )
+
+  scenario(
+    'A release commit that bumped the root package replays with the root changelog',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a release branch holding the bump the root intent wrote')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repositoryFrom(SINGLE_BASE_FILES, SINGLE_PENDING)
+            yield* releaseBranch(root, 'main')
+            return root
+          }),
+      ),
+      When('the gate checks the release branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('it passes naming the root package released')(passes('released by a verified release commit — @t/single')),
     ),
   )
 })

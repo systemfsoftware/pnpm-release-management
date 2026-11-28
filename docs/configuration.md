@@ -4,6 +4,12 @@ The `release.jsonc` keys, the versioning surfaces and the Turbo gate. The workfl
 
 `release.jsonc` at the repository root. Every path is relative to the root.
 
+A `packages` key in `pnpm-workspace.yaml` makes the repository a workspace: the
+members are the packages its globs match, and the root is never a member. No
+`pnpm-workspace.yaml`, or one carrying pnpm settings and catalogs only, makes it
+a single package: the root manifest is the one member when it names the package
+and is not `private: true`, and its member directory is `.`.
+
 | Key                             | Default                     | Meaning                                                                     |
 | ------------------------------- | --------------------------- | --------------------------------------------------------------------------- |
 | `base`                          | required                    | branch the release PR targets                                               |

@@ -28,6 +28,10 @@ For every member of `pnpm-workspace.yaml` that is not `private`, this gives
 dropped from the name. It also gives `packages.<system>.workspace-tarballs`:
 every tarball plus an `index.json` of `{ name, file }`.
 
+A repository with no `packages` key in `pnpm-workspace.yaml` is a single
+package: its named, non-private root manifest is the member, so its root tarball
+is packed and published the same way.
+
 - Third-party tarballs enter as one fixed-output fetch per tarball, keyed by the
   `integrity` the lockfile already records, so a lockfile bump needs no hash
   edit. `nix/lib/pnpm-lock.nix` reads the lockfile's `packages:` map in pure Nix

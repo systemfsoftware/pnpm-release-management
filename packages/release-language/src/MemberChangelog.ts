@@ -1,13 +1,18 @@
 import type { ChangelogStorage, PackageName, PackageVersion } from './Workspace.schema.js'
 import { RelativePath } from './Workspace.schema.js'
 
+const memberFileOf = (dir: RelativePath, file: string): RelativePath => {
+  if (dir === '.') return RelativePath.make(file)
+  return RelativePath.make(`${dir}/${file}`)
+}
+
 export const memberChangelogPathOf = (
   storage: ChangelogStorage,
   changelogDir: RelativePath,
   member: { readonly name: PackageName; readonly dir: RelativePath },
   version: PackageVersion,
 ): RelativePath => {
-  if (storage === 'repository') return RelativePath.make(`${member.dir}/CHANGELOG.md`)
+  if (storage === 'repository') return memberFileOf(member.dir, 'CHANGELOG.md')
   return RelativePath.make(`${changelogDir}/${member.name.replaceAll('/', '!')}@${version}.md`)
 }
 
