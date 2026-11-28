@@ -280,6 +280,29 @@
               touch $out
             '';
 
+          pnpm-store-ignores-sources =
+            let
+              fixture = ./nix/lib/fixtures/file-deps;
+              workspaceOf = src: self.lib.mkPnpmWorkspacePackages {
+                inherit pkgs src;
+                pname = "file-deps";
+                files.".deps" = self.packages.${system}.sandbox-proofs-tiny-lib;
+              };
+              whole = workspaceOf fixture;
+              withoutSource = workspaceOf (pkgs.lib.fileset.toSource {
+                root = fixture;
+                fileset = pkgs.lib.fileset.difference fixture (fixture + "/packages/app/index.js");
+              });
+            in
+            assert whole.pnpm-store.drvPath == withoutSource.pnpm-store.drvPath
+              || throw "pnpm-store.nix: the store's derivation changed when a non-manifest source file was removed";
+            assert whole.workspace-tarballs.drvPath != withoutSource.workspace-tarballs.drvPath
+              || throw "pnpm-store-ignores-sources: removing the source file changed nothing, so the check proves nothing";
+            pkgs.runCommand "pnpm-store-ignores-sources" { } ''
+              test -d ${whole.pnpm-store}/v11/files
+              touch $out
+            '';
+
           # A build from a lockfile cut down to some members installs only that
           # lockfile's importers with the dependencies it records, builds, and
           # packs only the members asked for, each with its manifest from src.

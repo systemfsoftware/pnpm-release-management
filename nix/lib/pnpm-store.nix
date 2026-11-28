@@ -41,6 +41,29 @@ let
     data = tarballCacheData;
   };
 
+  # A frozen offline install reads only these, so an edit anywhere else in src keeps the store's derivation.
+  installInputs =
+    if pkgs.lib.isDerivation src then src
+    else
+      let
+        inherit (pkgs) lib;
+        workspace =
+          if builtins.pathExists (src + "/pnpm-workspace.yaml")
+          then import ./workspace-projects.nix { inherit lib src; }
+          else { projects = [ ]; patchFiles = [ ]; };
+        wanted =
+          [ "pnpm-lock.yaml" "pnpm-workspace.yaml" "package.json" ".npmrc" ".pnpmfile.cjs" ]
+          ++ workspace.patchFiles
+          ++ map (dir: "${dir}/package.json") workspace.projects;
+      in
+      lib.cleanSourceWith {
+        inherit src;
+        name = "pnpm-install-inputs";
+        filter = path: type:
+          let rel = lib.removePrefix "${toString src.origSrc or src}/" (toString path);
+          in if type == "directory" then lib.any (lib.hasPrefix "${rel}/") wanted else builtins.elem rel wanted;
+      };
+
   # Lays each `files` derivation's tarballs into src where the lockfile's
   # `file:` paths name them.
   copyFiles = pkgs.lib.concatStrings (pkgs.lib.mapAttrsToList (dir: source: ''
@@ -53,7 +76,8 @@ let
   # (`v*/files` next to `v*/index.db`).
   store = pkgs.stdenvNoCC.mkDerivation {
     pname = "${pname}-pnpm-store";
-    inherit version src mitmCache;
+    src = installInputs;
+    inherit version mitmCache;
     postPatch = copyFiles;
     # A consumer's packageManager pin names whatever pnpm it uses on the host;
     # the store is built by the pnpm passed here, which must not fetch another.
