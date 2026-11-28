@@ -1,11 +1,11 @@
-{ lib, stdenv, pnpm_11, iplConfigHook, nodejs_24, deno, denort, mitmCache, src, appName }:
+{ lib, stdenv, pnpm_11, iplConfigHook, nodejs_26, deno, denort, mitmCache, src, appName }:
 stdenv.mkDerivation (finalAttrs: {
   pname = appName;
   version = "0.0.0";
   inherit src mitmCache;
   prePnpmInstall = import ./lib/pnpm-mitm-replay.nix;
 
-  nativeBuildInputs = [ nodejs_24 pnpm_11 iplConfigHook deno ];
+  nativeBuildInputs = [ nodejs_26 pnpm_11 iplConfigHook deno ];
 
   # `deno compile` appends its runtime payload in a section binutils' strip removes
   # ("Could not find standalone binary section"); the shipped binary must stay unstripped.

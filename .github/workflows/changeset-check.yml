@@ -17,7 +17,7 @@ on:
         description: node version used for pnpm
         required: false
         type: string
-        default: "24"
+        default: "26"
       devshell:
         description: ignored; the check installs nothing and enters no dev shell
         required: false

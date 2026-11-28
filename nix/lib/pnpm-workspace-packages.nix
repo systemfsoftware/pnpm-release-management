@@ -4,7 +4,7 @@
   iplConfigHook,
   pname ? "workspace",
   pnpm ? pkgs.pnpm_12,
-  nodejs ? pkgs.nodejs_24,
+  nodejs ? pkgs.nodejs_26,
   buildScript ? "build",
   nativeBuildInputs ? [ ],
   # Directories the lockfile's `file:` tarballs live in, by path relative to

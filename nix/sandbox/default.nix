@@ -1,8 +1,8 @@
-args@{ lib, writeShellApplication, bubblewrap, socat, nodejs_24, cacert, coreutils, git, bash, nix, ... }:
+args@{ lib, writeShellApplication, bubblewrap, socat, nodejs_26, cacert, coreutils, git, bash, nix, ... }:
 let
   pnpm = args.pnpm or null;
   substitutions = {
-    node = lib.getExe nodejs_24;
+    node = lib.getExe nodejs_26;
     egressProxy = builtins.path { path = ./egress-proxy.mjs; name = "egress-proxy.mjs"; };
     caBundle = "${cacert}/etc/ssl/certs/ca-bundle.crt";
     bwrap = lib.getExe bubblewrap;

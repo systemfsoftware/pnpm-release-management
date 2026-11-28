@@ -34,13 +34,13 @@ const executableFor = (platform: NodeJS.Platform): string => {
   return 'turbo'
 }
 
-const integrityOf = (bytes: Uint8Array): Effect.Effect<string> =>
+const integrityOf = (bytes: Uint8Array<ArrayBuffer>): Effect.Effect<string> =>
   Effect.map(
     Effect.promise(() => crypto.subtle.digest('SHA-512', bytes)),
     (digest) => `sha512-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`,
   )
 
-const gunzip = (bytes: Uint8Array): Promise<ArrayBuffer> =>
+const gunzip = (bytes: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer> =>
   new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 
 const messageOf = (cause: unknown): string => {
@@ -60,7 +60,7 @@ const reasonOf = (cause: unknown): string => {
   return 'registry request failed'
 }
 
-const downloadTurbo = (url: HttpUrl): Effect.Effect<Uint8Array, string, HttpClient.HttpClient> =>
+const downloadTurbo = (url: HttpUrl): Effect.Effect<Uint8Array<ArrayBuffer>, string, HttpClient.HttpClient> =>
   Effect.gen(function*() {
     const client = yield* HttpClient.HttpClient
     const response = yield* client.get(url).pipe(Effect.mapError(reasonOf))
