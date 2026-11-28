@@ -58,10 +58,10 @@ execution: code
 
 ## Verification Contract
 
-| Gate | Command |
-| --- | --- |
-| All CI gates | `pnpm check:ci` on CI |
-| Pipeline | `pnpm --filter @systemfsoftware/e2e test` on CI |
+| Gate         | Command                                         |
+| ------------ | ----------------------------------------------- |
+| All CI gates | `pnpm check:ci` on CI                           |
+| Pipeline     | `pnpm --filter @systemfsoftware/e2e test` on CI |
 
 ## Definition of Done
 
