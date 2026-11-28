@@ -264,4 +264,25 @@ Feature('A workspace listing names why it could not read the workspace').body(({
       ),
     ),
   )
+
+  scenario(
+    'a quoted packages key still makes a workspace',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a named publishable root and a workspace whose quoted packages key matches nothing')(
+        'root',
+        () =>
+          rootWith([
+            ['package.json', PUBLISHABLE_ROOT],
+            ['pnpm-workspace.yaml', '"packages":\n  - nothing/*\n'],
+          ]),
+      ),
+      When('members are listed')('members', (s) => listAt(s.root)),
+      Then('the root is not promoted to a member')((s) =>
+        Effect.sync(() => {
+          expect(s.members).toEqual([])
+        })
+      ),
+    ),
+  )
 })

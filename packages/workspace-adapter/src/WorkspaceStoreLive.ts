@@ -27,8 +27,8 @@ import { JsonObject, ManifestText, WorkspaceListing } from './Workspace.schema.j
 const MANIFEST_FILE = 'package.json'
 const WORKSPACE_FILE = 'pnpm-workspace.yaml'
 const LIST_ARGS = ['ls', '-r', '--json', '--depth=-1']
-const CONFIG_ARGS = ['config', 'list', '--json']
 const STORAGE_ARGS = ['config', 'get', 'versioning.changelog.storage']
+const PACKAGES_KEY = /^[ \t]*(?:\?[ \t]+)?["']?packages["']?[ \t]*:/m
 
 const unreadable = (path: FsPath): MemberRefusal => ManifestUnreadable.make({ path })
 const invalid = (path: FsPath, reason: string): MemberRefusal => ManifestInvalid.make({ path, reason })
@@ -89,12 +89,12 @@ export const WorkspaceStoreLive = (
 
       const declaresPackages = (): Effect.Effect<boolean, MemberRefusal> =>
         Effect.gen(function*() {
-          const { code, stdout, stderr } = yield* runPnpm(CONFIG_ARGS)
-          if (code !== 0) return yield* Effect.fail(invalid(workspaceFile, `${stderr}${stdout}`.trim()))
-          const listing = yield* S.decodeUnknownEffect(JsonObject)(stdout).pipe(
-            Effect.mapError(() => invalid(workspaceFile, 'pnpm config list --json did not print a JSON object')),
+          const present = yield* fs.exists(workspaceFile).pipe(Effect.orElseSucceed(() => false))
+          if (!present) return false
+          const text = yield* readTextFile(fs, workspaceFile).pipe(
+            Effect.mapError(() => unreadable(workspaceFile)),
           )
-          return Object.hasOwn(listing, 'packages')
+          return PACKAGES_KEY.test(text)
         })
 
       const rootMembers = (): Effect.Effect<ReadonlyArray<Member>, MemberRefusal> =>
@@ -118,11 +118,11 @@ export const WorkspaceStoreLive = (
       const listMembers = (): Effect.Effect<ReadonlyArray<Member>, MemberRefusal> =>
         Effect.gen(function*() {
           if (!(yield* declaresPackages())) return yield* rootMembers()
-          const { code, stdout } = yield* runPnpm(LIST_ARGS)
-          if (code !== 0) {
+          const listing = yield* runPnpm(LIST_ARGS)
+          if (listing.code !== 0) {
             return yield* Effect.fail(unreadable(rootFs))
           }
-          const rows = yield* S.decodeUnknownEffect(WorkspaceListing)(stdout).pipe(
+          const rows = yield* S.decodeUnknownEffect(WorkspaceListing)(listing.stdout).pipe(
             Effect.mapError((error) => invalid(rootFs, error.message)),
           )
           const listed = rows.map((row) => path.relative(root, row.path)).filter((dir) => dir !== '')

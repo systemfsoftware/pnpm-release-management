@@ -35,7 +35,7 @@ Topology was implicit: the enumeration treated "root row" and "not a member" as 
 
 ## Solution
 
-The topology is read from the `packages` key of `pnpm-workspace.yaml`, through `pnpm config list --json` so pnpm itself parses the file:
+The topology is read from the `packages` key of `pnpm-workspace.yaml`: a line whose key is `packages`, quoted or spelled as an explicit key, makes a workspace. Workspace membership still comes from pnpm's recursive listing.
 
 - **Workspace** (`packages` present): the previous path is unchanged. The recursive listing is filtered to non-empty relative directories.
 - **Single package** (`packages` absent, including no workspace file): the root manifest is read directly. It is the one member when it names a package and is not `private: true`. Its `Member.dir` is `.`, a value `RelativePath` accepts and that `path.join` resolves to the repository root. A private or unnamed root yields no members.
