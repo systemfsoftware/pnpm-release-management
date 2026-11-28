@@ -107,9 +107,12 @@ export const WorkspaceStoreLive = (
             Effect.mapError((error) => invalid(file, error.message)),
           )
           if (!Object.hasOwn(fields, 'name') || fields['private'] === true) return []
+          const manifest = yield* S.decodeUnknownEffect(ManifestText)(text).pipe(
+            Effect.mapError((error) => invalid(file, error.message)),
+          )
+          const normalized = yield* normalizeManifestVersion(manifest, file)
           const dir = RelativePath.make('.')
-          const manifest = yield* readManifest(dir)
-          return [{ name: manifest.name, dir, manifest, publishable: true }]
+          return [{ name: normalized.name, dir, manifest: normalized, publishable: true }]
         })
 
       const listMembers = (): Effect.Effect<ReadonlyArray<Member>, MemberRefusal> =>

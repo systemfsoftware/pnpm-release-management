@@ -15,7 +15,8 @@ let
       { on = false; found = [ ]; }
       lines).found;
 
-  declaresPackages = builtins.any (line: builtins.match "packages:.*" line != null) lines;
+  declaresPackages =
+    builtins.any (line: builtins.match ''["']?packages["']?[[:space:]]*:.*'' line != null) lines;
 
   globs = blockEntries "packages" (line:
     builtins.match ''[[:space:]]*-[[:space:]]+["']?([^"'#]+[^"'#[:space:]])["']?[[:space:]]*(#.*)?'' line);
