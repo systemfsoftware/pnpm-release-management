@@ -206,7 +206,9 @@ jobs:
             case "$status" in
               200) echo "$name@$version is on npm" ;;
               404)
-                npx --yes pnpm@12.21.0 publish "$out/$file" --access public --no-git-checks
+                # From the runner temp dir: npx is npm, and npm refuses to run inside a package whose devEngines
+                # names another package manager, which a single-package root does.
+                (cd "$RUNNER_TEMP" && npx --yes pnpm@12.21.0 publish "$out/$file" --access public --no-git-checks)
                 published+=("$name@$version")
                 ;;
               *) echo "::error::npm answered $status for $name@$version"; exit 1 ;;
