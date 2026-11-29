@@ -6,7 +6,7 @@ Shared domain vocabulary for this project — entities, named processes, and sta
 
 ### Workspace member
 
-A package the workspace declares as part of the repository's build and release unit. A member carries a manifest that names it and versions it. Only members are enumerated, versioned, or released; the repository root is not a member even though it carries a manifest.
+A package the workspace declares as part of the repository's build and release unit. A member carries a manifest that names it and versions it. Only members are enumerated, versioned, or released; in a workspace (a `pnpm-workspace.yaml` with a `packages` key) the repository root is not a member even though it carries a manifest. In a single-package repository (no `packages` key) the root manifest, when it is named and not private, is the only member, and its directory is `.`.
 
 ### Hybrid member
 
@@ -50,4 +50,4 @@ A member's changelog for one released version, written by the version bump under
 
 ## Flagged ambiguities
 
-- "Root" always means the repository root: the root manifest is not a member manifest, and the root-importer row is not a member.
+- "Root" always means the repository root. In a workspace the root manifest is not a member manifest; in a single-package repository it is the one member manifest. The root-importer row is never a member.
