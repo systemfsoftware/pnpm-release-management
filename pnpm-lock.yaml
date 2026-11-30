@@ -18,14 +18,14 @@ importers:
         specifier: ^21.2.0
         version: 21.2.0
       '@effect/tsgo':
-        specifier: 0.50.0
-        version: 0.50.0
+        specifier: 0.73.7
+        version: 0.73.7
       '@effect/vitest':
-        specifier: 4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/all':
         specifier: 1.1.3
-        version: 1.1.3(effect@4.0.0-rc.112)(oxlint-tsgolint@7.0.2001)(oxlint@1.82.0(oxlint-tsgolint@7.0.2001))(typescript@7.0.2)
+        version: 1.1.3(effect@4.1.7)(oxlint-tsgolint@7.0.2009)(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(typescript@7.0.2)
       '@systemfsoftware/tsconfig':
         specifier: 1.3.3
         version: 1.3.3
@@ -39,11 +39,11 @@ importers:
         specifier: ^17.1.0
         version: 17.5.0
       oxlint:
-        specifier: 1.82.0
-        version: 1.82.0(oxlint-tsgolint@7.0.2001)
+        specifier: 1.95.0
+        version: 1.95.0(oxlint-tsgolint@7.0.2009)
       oxlint-tsgolint:
-        specifier: 7.0.2001
-        version: 7.0.2001
+        specifier: 7.0.2009
+        version: 7.0.2009
       rimraf:
         specifier: ^6.1.3
         version: 6.1.3
@@ -63,8 +63,8 @@ importers:
   apps/changeset-management:
     dependencies:
       '@effect/platform-node':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@systemfsoftware/changeset-engine':
         specifier: workspace:*
         version: link:../../packages/changeset-engine
@@ -76,7 +76,7 @@ importers:
         version: link:../../packages/cli-adapter
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
-        version: 6.0.1(effect@4.0.0-rc.112)
+        version: 6.0.1(effect@4.1.7)
       '@systemfsoftware/process-adapter':
         specifier: workspace:*
         version: link:../../packages/process-adapter
@@ -90,15 +90,15 @@ importers:
         specifier: workspace:*
         version: link:../../packages/workspace-adapter
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/vitest':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/effect-gherkin-spec':
         specifier: 4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -121,14 +121,14 @@ importers:
   apps/git-hooks:
     dependencies:
       '@effect/platform-node':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@systemfsoftware/cli-adapter':
         specifier: workspace:*
         version: link:../../packages/cli-adapter
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
-        version: 6.0.1(effect@4.0.0-rc.112)
+        version: 6.0.1(effect@4.1.7)
       '@systemfsoftware/git-adapter':
         specifier: workspace:*
         version: link:../../packages/git-adapter
@@ -142,12 +142,12 @@ importers:
         specifier: workspace:*
         version: link:../../packages/release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/vitest':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -170,14 +170,14 @@ importers:
   apps/github-release-management:
     dependencies:
       '@effect/platform-node':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@systemfsoftware/cli-adapter':
         specifier: workspace:*
         version: link:../../packages/cli-adapter
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
-        version: 6.0.1(effect@4.0.0-rc.112)
+        version: 6.0.1(effect@4.1.7)
       '@systemfsoftware/git-adapter':
         specifier: workspace:*
         version: link:../../packages/git-adapter
@@ -197,15 +197,15 @@ importers:
         specifier: workspace:*
         version: link:../../packages/workspace-adapter
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/vitest':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/effect-gherkin-spec':
         specifier: ^4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -228,8 +228,8 @@ importers:
   apps/version-management:
     dependencies:
       '@effect/platform-node':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@systemfsoftware/changesets-adapter':
         specifier: workspace:*
         version: link:../../packages/changesets-adapter
@@ -238,7 +238,7 @@ importers:
         version: link:../../packages/cli-adapter
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
-        version: 6.0.1(effect@4.0.0-rc.112)
+        version: 6.0.1(effect@4.1.7)
       '@systemfsoftware/release-language':
         specifier: workspace:*
         version: link:../../packages/release-language
@@ -249,15 +249,15 @@ importers:
         specifier: workspace:*
         version: link:../../packages/workspace-adapter
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/vitest':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/effect-gherkin-spec':
         specifier: 4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -280,14 +280,14 @@ importers:
   e2e:
     devDependencies:
       '@effect/platform-node':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@effect/vitest':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/effect-gherkin-spec':
         specifier: ^4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -295,8 +295,8 @@ importers:
         specifier: ^26
         version: 26.6.10
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
       testcontainers:
         specifier: ^12.1.0
         version: 12.1.0
@@ -314,20 +314,20 @@ importers:
     dependencies:
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
-        version: 6.0.1(effect@4.0.0-rc.112)
+        version: 6.0.1(effect@4.1.7)
       '@systemfsoftware/release-language':
         specifier: workspace:*
         version: link:../release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/vitest':
-        specifier: 4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/effect-gherkin-spec':
         specifier: ^4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -371,15 +371,15 @@ importers:
         specifier: workspace:*
         version: link:../release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/platform-node':
-        specifier: 4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@systemfsoftware/effect-gherkin-spec':
         specifier: ^4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -402,14 +402,14 @@ importers:
   packages/cli-adapter:
     dependencies:
       '@effect/platform-node':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@systemfsoftware/release-language':
         specifier: workspace:*
         version: link:../release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
@@ -433,18 +433,18 @@ importers:
   packages/git-adapter:
     dependencies:
       '@effect/platform-node':
-        specifier: 4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@systemfsoftware/release-language':
         specifier: workspace:*
         version: link:../release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/vitest':
-        specifier: 4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -468,20 +468,20 @@ importers:
     dependencies:
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
-        version: 6.0.1(effect@4.0.0-rc.112)
+        version: 6.0.1(effect@4.1.7)
       '@systemfsoftware/release-language':
         specifier: workspace:*
         version: link:../release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/vitest':
-        specifier: 4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/effect-gherkin-spec':
         specifier: ^4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -507,15 +507,15 @@ importers:
         specifier: workspace:*
         version: link:../release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
       octokit:
         specifier: 5.0.5
         version: 5.0.5
     devDependencies:
       '@effect/vitest':
-        specifier: 4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -539,26 +539,26 @@ importers:
     dependencies:
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
-        version: 6.0.1(effect@4.0.0-rc.112)
+        version: 6.0.1(effect@4.1.7)
       '@systemfsoftware/release-language':
         specifier: workspace:*
         version: link:../release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/platform-node':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@effect/vitest':
-        specifier: 4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/changesets-adapter':
         specifier: workspace:*
         version: link:../changesets-adapter
       '@systemfsoftware/effect-gherkin-spec':
         specifier: ^4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/git-adapter':
         specifier: workspace:*
         version: link:../git-adapter
@@ -590,18 +590,18 @@ importers:
   packages/process-adapter:
     dependencies:
       '@effect/platform-node':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@systemfsoftware/release-language':
         specifier: workspace:*
         version: link:../release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@systemfsoftware/effect-gherkin-spec':
         specifier: ^4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -624,8 +624,8 @@ importers:
   packages/release-language:
     dependencies:
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
@@ -650,26 +650,26 @@ importers:
     dependencies:
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
-        version: 6.0.1(effect@4.0.0-rc.112)
+        version: 6.0.1(effect@4.1.7)
       '@systemfsoftware/release-language':
         specifier: workspace:*
         version: link:../release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/platform-node':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@effect/vitest':
-        specifier: 4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/changesets-adapter':
         specifier: workspace:*
         version: link:../changesets-adapter
       '@systemfsoftware/effect-gherkin-spec':
         specifier: ^4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -704,18 +704,18 @@ importers:
         specifier: workspace:*
         version: link:../release-language
       effect:
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112
+        specifier: ^4.1.7
+        version: 4.1.7
     devDependencies:
       '@effect/platform-node':
-        specifier: ^4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
+        specifier: ^4.1.7
+        version: 4.1.7(effect@4.1.7)(redis@6.2.1)
       '@effect/vitest':
-        specifier: 4.0.0-rc.112
-        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        specifier: 4.1.7
+        version: 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/effect-gherkin-spec':
         specifier: ^4.0.1
-        version: 4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+        version: 4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
       '@systemfsoftware/tsconfig':
         specifier: ^1.3.3
         version: 1.3.3
@@ -881,63 +881,63 @@ packages:
     resolution: {integrity: sha512-aalGyl7dbB5PArRebDIX43ZvBlXrYm9uWzGJ26t+4SzJVPsOuvfILGGbw5X4yX7i50YEmJ8zvbiWnqH/AAnZqg==}
     engines: {node: '>=22'}
 
-  '@effect/platform-node-shared@4.0.0-rc.112':
-    resolution: {integrity: sha512-ttjz0xKamFN7vL8pNDYVwddJLjZvqKePc05djlz2VcdaKbLsnYbtMnL1rbOfHgEnIUSHGh7FkjaN4DM1Ov81sQ==}
-    engines: {node: '>=18.0.0'}
+  '@effect/platform-node-shared@4.1.7':
+    resolution: {integrity: sha512-EDnlB5zL6EW0ahVAeQAUtpuMHc/0yruMLKBsX3nC4Zn3PuG4McWv2A6Rvdk2OUSFM/OFTCclt3sKWNCvk3pEUw==}
+    engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.0.0-rc.112
+      effect: ^4.1.7
 
-  '@effect/platform-node@4.0.0-rc.112':
-    resolution: {integrity: sha512-/BMAcdNGQQskLmI0Zoa95KfTZkr9HV9N4NSxaSrusG6GeW6Ulp9KvZ+Rlaiw8lnOt43CXjFLdfll5/k5rxL4hQ==}
-    engines: {node: '>=18.0.0'}
+  '@effect/platform-node@4.1.7':
+    resolution: {integrity: sha512-+hWmfkd5QtfeDKdCnyf+Vs/XK6lnNCfwXWMXWb6YOAyhAQC6qBvHNR5Tx6Lkk8l33eL8xAalHexXF64jL8ABiQ==}
+    engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.0.0-rc.112
-      redis: '>=5.0.0 <7.0.0'
+      effect: ^4.1.7
+      redis: '>=5.1.0 <7.0.0'
 
-  '@effect/tsgo-darwin-arm64@0.50.0':
-    resolution: {integrity: sha512-CtpXnQbf2BXavXeY3g/LZinyXWEsMftVcbla0zbwe4HiGqueUaacCqI1HTGZ2JUFYo/3M5MsnFFe2VCWW0wj4w==}
+  '@effect/tsgo-darwin-arm64@0.73.7':
+    resolution: {integrity: sha512-LtQMNY+PO1NSDKW4849z+QyqT6iAAedYYAJtw4FCyUex7KST5uyiBcGBJspZMoPc8c7Nplyl1BQH6fnq9v4svw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@effect/tsgo-darwin-x64@0.50.0':
-    resolution: {integrity: sha512-SC3Tk1nDtjUA+UYg3qyyKUz62/mhpPOdhL9HmBBI+Cksg3XXjYw8cenmDT24yJKiwFxO3AbYQ0siXy3QrYaOdQ==}
+  '@effect/tsgo-darwin-x64@0.73.7':
+    resolution: {integrity: sha512-GrdmA62onxHm1/E9zB6uMbUEs2H4y30Pd/TaofT9XCXsDTjMRZ778NNJwqdMyHJN9wRVIg8PBl+mspAe1dY3JA==}
     cpu: [x64]
     os: [darwin]
 
-  '@effect/tsgo-linux-arm64@0.50.0':
-    resolution: {integrity: sha512-u6oBSeK9bL7Ta5OJX/v92AErjl+9YQXZuHPuWGsajia6cV2IpyR5UwbOX2ekk4V2QhVpSzmSIYVIEkq9jOL6Pg==}
+  '@effect/tsgo-linux-arm64@0.73.7':
+    resolution: {integrity: sha512-vD/FIa/g3b6/cAk54xm92xVj2ay9mczb2W9CXgPDRTeS+gHxJr3D+b91NhbebefMIM114Y3v5Lt5yevOLQfU5A==}
     cpu: [arm64]
     os: [linux]
 
-  '@effect/tsgo-linux-arm@0.50.0':
-    resolution: {integrity: sha512-qLJdYvGw4mrMrjonhqzSkwByR4X5SlUhG2Pg0LIlKVSy21B0RxLQ2Sg1Re90XpwQCcFCV1byoqW4QLT6A1YDcQ==}
+  '@effect/tsgo-linux-arm@0.73.7':
+    resolution: {integrity: sha512-k2mH7CzmKJl4+y4lOns7pB+Rzqu9oHHBreADQRTCx+GAFHuBit+jPRgdfxX17QvKsLB62XK3PojMKNcBtBPXTg==}
     cpu: [arm]
     os: [linux]
 
-  '@effect/tsgo-linux-x64@0.50.0':
-    resolution: {integrity: sha512-x7Xz7IPP/4CKHaWk58tm+LpgMPAwNXGQcLXZAkWUoarjcXzrDG3QCoEjnIpCRSzL7O8ykShApgGcYv0Pd2tJkA==}
+  '@effect/tsgo-linux-x64@0.73.7':
+    resolution: {integrity: sha512-tz7J/DuyvBFqdEy2o2TMJZ/MDL8K7HyHx9bvPWvipQAezp6gUOr/2emi0jCEFu4eQG9Wi1PoOTTL2u0cSfK7HA==}
     cpu: [x64]
     os: [linux]
 
-  '@effect/tsgo-win32-arm64@0.50.0':
-    resolution: {integrity: sha512-VK3PTybFLmwKI50FMcNeX1LpPv9m55coKv+PKLj7gkb91YZIUooQ7hQJdSUhiuCTaUU3kikHQpnW7UbN9q4zDw==}
+  '@effect/tsgo-win32-arm64@0.73.7':
+    resolution: {integrity: sha512-gJppVa5FLCtN6zkunCuN0vc45K+f/emb0Df4I6fQDEjbr1tWl0sGYQB2fnZSUHiAFTZhhlLdFxmtGRJM4RNxqg==}
     cpu: [arm64]
     os: [win32]
 
-  '@effect/tsgo-win32-x64@0.50.0':
-    resolution: {integrity: sha512-ANbPqHKT/owJ9vIjyOWai+vO0IZAKZd3nN6QlPBBJyHe5BWMjz+MpntNwGxSvvp2PTMb4ZPBLQ2ixh4c9IMOMg==}
+  '@effect/tsgo-win32-x64@0.73.7':
+    resolution: {integrity: sha512-PLhmEx7oY4XJajVdaak20f9v4xDWXX5JVQ5+lgWqNZ8mMao2ITlwbQBv6Ds9kpb39A533cnqgaVkqVSFxoiVhA==}
     cpu: [x64]
     os: [win32]
 
-  '@effect/tsgo@0.50.0':
-    resolution: {integrity: sha512-BCRwWFBVfQGhFPXmLlNCbYhohTPoIzCL+0iSrDkSpSN2TRtGbbxCB1Mi4oBPr1jRk5VgMB0jOFEvXmPt3SqCDg==}
+  '@effect/tsgo@0.73.7':
+    resolution: {integrity: sha512-Ks+JDKKrQxhV370MX/AZyBwX+/zUScIHBZ0n4rbS2/bwTcpCPga+9H5yNKX+uOMMUwreH7GFnBka0iZKqkRbfw==}
     hasBin: true
 
-  '@effect/vitest@4.0.0-rc.112':
-    resolution: {integrity: sha512-mEKh/FI64mt8JK1/v9mpOrJYdnp+UFZdRUBMEdZMiKz7klg6NPqVgg/oeAGH6wOOQc2iAPcfc2H9BbAv1KyzMQ==}
+  '@effect/vitest@4.1.7':
+    resolution: {integrity: sha512-4Rj7db3Zol7HtCkuQ2KZ26KrbIWIKAS2rpvH5s3drB1sMZh93nSaK6zXZ6EOtMtWl2CM/flz7tJ8ADaMCRHUWw==}
     peerDependencies:
-      effect: ^4.0.0-rc.112
-      vitest: '>=4.1.0 <5.0.0'
+      effect: ^4.1.7
+      vitest: '>=5.0.0 <6.0.0'
 
   '@grpc/grpc-js@1.14.4':
     resolution: {integrity: sha512-k9Dj3DV/itK9D06Y8f190Qgop7/Ui+D0njFV3LHMPwPT75DpXLQohE9Wmz0QElrJnzsjB7KPWiKJbOl7IPDArQ==}
@@ -995,36 +995,6 @@ packages:
   '@manypkg/tools@2.1.2':
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
-
-  '@msgpackr-extract/msgpackr-extract-darwin-arm64@3.0.4':
-    resolution: {integrity: sha512-LCkGo6JDfaBhgST7UpPWgNgLINpcpabaHfyz5OBx75nUYxBsaEPxjnyNjWpeb/xBup/682QnBfRBy2/LvPutZQ==}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@msgpackr-extract/msgpackr-extract-darwin-x64@3.0.4':
-    resolution: {integrity: sha512-zExlW9zUJKZH/tOtVMttwjKa4Xm/3KcNjnE3dPN92uCktwavMxpgCA3MoJK/DOnTWsQgo224OaST27/mPNAf+w==}
-    cpu: [x64]
-    os: [darwin]
-
-  '@msgpackr-extract/msgpackr-extract-linux-arm64@3.0.4':
-    resolution: {integrity: sha512-dgX0P/9wGPJeHFBG+ZmhgE6bmtMt7NP5CRBGyyktpopdk/mW4POnrpQsSLtKI1dwpc+pPLuXHDh6vvskyQE/sw==}
-    cpu: [arm64]
-    os: [linux]
-
-  '@msgpackr-extract/msgpackr-extract-linux-arm@3.0.4':
-    resolution: {integrity: sha512-Tg3yX65f5GbtXLkrYEHE5oibZG9epyYWas7FogTTEJeDEF9JlXJzKgXaNhT3UXlTOeA+AfZpYZYZ0uPj7Cfquw==}
-    cpu: [arm]
-    os: [linux]
-
-  '@msgpackr-extract/msgpackr-extract-linux-x64@3.0.4':
-    resolution: {integrity: sha512-8TNXMEjJc3QEy7R/x1INhgiU+XakDAFUzBhaz7+Rbrs8NH5UQeHQxxmzsSBJGyV6I1jW79undiQm8tOI+D+8FQ==}
-    cpu: [x64]
-    os: [linux]
-
-  '@msgpackr-extract/msgpackr-extract-win32-x64@3.0.4':
-    resolution: {integrity: sha512-CmCXPQrkbwExx3j946/PtHWHbYJiCRBRDl4BlkRQcJB/YOwQxJRTpoo7aTsortjgoJ1x7opzTSxn7C+ASSLVjQ==}
-    cpu: [x64]
-    os: [win32]
 
   '@octokit/app@16.1.4':
     resolution: {integrity: sha512-g70WONQyGoBgqIJtv4O0MUEfOF1iJpTfFt3qAW7HaiwiJ6k607xg/gBezCa4tuq6BpO6qXn7qvq8v9tjWtgGQg==}
@@ -1157,154 +1127,154 @@ packages:
   '@oxc-project/types@0.149.0':
     resolution: {integrity: sha512-Efcc+iF0j3Bf67YjEqIqWXbX5XddXoK/Mw4K1/JuXwRCZ8N16VR7iT23nlCc9XrveFVh/E5Rqs2StT0V8v9LdA==}
 
-  '@oxlint-tsgolint/darwin-arm64@7.0.2001':
-    resolution: {integrity: sha512-CUJEdbSZ54+Xy9OXqOhWLTKZKV0BBiV7C2i/ygyVmXtkUNXx5YCzN8DpSSshTAKktoL7S+tnQ/ftFG/i7X896w==}
+  '@oxlint-tsgolint/darwin-arm64@7.0.2009':
+    resolution: {integrity: sha512-yPUFODKwEHNvSI54M6samyEAkjwe+Tt+MgPy5k6f2tojZ1YIEufwubkY7B8Ry2EJ3uOBGwO+lrHTfd3d3/LNeg==}
     cpu: [arm64]
     os: [darwin]
 
-  '@oxlint-tsgolint/darwin-x64@7.0.2001':
-    resolution: {integrity: sha512-pXfBb5BqONCcgrXQNUZWXgiYmRSWJzd97S8i41VVOh6ut0tyo+cJ5FKFpczDHxiVNfj/3e7c9B4MtztNdpIVCw==}
+  '@oxlint-tsgolint/darwin-x64@7.0.2009':
+    resolution: {integrity: sha512-D2LJsW2RaIcG3bi0qL3e1VMIx6xEM6xeYaoXBScOCdxsJNkaGTOMfGOgZcTlm8vk2HnsCU4DPS10MgV1PMhxAw==}
     cpu: [x64]
     os: [darwin]
 
-  '@oxlint-tsgolint/linux-arm64@7.0.2001':
-    resolution: {integrity: sha512-roP7zujb/QDPzDwEKsFFpzNHHy91/Y7oX9vQXk78ekyZtcQj1QXDIMH33gjDdHBfRl4K9pZ36xhRgrP4Zr+R8A==}
+  '@oxlint-tsgolint/linux-arm64@7.0.2009':
+    resolution: {integrity: sha512-8rKl7j0naU4pIU7+N5hk3S6TLqQLP46LLnNcj5x5P2eDEjL8CpBsWMmuEB/NdYKV3R8CQ/RZuO8dr8TXXvvLmg==}
     cpu: [arm64]
     os: [linux]
 
-  '@oxlint-tsgolint/linux-x64@7.0.2001':
-    resolution: {integrity: sha512-UDezNqdECVmngu2TPnjaS1YoAmcTaBoI5lV9vk3VahBxoi+I5r9k3iJTT7qZoYWOXTD/7T7bNcwRgrocR6BscQ==}
+  '@oxlint-tsgolint/linux-x64@7.0.2009':
+    resolution: {integrity: sha512-VHD84yifxfJuaDq51SHWxqBfZ7h2JJ1HCvk8nKTOBtWmkFeBBLgh29gHdHrZVitR39FO07mdSatne6VUyCATfQ==}
     cpu: [x64]
     os: [linux]
 
-  '@oxlint-tsgolint/win32-arm64@7.0.2001':
-    resolution: {integrity: sha512-uJZhqB6pdXLuN+AD1F5082byyQti/NPmJA77GtcFlmT2HzRelqbNls3SaIqxpjdFgvSBF9g0yOKGBkGFg7kX8Q==}
+  '@oxlint-tsgolint/win32-arm64@7.0.2009':
+    resolution: {integrity: sha512-2P7oJtofm6NJZ62TaEB89sexWDom0kpExL6ILBKN+F1Vwwrog1vrobeNQqCBwMSZw0kN0Uvfb711xUVidLqv0Q==}
     cpu: [arm64]
     os: [win32]
 
-  '@oxlint-tsgolint/win32-x64@7.0.2001':
-    resolution: {integrity: sha512-FkDRm8hx9OwzGQqyWG1tO5QrTLRApff9DzSgpz9QZau37BR8d1VYKOxMLGf6shPZntJFoTwIIJYT68VndYDCog==}
+  '@oxlint-tsgolint/win32-x64@7.0.2009':
+    resolution: {integrity: sha512-DoJefH72ocXA2URCd07or65X0bR0UV1nTaJd6zFL6g3rHW3t4Ob/hsvRFRAPT4N/ufrfGXkcXxOEWUTsh6U5yg==}
     cpu: [x64]
     os: [win32]
 
-  '@oxlint/binding-android-arm-eabi@1.82.0':
-    resolution: {integrity: sha512-a3LB+C5Dsj5b/qtmG/mv5WrzuiXEpg1KF5nXWcEvaoN5TYAqkIvxPOwTPp3Jy/FoGpRo8zsTFhMElMXfeoOEzA==}
+  '@oxlint/binding-android-arm-eabi@1.95.0':
+    resolution: {integrity: sha512-hJna6w3COWJjfMPxomjZL82klTdrITm56PEpCsfO/xMkzQw/fNtJWauQ/YEwQqVttj0L5vDIa8rCcuhfAE3L4w==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
     os: [android]
 
-  '@oxlint/binding-android-arm64@1.82.0':
-    resolution: {integrity: sha512-OBlhRgNqFblGpGenno/aqOfJLOkQ2B8Ig3iDAalfn0H8hJGZKXPeexCRTDm6uwv6YUjSA9Xnwt1y/Bgj5ZH8uw==}
+  '@oxlint/binding-android-arm64@1.95.0':
+    resolution: {integrity: sha512-uAIGZQ9uJVUeogeWOSboI3F7twOuM4mNuZcHXD9+LdYLcWp7J6kbtRUXJ6GVqcs5E0Cjb4emmSBK9FNrkGuhqQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [android]
 
-  '@oxlint/binding-darwin-arm64@1.82.0':
-    resolution: {integrity: sha512-dsopxqtY5ZdyT9uLHyGt1SyiLop6hi7hWI3PKpePodkRQOkLaCm+OE4fR9CAz9qdfjiFO8531tX/QDyP/psjFg==}
+  '@oxlint/binding-darwin-arm64@1.95.0':
+    resolution: {integrity: sha512-Ogh1vfHO5vshKRop/He46r+WqC5BTqonYwhB4fp9e2gvOFvg1Xi6XsHTuM/lBSH85ZcaG+DS99EMAy9GcwDong==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [darwin]
 
-  '@oxlint/binding-darwin-x64@1.82.0':
-    resolution: {integrity: sha512-94Lu0SgTClKColU66g1VDuigV3HkcbkJBnTtZjGYfE8UPugaWDgKrm2icjC6HJVUYler2OXaHP/X0TBy8+CowQ==}
+  '@oxlint/binding-darwin-x64@1.95.0':
+    resolution: {integrity: sha512-kTrE1xfpQUBMMS50Ws6KY92N8OsJ8LE6JqxKqkHEY3KdsmguQ6kKVGSjzyt1HLwsSi0fQCvNRog8YRBBovD1AA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [darwin]
 
-  '@oxlint/binding-freebsd-x64@1.82.0':
-    resolution: {integrity: sha512-hne/V06ewhh1i0w8+l7GDNROAGCGPmyFuOwiP7YTRu0JycyStJ4785dmF8xU5p0uUwt2emvIF9vc7Xjis+cJ0g==}
+  '@oxlint/binding-freebsd-x64@1.95.0':
+    resolution: {integrity: sha512-ho7E1VCInK0VnpneRaI1BEpe1ceJE8VjxP2O9THWdReV6bth1Q4+80kYVGGK47mHRyZ2NGztQZ2dWRo6j1lavA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [freebsd]
 
-  '@oxlint/binding-linux-arm-gnueabihf@1.82.0':
-    resolution: {integrity: sha512-aWY2xtbZf1LneW9Qsv/n2Sp8gOu74JrlQzEtj4coHX2SHFrCfhmAumaU+sI/A5nr+yoTRTSmI/pL2s6ADlNSkw==}
+  '@oxlint/binding-linux-arm-gnueabihf@1.95.0':
+    resolution: {integrity: sha512-94afnouMHcnHr/OtRh07gG5LehC9M0GjiSoik3xxTtrmq6cWxXOTAhYlBtxa67u/GlycbnHlDoGJfYlTshcr/w==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
     os: [linux]
 
-  '@oxlint/binding-linux-arm-musleabihf@1.82.0':
-    resolution: {integrity: sha512-Fe+TtXCXMh/5f7kWlZ2VAwsMumZWtraFlKVk1NJlL52/beGwfDE7ov+/8gVirHzWokzGu7X65hSPq0ucPDskWQ==}
+  '@oxlint/binding-linux-arm-musleabihf@1.95.0':
+    resolution: {integrity: sha512-LEeclqV1/fafxPgJWN21Bri6HBBBZpEFluq/ZH7Avvu9HjJh/XOn6WwogJqX9X7pG2aITZ2nRH39+sUKEQt2WA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
     os: [linux]
 
-  '@oxlint/binding-linux-arm64-gnu@1.82.0':
-    resolution: {integrity: sha512-6azCZ6OJudlvipNttXCCQcyeFfcJ/NvUZdSN1z8elo73kCHtyQC7WTiUcSjWYvJ1jaq9KDUyMAoAS/vNzhBomA==}
+  '@oxlint/binding-linux-arm64-gnu@1.95.0':
+    resolution: {integrity: sha512-EpXpEQKmgtkvc6RyU84LM1e3CrVDWQkgghVzf1hMGgwjBzgKAJ/QntHgnzmu5cNeLBfa7GPCY+gGXxEll8Adcg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@oxlint/binding-linux-arm64-musl@1.82.0':
-    resolution: {integrity: sha512-PLEaSD8IAIIlwW4dwOd9YaxuxeOpwiXL4J24rcnE4iNtyM5j9Q9/3+gti08oXpx0u2ygNjRDx9xjWWpQonuJEw==}
+  '@oxlint/binding-linux-arm64-musl@1.95.0':
+    resolution: {integrity: sha512-+96Md8c2BAgFp8nWHrUrpqba87DoU+HVJYIun6qA+QKFoeNd3xAWq1JYE6da4nVli9GgwRpfncfRePcgmQQaIQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@oxlint/binding-linux-ppc64-gnu@1.82.0':
-    resolution: {integrity: sha512-D94em/BwknNTn4vqxjHh5wb2oL566eFhArabqKIr0cNZMHOJuiraFp1A8tXpH05bbE5tqwEfLXTI0MWEGtn3Dw==}
+  '@oxlint/binding-linux-ppc64-gnu@1.95.0':
+    resolution: {integrity: sha512-6yG99vsXct3Uv536w6Z1s03w2makRKnE0q3eJSmf+W/IwPmO56QLk8XUA6ebu/R5peCbJ67HmcWqACH+kg/6Bg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@oxlint/binding-linux-riscv64-gnu@1.82.0':
-    resolution: {integrity: sha512-MOprxBaoYU2D4VgxXCl3ghydThWtx7Um1lL51kGYNeQ5Al7WzsH7/tqGdNtbLrIWnjq3bsm13+nz/gRIxjrOXw==}
+  '@oxlint/binding-linux-riscv64-gnu@1.95.0':
+    resolution: {integrity: sha512-Eir0Z4ldh55AsQUqVDlLF4Pw3lSFXIdAl8ZNgU8tp/gTwT9JVCzWY0o3+ys9pCcpTN0vCqBwwuQfAUxzbIgvcQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@oxlint/binding-linux-riscv64-musl@1.82.0':
-    resolution: {integrity: sha512-5h55QsfJ/luDXZzC20k6SNOY1Az+dCP9WvntKtcUWh2JhckAdwApY2ZusaBTwLENnReXU+A2fJtSrYvZJNKNPg==}
+  '@oxlint/binding-linux-riscv64-musl@1.95.0':
+    resolution: {integrity: sha512-ceRx+K2WJ7C3tIv+XjZS28oAoZ7DY29ZcWChPdXG5M100phI72FRDYwGRlWZEeDfmkROnarLTMKnnrQAtsC42Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [riscv64]
     os: [linux]
     libc: [musl]
 
-  '@oxlint/binding-linux-s390x-gnu@1.82.0':
-    resolution: {integrity: sha512-IE8NJNLlHr0CaXyGJPGVn0eTkUyoj1I2UfA8x7I4PSOYKsQ/6btVC7Pywrj5onk0cMH25r6Z38SoN3AvE5Zuog==}
+  '@oxlint/binding-linux-s390x-gnu@1.95.0':
+    resolution: {integrity: sha512-WbD3sM08ZDk2QE6060wK/omihQKbRm+LVzKIg4W5zNTbEhYJChciqX49UZuqW59RGF+wBUxzAup7egUIESTjUA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@oxlint/binding-linux-x64-gnu@1.82.0':
-    resolution: {integrity: sha512-XUUUxaBo9XKl+J1B9EmP1cTGQPddzeURvoGkfwh/94PGnbW+hBprDljneoI2M1jzC1bzrIV3ihc7iM9UXl8+tg==}
+  '@oxlint/binding-linux-x64-gnu@1.95.0':
+    resolution: {integrity: sha512-F4ST2ZkFIiLL9OKyRCyC0KQQpwM5WIv0GTcMiZuYVa6xSRJHR05iVRqst+arOVudEPkhP47EnbuoC9UfVCYDyg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@oxlint/binding-linux-x64-musl@1.82.0':
-    resolution: {integrity: sha512-SWLSFulX9TDuH6yvbPYp4+VNn6jkkIvvI+KiujDM5rWBRHEfkesCC/pCneIIUr6ovkxZ5fRtpi2v5Cz5FrMJZg==}
+  '@oxlint/binding-linux-x64-musl@1.95.0':
+    resolution: {integrity: sha512-hEpYDZatpuxLrWlTlkwhHZ1e8QkL02aFS55BPQX1XA9iOd+yUEADGFF1iY6z+xkw6RkpzXFrtnDFe4/JNOLSRA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@oxlint/binding-openharmony-arm64@1.82.0':
-    resolution: {integrity: sha512-BQy35f6ZUdNr9a6c7B7orxQTcLjByGT2z3WAgmRovpRwmPYAaJ+NTplmMzhdjdJ4qSchfMNZy/Ukg+qRg6zseQ==}
+  '@oxlint/binding-openharmony-arm64@1.95.0':
+    resolution: {integrity: sha512-+JwIH9/uLgQXfxBvOAKzvp616m5i0fBR5ELEBHm5D+++fStBZ+74T7YW4xBpX13zNU2blr52Swoe3GTF1JyqRg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [openharmony]
 
-  '@oxlint/binding-win32-arm64-msvc@1.82.0':
-    resolution: {integrity: sha512-V4QhSTg5gctZue8RJjsGi7NpQPThr/p1/HfmiMC5kfe1KFEup9SQRVub4A6kijQjdHfxj7bLL1KO3QO7/5bwMQ==}
+  '@oxlint/binding-win32-arm64-msvc@1.95.0':
+    resolution: {integrity: sha512-pzJgcp3WkOSchukg5y5pn5mVIQ6P83RDI79YJ9gQZKed1pOgjhrmlc5AMizjuq6/P8VifhxzBsMqYI6LLjO2TA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [win32]
 
-  '@oxlint/binding-win32-ia32-msvc@1.82.0':
-    resolution: {integrity: sha512-TUSCLaKB2yktpFAJ/r3HAUYsaV/3DT7JS4iNKyoh3a9YNwD0UG7Ezh4D8m23654vQcU6P/RQrCAjRPKe4peP/A==}
+  '@oxlint/binding-win32-ia32-msvc@1.95.0':
+    resolution: {integrity: sha512-54MeQvLRXkJqF1nEFs7wb73SrnurZJQy9fVK4NdEwumNKVwyUUxpGHhvfDMIY2NqJZS7kz0pY9uVty5664Gt1Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [ia32]
     os: [win32]
 
-  '@oxlint/binding-win32-x64-msvc@1.82.0':
-    resolution: {integrity: sha512-VTVoRIWJTb+wvUX8EYoPArfFH02whuR10goFXE/LHRRX33ajRrFgqbcONXZMiF4C5rnattfkm87HqYn8jb8hmQ==}
+  '@oxlint/binding-win32-x64-msvc@1.95.0':
+    resolution: {integrity: sha512-I/Fn+Fed1qzb1k2uRjMe2VRtRN1+ZObyU+E76B6v/Ul3Z6JdeAW5zBHSe0n5d8a0ZyU4iorzVy0Rw9LYgo3MSQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
@@ -1637,8 +1607,8 @@ packages:
   '@types/ssh2@1.15.6':
     resolution: {integrity: sha512-oGdxhBqcRTwSTKFm+9EiKzkNVYRLEFkcW44lhguvBalGJbWfGnDt/ezwSUZc+SF9m9bMc3VyklNAtp7zICjS5w==}
 
-  '@types/ws@8.18.1':
-    resolution: {integrity: sha512-ThVF6DCVhA8kUGy+aazFQ4kXQ7E1Ty7A3ypFOe0IcJV8O/M511G99AW24irKrW56Wt44yG9+ij8FaqoBGkuBXg==}
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
@@ -2226,8 +2196,8 @@ packages:
   eastasianwidth@0.2.0:
     resolution: {integrity: sha512-I88TYZWc9XiYHRQ4/3c5rjjfgkjhLyW2luGIheGERbNQ6OY7yTybanSpDXZa8y7VUP9YmDcYa+eyq4ca7iLqWA==}
 
-  effect@4.0.0-rc.112:
-    resolution: {integrity: sha512-wXxwuh1Ywnv4cPRM3Wfa0vDwuOHnZ1TsTgHJkG9XgzND6inhBH9n1vBxhg3iIXOia/OrpmvVmd3lrD4vq6bF3A==}
+  effect@4.1.7:
+    resolution: {integrity: sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -2279,10 +2249,6 @@ packages:
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
-
-  fast-check@4.9.0:
-    resolution: {integrity: sha512-7ms6T7SybUev/PQITciI0yLM2pOSFy5zpG8Ty7tQofcVaQUvrMXp6CBwqF6fThLCLOrfBtuHAtwq6Yu4XPCllg==}
-    engines: {node: '>=12.17.0'}
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
@@ -2530,11 +2496,6 @@ packages:
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
-  mime@4.1.0:
-    resolution: {integrity: sha512-X5ju04+cAzsojXKes0B/S4tcYtFAJ6tTMuSPBEn9CPGlrWr8Fiw7qYeLT0XyH80HSoAoqWCaz+MWKh22P7G1cw==}
-    engines: {node: '>=16'}
-    hasBin: true
-
   minimatch@10.2.6:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
@@ -2562,23 +2523,12 @@ packages:
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
-  msgpackr-extract@3.0.4:
-    resolution: {integrity: sha512-4kmO/MdyUIkLIvTPr8VHLil4AtoKIoniWPIEk5+CDy0xnWC84azhSFmuJ7PxZdsYtiP5kEeQsORAVIeMgxT+Hw==}
-    hasBin: true
-
-  msgpackr@2.1.0:
-    resolution: {integrity: sha512-p/pBCVO63CsvvpkomUnNNag6+n38rULuDA6HHe70o2gtC8ODI52foF/4ko2qQcp6OiErJXTmrZeXmsGGHsIQNQ==}
-
   nan@2.28.0:
     resolution: {integrity: sha512-fTsDz99OTq2sVePhGdp4qQhggZFtKr64ZNVyVajRKtMOkJxYekplBh577PiJB12v/D3s2E5cGtOI45LWp6rnLQ==}
 
   nanoid@3.3.18:
     resolution: {integrity: sha512-DTg4MJbGMWkfi6VZFdNt2/caMbQy4Ou+Op/hJQvGEWcnVfoA1QA+xzRKAzw9jD6+GVOOeYr/mIcuDSdug6F6+w==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
-    hasBin: true
-
-  node-gyp-build-optional-packages@5.2.2:
-    resolution: {integrity: sha512-s+w+rBWnpTMwSFbaE0UXsRlg7hU4FjekKU4eyAih5T8nJuNZT1nNsskXpxmeqSK9UzkBl6UgRlnKc8hz8IEqOw==}
     hasBin: true
 
   normalize-path@3.0.0:
@@ -2596,16 +2546,16 @@ packages:
   once@1.4.0:
     resolution: {integrity: sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==}
 
-  oxlint-tsgolint@7.0.2001:
-    resolution: {integrity: sha512-KjK/XLcXr1DSyonKhsuFqJRiuKqcyG9j3LJ8nkOsrLzGvodBPqzHOKauy10asLMDI0sUpvb+1sxlzff3udZvfg==}
+  oxlint-tsgolint@7.0.2009:
+    resolution: {integrity: sha512-KlIxq6cR8+O71Q9iUyFbkFat98FPfKwXMUIYXl91sdD2Cb4vBCDzviB9Yafk9OyUmYMGpqiDegn+aaGwHYCiog==}
     hasBin: true
 
-  oxlint@1.82.0:
-    resolution: {integrity: sha512-+iFM1BGw1ntYJt3QngbJmjbrGxPaKMUADOXOijpWGnYcBPq8YZnQftSS1C+pVcDYy9YxqDVJKQqQkTazTQMboQ==}
+  oxlint@1.95.0:
+    resolution: {integrity: sha512-eNzjFjm1TU02/+ohAJjOB7aekRQgTXhOWxMGscEm8VJMokNnnix+PCZn7kqIuGIqxAoBnHxatqlN3Chz3N6PKA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
-      oxlint-tsgolint: '>=7.0.2001'
+      oxlint-tsgolint: '>=7.0.2008'
       vite-plus: '*'
     peerDependenciesMeta:
       oxlint-tsgolint:
@@ -2673,9 +2623,6 @@ packages:
 
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
-
-  pure-rand@8.4.2:
-    resolution: {integrity: sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==}
 
   quansync@1.0.0:
     resolution: {integrity: sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA==}
@@ -2948,6 +2895,10 @@ packages:
     resolution: {integrity: sha512-/y4/bH9YNU5hi9NIrpOuvGXFcxrj3CMrV+/AYpowAYTpHn8gX/XPFjNy766FPoYY0miQhdW977JFWKGNhBdwyQ==}
     engines: {node: '>=22.19.0'}
 
+  undici@8.13.1:
+    resolution: {integrity: sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg==}
+    engines: {node: '>=22.19.0'}
+
   universal-github-app-jwt@2.2.2:
     resolution: {integrity: sha512-dcmbeSrOdTnsjGjUfAlqNDJrhxXizjAz94ija9Qw8YkZ1uu0d+GoZzyH+Jb9tIIqvGsadUfwg+22k5aDqqwzbw==}
 
@@ -3070,8 +3021,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.21.3:
-    resolution: {integrity: sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -3109,12 +3060,15 @@ packages:
 
   yuku-ast@0.9.5:
     resolution: {integrity: sha512-Q8qW8WwQnN5Cm0ZZivdRIfv0sRLTjUq0YumXJkw8CYN1aCdICH9rk4C47/4n6kA5EqDtlj+F608twoTSV2MwdQ==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-codegen@0.9.5:
     resolution: {integrity: sha512-zGUVyDpSK4b6c9B0yyxi2P0wujn1XZTbG9dCb7d6gyAoP63EMgyLzUwPUvwxPG5jgYqhlI7w+S3oCyapqGr4PA==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-parser@0.9.5:
     resolution: {integrity: sha512-IBnAdNVMswWbJcM7woPluOudectJzFjJ1N8jVRxP9Uq4CIv5hZdBIcdmtRbFDYF/Ph2j2gVup4YJ4N9mh0jYFA==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   zip-stream@6.0.1:
     resolution: {integrity: sha512-zK7YHHz4ZXpW89AHXUPbQVGKI7uvkd3hzusTdotCg1UxyaVtg0zFJSTfW/Dq5f7OBBVnq6cZIaC8Ti4hb6dtCA==}
@@ -3321,60 +3275,59 @@ snapshots:
 
   '@conventional-changelog/template@1.4.0': {}
 
-  '@effect/platform-node-shared@4.0.0-rc.112(effect@4.0.0-rc.112)':
+  '@effect/platform-node-shared@4.1.7(effect@4.1.7)':
     dependencies:
-      '@types/ws': 8.18.1
-      effect: 4.0.0-rc.112
-      ws: 8.21.3
+      '@types/ws': 8.18.2
+      effect: 4.1.7
+      ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)':
+  '@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.2.1)':
     dependencies:
-      '@effect/platform-node-shared': 4.0.0-rc.112(effect@4.0.0-rc.112)
-      effect: 4.0.0-rc.112
-      mime: 4.1.0
+      '@effect/platform-node-shared': 4.1.7(effect@4.1.7)
+      effect: 4.1.7
       redis: 6.2.1
-      undici: 8.10.2
+      undici: 8.13.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/tsgo-darwin-arm64@0.50.0':
+  '@effect/tsgo-darwin-arm64@0.73.7':
     optional: true
 
-  '@effect/tsgo-darwin-x64@0.50.0':
+  '@effect/tsgo-darwin-x64@0.73.7':
     optional: true
 
-  '@effect/tsgo-linux-arm64@0.50.0':
+  '@effect/tsgo-linux-arm64@0.73.7':
     optional: true
 
-  '@effect/tsgo-linux-arm@0.50.0':
+  '@effect/tsgo-linux-arm@0.73.7':
     optional: true
 
-  '@effect/tsgo-linux-x64@0.50.0':
+  '@effect/tsgo-linux-x64@0.73.7':
     optional: true
 
-  '@effect/tsgo-win32-arm64@0.50.0':
+  '@effect/tsgo-win32-arm64@0.73.7':
     optional: true
 
-  '@effect/tsgo-win32-x64@0.50.0':
+  '@effect/tsgo-win32-x64@0.73.7':
     optional: true
 
-  '@effect/tsgo@0.50.0':
+  '@effect/tsgo@0.73.7':
     optionalDependencies:
-      '@effect/tsgo-darwin-arm64': 0.50.0
-      '@effect/tsgo-darwin-x64': 0.50.0
-      '@effect/tsgo-linux-arm': 0.50.0
-      '@effect/tsgo-linux-arm64': 0.50.0
-      '@effect/tsgo-linux-x64': 0.50.0
-      '@effect/tsgo-win32-arm64': 0.50.0
-      '@effect/tsgo-win32-x64': 0.50.0
+      '@effect/tsgo-darwin-arm64': 0.73.7
+      '@effect/tsgo-darwin-x64': 0.73.7
+      '@effect/tsgo-linux-arm': 0.73.7
+      '@effect/tsgo-linux-arm64': 0.73.7
+      '@effect/tsgo-linux-x64': 0.73.7
+      '@effect/tsgo-win32-arm64': 0.73.7
+      '@effect/tsgo-win32-x64': 0.73.7
 
-  '@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))':
+  '@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))':
     dependencies:
-      effect: 4.0.0-rc.112
+      effect: 4.1.7
       vitest: 4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))
 
   '@grpc/grpc-js@1.14.4':
@@ -3449,24 +3402,6 @@ snapshots:
       jju: 1.4.0
       tinyglobby: 0.2.17
       yaml: 2.9.0
-
-  '@msgpackr-extract/msgpackr-extract-darwin-arm64@3.0.4':
-    optional: true
-
-  '@msgpackr-extract/msgpackr-extract-darwin-x64@3.0.4':
-    optional: true
-
-  '@msgpackr-extract/msgpackr-extract-linux-arm64@3.0.4':
-    optional: true
-
-  '@msgpackr-extract/msgpackr-extract-linux-arm@3.0.4':
-    optional: true
-
-  '@msgpackr-extract/msgpackr-extract-linux-x64@3.0.4':
-    optional: true
-
-  '@msgpackr-extract/msgpackr-extract-win32-x64@3.0.4':
-    optional: true
 
   '@octokit/app@16.1.4':
     dependencies:
@@ -3637,79 +3572,79 @@ snapshots:
 
   '@oxc-project/types@0.149.0': {}
 
-  '@oxlint-tsgolint/darwin-arm64@7.0.2001':
+  '@oxlint-tsgolint/darwin-arm64@7.0.2009':
     optional: true
 
-  '@oxlint-tsgolint/darwin-x64@7.0.2001':
+  '@oxlint-tsgolint/darwin-x64@7.0.2009':
     optional: true
 
-  '@oxlint-tsgolint/linux-arm64@7.0.2001':
+  '@oxlint-tsgolint/linux-arm64@7.0.2009':
     optional: true
 
-  '@oxlint-tsgolint/linux-x64@7.0.2001':
+  '@oxlint-tsgolint/linux-x64@7.0.2009':
     optional: true
 
-  '@oxlint-tsgolint/win32-arm64@7.0.2001':
+  '@oxlint-tsgolint/win32-arm64@7.0.2009':
     optional: true
 
-  '@oxlint-tsgolint/win32-x64@7.0.2001':
+  '@oxlint-tsgolint/win32-x64@7.0.2009':
     optional: true
 
-  '@oxlint/binding-android-arm-eabi@1.82.0':
+  '@oxlint/binding-android-arm-eabi@1.95.0':
     optional: true
 
-  '@oxlint/binding-android-arm64@1.82.0':
+  '@oxlint/binding-android-arm64@1.95.0':
     optional: true
 
-  '@oxlint/binding-darwin-arm64@1.82.0':
+  '@oxlint/binding-darwin-arm64@1.95.0':
     optional: true
 
-  '@oxlint/binding-darwin-x64@1.82.0':
+  '@oxlint/binding-darwin-x64@1.95.0':
     optional: true
 
-  '@oxlint/binding-freebsd-x64@1.82.0':
+  '@oxlint/binding-freebsd-x64@1.95.0':
     optional: true
 
-  '@oxlint/binding-linux-arm-gnueabihf@1.82.0':
+  '@oxlint/binding-linux-arm-gnueabihf@1.95.0':
     optional: true
 
-  '@oxlint/binding-linux-arm-musleabihf@1.82.0':
+  '@oxlint/binding-linux-arm-musleabihf@1.95.0':
     optional: true
 
-  '@oxlint/binding-linux-arm64-gnu@1.82.0':
+  '@oxlint/binding-linux-arm64-gnu@1.95.0':
     optional: true
 
-  '@oxlint/binding-linux-arm64-musl@1.82.0':
+  '@oxlint/binding-linux-arm64-musl@1.95.0':
     optional: true
 
-  '@oxlint/binding-linux-ppc64-gnu@1.82.0':
+  '@oxlint/binding-linux-ppc64-gnu@1.95.0':
     optional: true
 
-  '@oxlint/binding-linux-riscv64-gnu@1.82.0':
+  '@oxlint/binding-linux-riscv64-gnu@1.95.0':
     optional: true
 
-  '@oxlint/binding-linux-riscv64-musl@1.82.0':
+  '@oxlint/binding-linux-riscv64-musl@1.95.0':
     optional: true
 
-  '@oxlint/binding-linux-s390x-gnu@1.82.0':
+  '@oxlint/binding-linux-s390x-gnu@1.95.0':
     optional: true
 
-  '@oxlint/binding-linux-x64-gnu@1.82.0':
+  '@oxlint/binding-linux-x64-gnu@1.95.0':
     optional: true
 
-  '@oxlint/binding-linux-x64-musl@1.82.0':
+  '@oxlint/binding-linux-x64-musl@1.95.0':
     optional: true
 
-  '@oxlint/binding-openharmony-arm64@1.82.0':
+  '@oxlint/binding-openharmony-arm64@1.95.0':
     optional: true
 
-  '@oxlint/binding-win32-arm64-msvc@1.82.0':
+  '@oxlint/binding-win32-arm64-msvc@1.95.0':
     optional: true
 
-  '@oxlint/binding-win32-ia32-msvc@1.82.0':
+  '@oxlint/binding-win32-ia32-msvc@1.95.0':
     optional: true
 
-  '@oxlint/binding-win32-x64-msvc@1.82.0':
+  '@oxlint/binding-win32-x64-msvc@1.95.0':
     optional: true
 
   '@oxlint/plugins@1.82.0': {}
@@ -3816,105 +3751,105 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@systemfsoftware/all@1.1.3(effect@4.0.0-rc.112)(oxlint-tsgolint@7.0.2001)(oxlint@1.82.0(oxlint-tsgolint@7.0.2001))(typescript@7.0.2)':
+  '@systemfsoftware/all@1.1.3(effect@4.1.7)(oxlint-tsgolint@7.0.2009)(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(typescript@7.0.2)':
     dependencies:
-      '@systemfsoftware/oxlint-plugin': 3.0.0(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-cell-vocabulary': 2.0.1(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-effect-dmmf': 5.3.0(effect@4.0.0-rc.112)(oxlint@1.82.0(oxlint-tsgolint@7.0.2001))(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-effect-entrypoint': 1.0.8(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-effect-schema': 5.2.0(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-effect-workflow': 5.0.0(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-property-testing': 1.4.0(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-recommended': 1.1.5(oxlint@1.82.0(oxlint-tsgolint@7.0.2001))
-      '@systemfsoftware/oxlint-plugin-test-hygiene': 1.1.8(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-test-placement': 3.4.0(effect@4.0.0-rc.112)(typescript@7.0.2)
-      effect: 4.0.0-rc.112
-      oxlint: 1.82.0(oxlint-tsgolint@7.0.2001)
-      oxlint-tsgolint: 7.0.2001
+      '@systemfsoftware/oxlint-plugin': 3.0.0(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-cell-vocabulary': 2.0.1(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-effect-dmmf': 5.3.0(effect@4.1.7)(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-effect-entrypoint': 1.0.8(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-effect-schema': 5.2.0(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-effect-workflow': 5.0.0(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-property-testing': 1.4.0(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-recommended': 1.1.5(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))
+      '@systemfsoftware/oxlint-plugin-test-hygiene': 1.1.8(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-test-placement': 3.4.0(effect@4.1.7)(typescript@7.0.2)
+      effect: 4.1.7
+      oxlint: 1.95.0(oxlint-tsgolint@7.0.2009)
+      oxlint-tsgolint: 7.0.2009
       typescript: 7.0.2
 
-  '@systemfsoftware/effect-cell-types@6.0.1(effect@4.0.0-rc.112)':
+  '@systemfsoftware/effect-cell-types@6.0.1(effect@4.1.7)':
     dependencies:
-      effect: 4.0.0-rc.112
+      effect: 4.1.7
 
-  '@systemfsoftware/effect-gherkin-spec@4.0.1(@effect/vitest@4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))':
+  '@systemfsoftware/effect-gherkin-spec@4.0.1(@effect/vitest@4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))))(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))':
     dependencies:
-      '@effect/vitest': 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
-      effect: 4.0.0-rc.112
+      '@effect/vitest': 4.1.7(effect@4.1.7)(vitest@4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0)))
+      effect: 4.1.7
       vitest: 4.1.11(@types/node@26.6.10)(vite@8.2.2(@types/node@26.6.10)(jiti@2.6.1)(yaml@2.9.0))
 
-  '@systemfsoftware/oxlint-plugin-cell-vocabulary@2.0.1(effect@4.0.0-rc.112)(typescript@7.0.2)':
+  '@systemfsoftware/oxlint-plugin-cell-vocabulary@2.0.1(effect@4.1.7)(typescript@7.0.2)':
     dependencies:
       '@oxc-project/types': 0.140.0
       '@oxlint/plugins': 1.82.0
-      '@systemfsoftware/effect-cell-types': 6.0.1(effect@4.0.0-rc.112)
-      effect: 4.0.0-rc.112
+      '@systemfsoftware/effect-cell-types': 6.0.1(effect@4.1.7)
+      effect: 4.1.7
       typescript: 7.0.2
 
-  '@systemfsoftware/oxlint-plugin-effect-dmmf@5.3.0(effect@4.0.0-rc.112)(oxlint@1.82.0(oxlint-tsgolint@7.0.2001))(typescript@7.0.2)':
+  '@systemfsoftware/oxlint-plugin-effect-dmmf@5.3.0(effect@4.1.7)(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(typescript@7.0.2)':
     dependencies:
       '@oxlint/plugins': 1.82.0
-      '@systemfsoftware/oxlint-plugin-effect-schema': 5.2.0(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-effect-workflow': 5.0.0(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-property-testing': 1.4.0(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-test-hygiene': 1.1.8(effect@4.0.0-rc.112)(typescript@7.0.2)
-      '@systemfsoftware/oxlint-plugin-test-placement': 3.4.0(effect@4.0.0-rc.112)(typescript@7.0.2)
-      oxlint: 1.82.0(oxlint-tsgolint@7.0.2001)
+      '@systemfsoftware/oxlint-plugin-effect-schema': 5.2.0(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-effect-workflow': 5.0.0(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-property-testing': 1.4.0(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-test-hygiene': 1.1.8(effect@4.1.7)(typescript@7.0.2)
+      '@systemfsoftware/oxlint-plugin-test-placement': 3.4.0(effect@4.1.7)(typescript@7.0.2)
+      oxlint: 1.95.0(oxlint-tsgolint@7.0.2009)
     transitivePeerDependencies:
       - effect
       - typescript
 
-  '@systemfsoftware/oxlint-plugin-effect-entrypoint@1.0.8(effect@4.0.0-rc.112)(typescript@7.0.2)':
+  '@systemfsoftware/oxlint-plugin-effect-entrypoint@1.0.8(effect@4.1.7)(typescript@7.0.2)':
     dependencies:
       '@oxc-project/types': 0.140.0
       '@oxlint/plugins': 1.82.0
-      effect: 4.0.0-rc.112
+      effect: 4.1.7
       typescript: 7.0.2
 
-  '@systemfsoftware/oxlint-plugin-effect-schema@5.2.0(effect@4.0.0-rc.112)(typescript@7.0.2)':
+  '@systemfsoftware/oxlint-plugin-effect-schema@5.2.0(effect@4.1.7)(typescript@7.0.2)':
     dependencies:
       '@oxc-project/types': 0.140.0
       '@oxlint/plugins': 1.82.0
-      effect: 4.0.0-rc.112
+      effect: 4.1.7
       typescript: 7.0.2
 
-  '@systemfsoftware/oxlint-plugin-effect-workflow@5.0.0(effect@4.0.0-rc.112)(typescript@7.0.2)':
+  '@systemfsoftware/oxlint-plugin-effect-workflow@5.0.0(effect@4.1.7)(typescript@7.0.2)':
     dependencies:
       '@oxc-project/types': 0.140.0
       '@oxlint/plugins': 1.82.0
-      effect: 4.0.0-rc.112
+      effect: 4.1.7
       typescript: 7.0.2
 
-  '@systemfsoftware/oxlint-plugin-property-testing@1.4.0(effect@4.0.0-rc.112)(typescript@7.0.2)':
+  '@systemfsoftware/oxlint-plugin-property-testing@1.4.0(effect@4.1.7)(typescript@7.0.2)':
     dependencies:
       '@oxc-project/types': 0.140.0
       '@oxlint/plugins': 1.82.0
-      effect: 4.0.0-rc.112
+      effect: 4.1.7
       typescript: 7.0.2
 
-  '@systemfsoftware/oxlint-plugin-recommended@1.1.5(oxlint@1.82.0(oxlint-tsgolint@7.0.2001))':
+  '@systemfsoftware/oxlint-plugin-recommended@1.1.5(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))':
     dependencies:
-      oxlint: 1.82.0(oxlint-tsgolint@7.0.2001)
+      oxlint: 1.95.0(oxlint-tsgolint@7.0.2009)
 
-  '@systemfsoftware/oxlint-plugin-test-hygiene@1.1.8(effect@4.0.0-rc.112)(typescript@7.0.2)':
+  '@systemfsoftware/oxlint-plugin-test-hygiene@1.1.8(effect@4.1.7)(typescript@7.0.2)':
     dependencies:
       '@oxc-project/types': 0.140.0
       '@oxlint/plugins': 1.82.0
-      effect: 4.0.0-rc.112
+      effect: 4.1.7
       typescript: 7.0.2
 
-  '@systemfsoftware/oxlint-plugin-test-placement@3.4.0(effect@4.0.0-rc.112)(typescript@7.0.2)':
+  '@systemfsoftware/oxlint-plugin-test-placement@3.4.0(effect@4.1.7)(typescript@7.0.2)':
     dependencies:
       '@oxc-project/types': 0.140.0
       '@oxlint/plugins': 1.82.0
-      effect: 4.0.0-rc.112
+      effect: 4.1.7
       typescript: 7.0.2
 
-  '@systemfsoftware/oxlint-plugin@3.0.0(effect@4.0.0-rc.112)(typescript@7.0.2)':
+  '@systemfsoftware/oxlint-plugin@3.0.0(effect@4.1.7)(typescript@7.0.2)':
     dependencies:
       '@oxc-project/types': 0.140.0
       '@oxlint/plugins': 1.82.0
-      effect: 4.0.0-rc.112
+      effect: 4.1.7
       typescript: 7.0.2
 
   '@systemfsoftware/tsconfig@1.3.3': {}
@@ -3980,7 +3915,7 @@ snapshots:
     dependencies:
       '@types/node': 18.19.130
 
-  '@types/ws@8.18.1':
+  '@types/ws@8.18.2':
     dependencies:
       '@types/node': 26.6.10
 
@@ -4420,10 +4355,7 @@ snapshots:
 
   eastasianwidth@0.2.0: {}
 
-  effect@4.0.0-rc.112:
-    dependencies:
-      fast-check: 4.9.0
-      msgpackr: 2.1.0
+  effect@4.1.7: {}
 
   emoji-regex@10.6.0: {}
 
@@ -4464,10 +4396,6 @@ snapshots:
   events@3.3.0: {}
 
   expect-type@1.4.0: {}
-
-  fast-check@4.9.0:
-    dependencies:
-      pure-rand: 8.4.2
 
   fast-deep-equal@3.1.3: {}
 
@@ -4652,8 +4580,6 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  mime@4.1.0: {}
-
   minimatch@10.2.6:
     dependencies:
       brace-expansion: 5.0.9
@@ -4674,31 +4600,10 @@ snapshots:
 
   ms@2.1.3: {}
 
-  msgpackr-extract@3.0.4:
-    dependencies:
-      node-gyp-build-optional-packages: 5.2.2
-    optionalDependencies:
-      '@msgpackr-extract/msgpackr-extract-darwin-arm64': 3.0.4
-      '@msgpackr-extract/msgpackr-extract-darwin-x64': 3.0.4
-      '@msgpackr-extract/msgpackr-extract-linux-arm': 3.0.4
-      '@msgpackr-extract/msgpackr-extract-linux-arm64': 3.0.4
-      '@msgpackr-extract/msgpackr-extract-linux-x64': 3.0.4
-      '@msgpackr-extract/msgpackr-extract-win32-x64': 3.0.4
-    optional: true
-
-  msgpackr@2.1.0:
-    optionalDependencies:
-      msgpackr-extract: 3.0.4
-
   nan@2.28.0:
     optional: true
 
   nanoid@3.3.18: {}
-
-  node-gyp-build-optional-packages@5.2.2:
-    dependencies:
-      detect-libc: 2.1.2
-    optional: true
 
   normalize-path@3.0.0: {}
 
@@ -4722,37 +4627,37 @@ snapshots:
     dependencies:
       wrappy: 1.0.2
 
-  oxlint-tsgolint@7.0.2001:
+  oxlint-tsgolint@7.0.2009:
     optionalDependencies:
-      '@oxlint-tsgolint/darwin-arm64': 7.0.2001
-      '@oxlint-tsgolint/darwin-x64': 7.0.2001
-      '@oxlint-tsgolint/linux-arm64': 7.0.2001
-      '@oxlint-tsgolint/linux-x64': 7.0.2001
-      '@oxlint-tsgolint/win32-arm64': 7.0.2001
-      '@oxlint-tsgolint/win32-x64': 7.0.2001
+      '@oxlint-tsgolint/darwin-arm64': 7.0.2009
+      '@oxlint-tsgolint/darwin-x64': 7.0.2009
+      '@oxlint-tsgolint/linux-arm64': 7.0.2009
+      '@oxlint-tsgolint/linux-x64': 7.0.2009
+      '@oxlint-tsgolint/win32-arm64': 7.0.2009
+      '@oxlint-tsgolint/win32-x64': 7.0.2009
 
-  oxlint@1.82.0(oxlint-tsgolint@7.0.2001):
+  oxlint@1.95.0(oxlint-tsgolint@7.0.2009):
     optionalDependencies:
-      '@oxlint/binding-android-arm-eabi': 1.82.0
-      '@oxlint/binding-android-arm64': 1.82.0
-      '@oxlint/binding-darwin-arm64': 1.82.0
-      '@oxlint/binding-darwin-x64': 1.82.0
-      '@oxlint/binding-freebsd-x64': 1.82.0
-      '@oxlint/binding-linux-arm-gnueabihf': 1.82.0
-      '@oxlint/binding-linux-arm-musleabihf': 1.82.0
-      '@oxlint/binding-linux-arm64-gnu': 1.82.0
-      '@oxlint/binding-linux-arm64-musl': 1.82.0
-      '@oxlint/binding-linux-ppc64-gnu': 1.82.0
-      '@oxlint/binding-linux-riscv64-gnu': 1.82.0
-      '@oxlint/binding-linux-riscv64-musl': 1.82.0
-      '@oxlint/binding-linux-s390x-gnu': 1.82.0
-      '@oxlint/binding-linux-x64-gnu': 1.82.0
-      '@oxlint/binding-linux-x64-musl': 1.82.0
-      '@oxlint/binding-openharmony-arm64': 1.82.0
-      '@oxlint/binding-win32-arm64-msvc': 1.82.0
-      '@oxlint/binding-win32-ia32-msvc': 1.82.0
-      '@oxlint/binding-win32-x64-msvc': 1.82.0
-      oxlint-tsgolint: 7.0.2001
+      '@oxlint/binding-android-arm-eabi': 1.95.0
+      '@oxlint/binding-android-arm64': 1.95.0
+      '@oxlint/binding-darwin-arm64': 1.95.0
+      '@oxlint/binding-darwin-x64': 1.95.0
+      '@oxlint/binding-freebsd-x64': 1.95.0
+      '@oxlint/binding-linux-arm-gnueabihf': 1.95.0
+      '@oxlint/binding-linux-arm-musleabihf': 1.95.0
+      '@oxlint/binding-linux-arm64-gnu': 1.95.0
+      '@oxlint/binding-linux-arm64-musl': 1.95.0
+      '@oxlint/binding-linux-ppc64-gnu': 1.95.0
+      '@oxlint/binding-linux-riscv64-gnu': 1.95.0
+      '@oxlint/binding-linux-riscv64-musl': 1.95.0
+      '@oxlint/binding-linux-s390x-gnu': 1.95.0
+      '@oxlint/binding-linux-x64-gnu': 1.95.0
+      '@oxlint/binding-linux-x64-musl': 1.95.0
+      '@oxlint/binding-openharmony-arm64': 1.95.0
+      '@oxlint/binding-win32-arm64-msvc': 1.95.0
+      '@oxlint/binding-win32-ia32-msvc': 1.95.0
+      '@oxlint/binding-win32-x64-msvc': 1.95.0
+      oxlint-tsgolint: 7.0.2009
 
   package-json-from-dist@1.0.1: {}
 
@@ -4828,8 +4733,6 @@ snapshots:
     dependencies:
       end-of-stream: 1.4.5
       once: 1.4.0
-
-  pure-rand@8.4.2: {}
 
   quansync@1.0.0: {}
 
@@ -5175,6 +5078,8 @@ snapshots:
 
   undici@8.10.2: {}
 
+  undici@8.13.1: {}
+
   universal-github-app-jwt@2.2.2: {}
 
   universal-user-agent@7.0.3: {}
@@ -5252,7 +5157,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.21.3: {}
+  ws@8.23.0: {}
 
   y18n@5.0.8: {}
 
