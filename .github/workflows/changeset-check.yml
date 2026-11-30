@@ -62,7 +62,7 @@ jobs:
         with:
           runtime: node@${{ inputs.node-version }}
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
         if: runner.environment == 'github-hosted'
         with:
           extra_nix_config: |

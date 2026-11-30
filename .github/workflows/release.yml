@@ -58,7 +58,7 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
         if: runner.environment == 'github-hosted'
         with:
           extra_nix_config: |
@@ -141,7 +141,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: true
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
         if: runner.environment == 'github-hosted'
         with:
           extra_nix_config: |
@@ -185,7 +185,7 @@ jobs:
       - *start
 
       - uses: actions/checkout@v7
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
         with:
           extra_nix_config: |
             extra-substituters = https://nix.systemfsoftware.com
