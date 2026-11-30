@@ -11,3 +11,5 @@ export const Pull = S.Struct({ title: S.String, labels: S.Array(S.Struct({ name:
 export const Releases = S.Array(S.Unknown)
 
 export const Pulls = S.Array(Pull)
+
+export const TarballMembers = S.Array(S.Struct({ name: S.String }))
