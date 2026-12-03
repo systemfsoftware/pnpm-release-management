@@ -4,7 +4,7 @@ The two reusable workflows, their inputs, the permissions a caller grants, and h
 
 | Workflow              | Inputs                                                        | Outputs | Caller must grant                                           |
 | --------------------- | ------------------------------------------------------------- | ------- | ----------------------------------------------------------- |
-| `release.yml`         | `ci-workflow` (required), `artifacts-dir`                     | `phase` | `contents: write`, `pull-requests: write`, `actions: write` |
+| `release.yml`         | `ci-workflow` (required), `artifacts-dir`, `dev-shell`        | `phase` | `contents: write`, `pull-requests: write`, `actions: write` |
 | `changeset-check.yml` | `base-sha`, `node-version`; `devshell`, `tools-ref` (ignored) |         | `contents: read`, `pull-requests: read`                     |
 
 `phase` is what the `plan` job derived from repository state: `release` when a
@@ -42,13 +42,15 @@ commit, not the caller's. Each job builds
 the `release-tools` of the exact revision of this repository the caller's
 `uses:` resolved to, and runs those binaries by path (`"$RELEASE_TOOLS/<app>"`).
 `release.yml` runs them inside the caller's dev shell
-(`nix develop --command "$RELEASE_TOOLS/<app>" …`). A caller on `@main`
+(`nix develop "$DEV_SHELL" --command "$RELEASE_TOOLS/<app>" …`, where
+`DEV_SHELL` is the `dev-shell` input). A caller on `@main`
 therefore always gets the flags `@main` passes, whatever revision its
 `flake.lock` pins for its `pnpm-release-management` input; that pin still
 decides the `release-tools` in its dev shell for local use, and
-`nix flake update pnpm-release-management` still moves it. The caller's
-`devShells.<system>.default` must provide pnpm, the `sandbox` and
-`SANDBOX_PNPM_STORE` (see [Distribution through Nix](distribution.md)).
+`nix flake update pnpm-release-management` still moves it. The dev shell that `dev-shell` names must provide pnpm, the `sandbox` and
+`SANDBOX_PNPM_STORE` (see [Distribution through Nix](distribution.md)). `dev-shell` defaults to `.`,
+the caller's root `devShells.<system>.default`; a caller whose dev shell lives
+in another flake passes its reference, such as `path:./nix`.
 The job needs the `job.workflow_*` context: github.com provides it (self-hosted
 runners from actions/runner v2.334.0), GitHub Enterprise Server does not. A job
 that cannot read it fails before running any tool. Both workflows need Nix:

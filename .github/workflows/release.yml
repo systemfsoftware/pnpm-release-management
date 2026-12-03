@@ -21,6 +21,11 @@ on:
         required: false
         type: string
         default: '"ubuntu-latest"'
+      dev-shell:
+        description: flake reference of the dev shell the release tools run in (default, the caller's root flake)
+        required: false
+        type: string
+        default: .
       npm-publish:
         description: publish every version of the caller's .#workspace-tarballs that npm lacks, through trusted publishing
         required: false
@@ -70,7 +75,9 @@ jobs:
         env:
           WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
           WORKFLOW_SHA: ${{ job.workflow_sha }}
+          DEV_SHELL: ${{ inputs.dev-shell }}
         run: |
+          echo "DEV_SHELL=$DEV_SHELL" >> "$GITHUB_ENV"
           tools=$(nix build --no-link --print-out-paths \
             "github:${WORKFLOW_REPOSITORY:?job.workflow_repository is empty}/${WORKFLOW_SHA:?job.workflow_sha is empty}#release-tools")
           echo "RELEASE_TOOLS=$tools/bin" >> "$GITHUB_ENV"
@@ -79,7 +86,7 @@ jobs:
         name: Decide release phase from repository state
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: nix develop --command "$RELEASE_TOOLS/github-release-management" plan --output "$GITHUB_OUTPUT"
+        run: nix develop "$DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" plan --output "$GITHUB_OUTPUT"
 
       - name: Move to the default branch's current head
         env:
@@ -90,13 +97,13 @@ jobs:
           echo "reconciling at $(git rev-parse HEAD)"
 
       - name: Bump every package and version surface, consuming the intents
-        run: nix develop --command "$RELEASE_TOOLS/version-management" bump
+        run: nix develop "$DEV_SHELL" --command "$RELEASE_TOOLS/version-management" bump
 
       - id: pr
         name: Open, update or close the release PR
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: nix develop --command "$RELEASE_TOOLS/github-release-management" pr --output "$GITHUB_OUTPUT"
+        run: nix develop "$DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" pr --output "$GITHUB_OUTPUT"
 
       - name: Run the caller's CI on the release PR
         env:
@@ -155,19 +162,19 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "${{ inputs.artifacts-dir }}"
-          nix develop --command "$RELEASE_TOOLS/github-release-management" tag \
+          nix develop "$DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" tag \
             --output "${{ inputs.artifacts-dir }}/captured.json"
 
       - name: Tag released versions
         run: |
-          nix develop --command "$RELEASE_TOOLS/github-release-management" tag \
+          nix develop "$DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" tag \
             --captured "${{ inputs.artifacts-dir }}/captured.json"
 
       - name: GitHub Releases from the authored changelogs
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          nix develop --command "$RELEASE_TOOLS/github-release-management" release \
+          nix develop "$DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" release \
             --captured "${{ inputs.artifacts-dir }}/captured.json"
 
       - *wall-time

@@ -34,6 +34,7 @@ const CALLER_LOCK_REV = '0449f15b2db9602a1dfe58bee2598adca2a726ed'
 const RUNNER_BIN = '/opt/runner-bin'
 const STEP_DIR = '/tmp/steps'
 const WORKFLOW_RELEASE_TOOLS = '/tmp/workflow-release-tools'
+const DEV_SHELL = 'path:./caller-shell'
 const CALLER_DEVSHELL_BIN = '/tmp/caller-devshell/bin'
 const RELEASE_APPS = ['changeset-management', 'version-management', 'github-release-management'] as const
 
@@ -53,11 +54,11 @@ exit 2
 const NIX_STUB = `#!/bin/sh
 case "$1" in
   develop)
-    if [ "$2" != --command ]; then
-      echo "nix stub: only 'nix develop --command' is modelled, got: nix $*" >&2
+    if [ "$2" != "${DEV_SHELL}" ] || [ "$3" != --command ]; then
+      echo "nix stub: only 'nix develop ${DEV_SHELL} --command' is modelled, got: nix $*" >&2
       exit 2
     fi
-    shift 2
+    shift 3
     PATH="${CALLER_DEVSHELL_BIN}:$PATH" exec "$@"
     ;;
   build)
@@ -212,6 +213,7 @@ const WORKFLOW_EXPRESSIONS: Readonly<Record<string, string>> = {
   'github.event.repository.default_branch': 'main',
   'inputs.ci-workflow': CI_WORKFLOW,
   'inputs.artifacts-dir': ARTIFACTS_DIR,
+  'inputs.dev-shell': DEV_SHELL,
   'job.workflow_repository': WORKFLOW_REPOSITORY,
   'job.workflow_sha': WORKFLOW_SHA,
   'runner.environment': 'self-hosted',
