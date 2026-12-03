@@ -38,9 +38,6 @@ on:
 
 permissions: {}
 
-env:
-  RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
-
 jobs:
   plan:
     name: plan · derive phase
@@ -86,6 +83,7 @@ jobs:
       - id: plan
         name: Decide release phase from repository state
         env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
         run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" plan --output "$GITHUB_OUTPUT"
 
@@ -98,11 +96,14 @@ jobs:
           echo "reconciling at $(git rev-parse HEAD)"
 
       - name: Bump every package and version surface, consuming the intents
+        env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
         run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/version-management" bump
 
       - id: pr
         name: Open, update or close the release PR
         env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
         run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" pr --output "$GITHUB_OUTPUT"
 
@@ -160,6 +161,7 @@ jobs:
 
       - name: Capture this cycle
         env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "${{ inputs.artifacts-dir }}"
@@ -167,12 +169,15 @@ jobs:
             --output "${{ inputs.artifacts-dir }}/captured.json"
 
       - name: Tag released versions
+        env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
         run: |
           nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" tag \
             --captured "${{ inputs.artifacts-dir }}/captured.json"
 
       - name: GitHub Releases from the authored changelogs
         env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" release \

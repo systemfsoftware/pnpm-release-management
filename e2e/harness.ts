@@ -53,11 +53,11 @@ exit 2
 const NIX_STUB = `#!/bin/sh
 case "$1" in
   develop)
-    if [ "$2" != --command ]; then
-      echo "nix stub: only 'nix develop --command' is modelled, got: nix $*" >&2
+    if [ "$2" != . ] || [ "$3" != --command ]; then
+      echo "nix stub: only 'nix develop . --command' is modelled, got: nix $*" >&2
       exit 2
     fi
-    shift 2
+    shift 3
     PATH="${CALLER_DEVSHELL_BIN}:$PATH" exec "$@"
     ;;
   build)
@@ -212,6 +212,7 @@ const WORKFLOW_EXPRESSIONS: Readonly<Record<string, string>> = {
   'github.event.repository.default_branch': 'main',
   'inputs.ci-workflow': CI_WORKFLOW,
   'inputs.artifacts-dir': ARTIFACTS_DIR,
+  'inputs.dev-shell': '.',
   'job.workflow_repository': WORKFLOW_REPOSITORY,
   'job.workflow_sha': WORKFLOW_SHA,
   'runner.environment': 'self-hosted',
