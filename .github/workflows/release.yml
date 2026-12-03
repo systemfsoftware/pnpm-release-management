@@ -77,6 +77,10 @@ jobs:
           WORKFLOW_SHA: ${{ job.workflow_sha }}
           DEV_SHELL: ${{ inputs.dev-shell }}
         run: |
+          if [ -z "$DEV_SHELL" ] || [ "$(printf '%s' "$DEV_SHELL" | wc -l)" -ne 0 ]; then
+            echo "::error title=release::dev-shell must be one non-empty line" >&2
+            exit 1
+          fi
           echo "DEV_SHELL=$DEV_SHELL" >> "$GITHUB_ENV"
           tools=$(nix build --no-link --print-out-paths \
             "github:${WORKFLOW_REPOSITORY:?job.workflow_repository is empty}/${WORKFLOW_SHA:?job.workflow_sha is empty}#release-tools")
