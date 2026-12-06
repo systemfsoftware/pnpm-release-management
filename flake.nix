@@ -412,18 +412,29 @@
         });
 
       devShells = forEachSystem (pkgs: {
+        # Only tools that do not build this repository's source: holding the release apps, the sandbox or the pnpm
+        # store here rebuilt them before every command after any edit (see docs/solutions/build-errors/
+        # pnpm-store-rebuilt-on-every-edit.md). They live in `apps`.
         default = pkgs.mkShell {
           packages = [
             dprint.packages.${pkgs.stdenv.hostPlatform.system}.default
             self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker-bwrap
-            self.packages.${pkgs.stdenv.hostPlatform.system}.sandbox
-            self.packages.${pkgs.stdenv.hostPlatform.system}.release-tools
             pkgs.nodejs_26
             pkgs.pnpm_11
             pkgs.deno
             bend.packages.${pkgs.stdenv.hostPlatform.system}.default
           ];
-          BENDTT = "${self.packages.${pkgs.stdenv.hostPlatform.system}.bendtt}/bin/bendtt";
+        };
+
+        # The repository's own builds, for local use and for sandbox.yml. They compile this repository's source, so
+        # entering this shell after an edit rebuilds them; nothing that runs on every check belongs in it.
+        apps = pkgs.mkShell {
+          packages = [
+            self.packages.${pkgs.stdenv.hostPlatform.system}.sandbox
+            self.packages.${pkgs.stdenv.hostPlatform.system}.release-tools
+            pkgs.nodejs_26
+            pkgs.pnpm_11
+          ];
           SANDBOX_PNPM_STORE = self.packages.${pkgs.stdenv.hostPlatform.system}.pnpm-store;
         };
 
