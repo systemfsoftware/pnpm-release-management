@@ -50,13 +50,13 @@ jobs:
           nix build -L ".#checks.$system.pnpm-lock-parser" ".#checks.$system.workspace-globs" ".#checks.$system.workspace-file-deps" ".#checks.$system.workspace-lockfile-members"
 
       - name: Install through the sandbox, offline from the Nix pnpm store
-        run: nix develop --command sandbox -- pnpm install
+        run: nix develop .#apps --command sandbox -- pnpm install
 
       - name: Build through the sandbox, no network
-        run: nix develop --command sandbox -- pnpm build
+        run: nix develop .#apps --command sandbox -- pnpm build
 
       - name: Test through the sandbox, no network
-        run: nix develop --command sandbox -- pnpm --filter "./packages/*" test
+        run: nix develop .#apps --command sandbox -- pnpm --filter "./packages/*" test
 
       - name: No build wrote to nix's placeholder HOME
         run: |

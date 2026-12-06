@@ -95,6 +95,7 @@ jobs:
             build "packages.${SYSTEM}.${attr}"
           done
           build "devShells.${SYSTEM}.default.inputDerivation"
+          build "devShells.${SYSTEM}.apps.inputDerivation"
 
       - name: Push the closures and check the cache serves them
         env:
