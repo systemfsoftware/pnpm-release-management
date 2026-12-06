@@ -414,7 +414,7 @@
       devShells = forEachSystem (pkgs: {
         # Only tools that do not build this repository's source: holding the release apps, the sandbox or the pnpm
         # store here rebuilt them before every command after any edit (see docs/solutions/build-errors/
-        # pnpm-store-rebuilt-on-every-edit.md). They live in `apps`.
+        # default-dev-shell-rebuilt-the-release-apps.md). They live in `apps`.
         default = pkgs.mkShell {
           packages = [
             dprint.packages.${pkgs.stdenv.hostPlatform.system}.default
