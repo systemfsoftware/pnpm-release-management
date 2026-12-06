@@ -14,9 +14,9 @@ gates its own jobs on it through `needs.<caller-job>.outputs.phase`, for
 example a job that should run only on a push that releases. `this_cycle` is the
 number of members whose version has no tag yet.
 
-`release: false` skips the `release` job, so a caller tags from its own job
-after work that must succeed first; the README's "Tagging from your own job"
-shows the steps.
+`publish-command` runs the caller's own publish work inside the `release` job,
+between capturing the cycle and tagging, and only the members it reports as
+published are tagged; the README's "Publishing before tagging" shows the inputs.
 
 After deriving the phase from the commit that started the run, the `plan` job
 reconciles the release PR from the default branch as it is when `bump` starts:

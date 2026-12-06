@@ -22,11 +22,25 @@ on:
         required: false
         type: string
         default: '"ubuntu-latest"'
-      release:
-        description: run the release job (tag, GitHub Releases); false leaves tagging to the caller
+      publish-command:
+        description: >-
+          command run in the caller's checkout (inside `nix develop`) between capturing the cycle and tagging, with
+          CAPTURED and PUBLISHED set to file paths and RELEASE_SECRETS to the job's secrets as JSON; it writes to
+          PUBLISHED the captured entries it published, and only those are tagged (empty publishes nothing and tags the
+          whole cycle)
         required: false
-        type: boolean
-        default: true
+        type: string
+        default: ""
+      environment:
+        description: deployment environment of the release job, whose secrets reach publish-command (empty sets none)
+        required: false
+        type: string
+        default: ""
+      release-runs-on:
+        description: JSON-encoded runner selector for the release job (empty uses runs-on)
+        required: false
+        type: string
+        default: ""
       npm-publish:
         description: publish every version of the caller's .#workspace-tarballs that npm lacks, through trusted publishing
         required: false
@@ -138,9 +152,10 @@ jobs:
   release:
     name: release · tag · GitHub releases
     needs: plan
-    if: always() && inputs.release && needs.plan.outputs.phase == 'release'
-    runs-on: ${{ fromJSON(inputs.runs-on) }}
-    timeout-minutes: 60
+    if: always() && needs.plan.outputs.phase == 'release'
+    runs-on: ${{ fromJSON(inputs.release-runs-on || inputs.runs-on) }}
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 120
     permissions:
       contents: write
     steps:
@@ -168,17 +183,41 @@ jobs:
           nix develop --command "$RELEASE_TOOLS/github-release-management" tag \
             --output "${{ inputs.artifacts-dir }}/captured.json"
 
-      - name: Tag released versions
+      - id: publish
+        name: Publish this cycle with the caller's command
+        env:
+          CAPTURED: ${{ inputs.artifacts-dir }}/captured.json
+          PUBLISHED: ${{ inputs.artifacts-dir }}/published.json
+          PUBLISH_COMMAND: ${{ inputs.publish-command }}
+          RELEASE_SECRETS: ${{ toJSON(secrets) }}
+        run: |
+          if [ -z "$PUBLISH_COMMAND" ]; then
+            cp "$CAPTURED" "$PUBLISHED"
+            exit 0
+          fi
+          rm -f "$PUBLISHED"
+          status=0
+          nix develop --command bash -c "$PUBLISH_COMMAND" || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          [ -f "$PUBLISHED" ] || echo '[]' > "$PUBLISHED"
+
+      - name: Tag published versions
         run: |
           nix develop --command "$RELEASE_TOOLS/github-release-management" tag \
-            --captured "${{ inputs.artifacts-dir }}/captured.json"
+            --captured "${{ inputs.artifacts-dir }}/published.json"
 
       - name: GitHub Releases from the authored changelogs
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           nix develop --command "$RELEASE_TOOLS/github-release-management" release \
-            --captured "${{ inputs.artifacts-dir }}/captured.json"
+            --captured "${{ inputs.artifacts-dir }}/published.json"
+
+      - name: Fail when a member did not publish
+        if: steps.publish.outputs.status != '' && steps.publish.outputs.status != '0'
+        run: |
+          echo "::error::publish-command exited ${{ steps.publish.outputs.status }}; members it did not publish stay untagged for the next run"
+          exit 1
 
       - *wall-time
 

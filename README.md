@@ -98,39 +98,27 @@ jobs:
 
 Then record an intent with each change, as [docs/change-intents.md](docs/change-intents.md) shows, and merge as usual.
 
-## Tagging from your own job
+## Publishing before tagging
 
-Some releases have work to finish before a version may be tagged, such as uploading a build and reading it back. Pass `release: false` and the reusable workflow skips its own release job; your job then tags each member once its work is done.
+Some releases have work to finish before a version may be tagged, such as uploading a build and reading it back. Pass that work as `publish-command`. The release job captures the cycle, runs the command in your checkout inside `nix develop`, then tags and cuts GitHub Releases only for the members the command reports as published.
 
 ```yaml
 jobs:
-  plan:
+  release:
     uses: systemfsoftware/pnpm-release-management/.github/workflows/release.yml@main
     with:
-      release: false
-  publish:
-    needs: plan
-    if: needs.plan.outputs.phase == 'release'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          fetch-tags: true
-      - run: |
-          tools=$(nix build --no-link --print-out-paths github:systemfsoftware/pnpm-release-management#release-tools)
-          nix develop --command "$tools/bin/github-release-management" tag --output captured.json
-          # finish each member's own work, then keep only the members that succeeded
-          jq '[.[] | select(.tag == "my-app@v1.2.0")]' captured.json > done.json
-          nix develop --command "$tools/bin/github-release-management" tag --captured done.json
-          nix develop --command "$tools/bin/github-release-management" release --captured done.json
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      environment: release
+      publish-command: ./bin/publish "$CAPTURED" "$PUBLISHED"
+    secrets: inherit
 ```
 
-`tag --captured` and `release --captured` act only on the entries in the file, so a member left out keeps no tag and the next run's plan still reports it. `this_cycle` is the number of members with a version but no tag yet. `ci-workflow` is optional; without it, the release pull request gets no dispatched CI run.
+- `CAPTURED` is the cycle: a JSON array of entries with `name`, `version`, `tag` and `changelog`.
+- `PUBLISHED` is where the command writes the entries it published. A member left out keeps no tag, and the next run's plan still reports it.
+- `RELEASE_SECRETS` holds the job's secrets as JSON, including those of `environment`.
+- A command that exits non-zero still has its published members tagged, then fails the job.
+- `release-runs-on` picks a bigger runner for the release job alone.
+
+`this_cycle` is the number of members with a version but no tag yet. `ci-workflow` is optional; without it, the release pull request gets no dispatched CI run.
 
 ## Publishing to npm
 
