@@ -98,6 +98,40 @@ jobs:
 
 Then record an intent with each change, as [docs/change-intents.md](docs/change-intents.md) shows, and merge as usual.
 
+## Tagging from your own job
+
+Some releases have work to finish before a version may be tagged, such as uploading a build and reading it back. Pass `release: false` and the reusable workflow skips its own release job; your job then tags each member once its work is done.
+
+```yaml
+jobs:
+  plan:
+    uses: systemfsoftware/pnpm-release-management/.github/workflows/release.yml@main
+    with:
+      release: false
+  publish:
+    needs: plan
+    if: needs.plan.outputs.phase == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - run: |
+          tools=$(nix build --no-link --print-out-paths github:systemfsoftware/pnpm-release-management#release-tools)
+          nix develop --command "$tools/bin/github-release-management" tag --output captured.json
+          # finish each member's own work, then keep only the members that succeeded
+          jq '[.[] | select(.tag == "my-app@v1.2.0")]' captured.json > done.json
+          nix develop --command "$tools/bin/github-release-management" tag --captured done.json
+          nix develop --command "$tools/bin/github-release-management" release --captured done.json
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+```
+
+`tag --captured` and `release --captured` act only on the entries in the file, so a member left out keeps no tag and the next run's plan still reports it. `this_cycle` is the number of members with a version but no tag yet. `ci-workflow` is optional; without it, the release pull request gets no dispatched CI run.
+
 ## Publishing to npm
 
 Set `npm-publish: true` on the release job:

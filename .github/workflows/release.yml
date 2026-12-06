@@ -13,14 +13,20 @@ on:
         type: string
         default: .release
       ci-workflow:
-        description: the caller's CI workflow file, dispatched on the release PR branch
-        required: true
+        description: the caller's CI workflow file, dispatched on the release PR branch (empty dispatches nothing)
+        required: false
         type: string
+        default: ""
       runs-on:
         description: JSON-encoded runner selector for every job (default keeps hosted ubuntu-latest)
         required: false
         type: string
         default: '"ubuntu-latest"'
+      release:
+        description: run the release job (tag, GitHub Releases); false leaves tagging to the caller
+        required: false
+        type: boolean
+        default: true
       npm-publish:
         description: publish every version of the caller's .#workspace-tarballs that npm lacks, through trusted publishing
         required: false
@@ -30,6 +36,9 @@ on:
       phase:
         description: the phase the plan derived (release, version or none; empty when plan failed)
         value: ${{ jobs.plan.outputs.phase }}
+      this_cycle:
+        description: how many members carry a version with no tag yet (0 when nothing is to be released)
+        value: ${{ jobs.plan.outputs.this_cycle }}
 
 permissions: {}
 
@@ -99,6 +108,7 @@ jobs:
         run: nix develop --command "$RELEASE_TOOLS/github-release-management" pr --output "$GITHUB_OUTPUT"
 
       - name: Run the caller's CI on the release PR
+        if: inputs.ci-workflow != ''
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -128,7 +138,7 @@ jobs:
   release:
     name: release · tag · GitHub releases
     needs: plan
-    if: always() && needs.plan.outputs.phase == 'release'
+    if: always() && inputs.release && needs.plan.outputs.phase == 'release'
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 60
     permissions:
