@@ -108,13 +108,13 @@ jobs:
     uses: systemfsoftware/pnpm-release-management/.github/workflows/release.yml@main
     with:
       environment: release
-      publish-command: ./bin/publish "$CAPTURED" "$PUBLISHED"
+      publish-command: ./bin/publish "$CAPTURED" "$PUBLISHED" "$RELEASE_SECRETS_FILE"
     secrets: inherit
 ```
 
 - `CAPTURED` is the cycle: a JSON array of entries with `name`, `version`, `tag` and `changelog`.
 - `PUBLISHED` is where the command writes the entries it published. A member left out keeps no tag, and the next run's plan still reports it.
-- `RELEASE_SECRETS` holds the job's secrets as JSON, including those of `environment`.
+- `RELEASE_SECRETS_FILE` is a 0600 file holding the job's secrets as JSON, including those of `environment`; it is removed when the command returns. Read the values out and drop the file, rather than exporting the JSON into the environment of the processes you start.
 - A command that exits non-zero still has its published members tagged, then fails the job.
 - `release-runs-on` picks a bigger runner for the release job alone.
 

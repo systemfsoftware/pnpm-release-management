@@ -2,10 +2,10 @@
 
 The two reusable workflows, their inputs, the permissions a caller grants, and how each job builds the tools it runs.
 
-| Workflow              | Inputs                                                              | Outputs               | Caller must grant                                           |
-| --------------------- | ------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------- |
-| `release.yml`         | `ci-workflow`, `release`, `artifacts-dir`, `runs-on`, `npm-publish` | `phase`, `this_cycle` | `contents: write`, `pull-requests: write`, `actions: write` |
-| `changeset-check.yml` | `base-sha`, `node-version`; `devshell`, `tools-ref` (ignored)       |                       | `contents: read`, `pull-requests: read`                     |
+| Workflow              | Inputs                                                                                                        | Outputs               | Caller must grant                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------- |
+| `release.yml`         | `ci-workflow`, `artifacts-dir`, `runs-on`, `release-runs-on`, `environment`, `publish-command`, `npm-publish` | `phase`, `this_cycle` | `contents: write`, `pull-requests: write`, `actions: write` |
+| `changeset-check.yml` | `base-sha`, `node-version`; `devshell`, `tools-ref` (ignored)                                                 |                       | `contents: read`, `pull-requests: read`                     |
 
 `phase` is what the `plan` job derived from repository state: `release` when a
 version is not yet tagged, otherwise `version` when intents are pending, and
