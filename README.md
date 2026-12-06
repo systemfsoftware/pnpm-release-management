@@ -98,6 +98,28 @@ jobs:
 
 Then record an intent with each change, as [docs/change-intents.md](docs/change-intents.md) shows, and merge as usual.
 
+## Publishing before tagging
+
+Some releases have work to finish before a version may be tagged, such as uploading a build and reading it back. Pass that work as `publish-command`. The release job captures the cycle, runs the command in your checkout inside `nix develop`, then tags and cuts GitHub Releases only for the members the command reports as published.
+
+```yaml
+jobs:
+  release:
+    uses: systemfsoftware/pnpm-release-management/.github/workflows/release.yml@main
+    with:
+      environment: release
+      publish-command: ./bin/publish "$CAPTURED" "$PUBLISHED" "$RELEASE_SECRETS_FILE"
+    secrets: inherit
+```
+
+- `CAPTURED` is the cycle: a JSON array of entries with `name`, `version`, `tag` and `changelog`.
+- `PUBLISHED` is where the command writes the entries it published. A member left out keeps no tag, and the next run's plan still reports it.
+- `RELEASE_SECRETS_FILE` is a 0600 file holding the job's secrets as JSON, including those of `environment`; it is removed when the command returns. Read the values out and drop the file, rather than exporting the JSON into the environment of the processes you start.
+- A command that exits non-zero still has its published members tagged, then fails the job.
+- `release-runs-on` picks a bigger runner for the release job alone.
+
+`this_cycle` is the number of members with a version but no tag yet. `ci-workflow` is optional; without it, the release pull request gets no dispatched CI run.
+
 ## Publishing to npm
 
 Set `npm-publish: true` on the release job:

@@ -2,16 +2,21 @@
 
 The two reusable workflows, their inputs, the permissions a caller grants, and how each job builds the tools it runs.
 
-| Workflow              | Inputs                                                        | Outputs | Caller must grant                                           |
-| --------------------- | ------------------------------------------------------------- | ------- | ----------------------------------------------------------- |
-| `release.yml`         | `ci-workflow` (required), `artifacts-dir`                     | `phase` | `contents: write`, `pull-requests: write`, `actions: write` |
-| `changeset-check.yml` | `base-sha`, `node-version`; `devshell`, `tools-ref` (ignored) |         | `contents: read`, `pull-requests: read`                     |
+| Workflow              | Inputs                                                                                                        | Outputs               | Caller must grant                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------- |
+| `release.yml`         | `ci-workflow`, `artifacts-dir`, `runs-on`, `release-runs-on`, `environment`, `publish-command`, `npm-publish` | `phase`, `this_cycle` | `contents: write`, `pull-requests: write`, `actions: write` |
+| `changeset-check.yml` | `base-sha`, `node-version`; `devshell`, `tools-ref` (ignored)                                                 |                       | `contents: read`, `pull-requests: read`                     |
 
 `phase` is what the `plan` job derived from repository state: `release` when a
 version is not yet tagged, otherwise `version` when intents are pending, and
 `none` when there is nothing to do. It is empty when `plan` failed. A caller
 gates its own jobs on it through `needs.<caller-job>.outputs.phase`, for
-example a job that should run only on a push that releases.
+example a job that should run only on a push that releases. `this_cycle` is the
+number of members whose version has no tag yet.
+
+`publish-command` runs the caller's own publish work inside the `release` job,
+between capturing the cycle and tagging, and only the members it reports as
+published are tagged; the README's "Publishing before tagging" shows the inputs.
 
 After deriving the phase from the commit that started the run, the `plan` job
 reconciles the release PR from the default branch as it is when `bump` starts:
@@ -33,7 +38,8 @@ token wait for a maintainer's approval, so they never run on their own.
 or `vacant`), `number` and `branch` to the file. `release.yml` passes
 `$GITHUB_OUTPUT`, and when the outcome is `created` or `updated` it dispatches
 the caller's CI workflow (`ci-workflow`, which must accept `workflow_dispatch`)
-on that branch. A failed dispatch fails the job. That gives the release PR the
+on that branch. A failed dispatch fails the job. With `ci-workflow` unset,
+nothing is dispatched. That gives the release PR the
 checks the branch protection requires.
 
 `release.yml` and `changeset-check.yml` run the apps built from their own
