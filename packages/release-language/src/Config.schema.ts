@@ -132,24 +132,10 @@ export const Distribution = S.Struct({
   launcherManifest: RelativePath,
   targets: S.NonEmptyArray(DistributionTarget).pipe(
     S.check(
-      S.makeFilter(
-        (targets) => {
-          const duplicate = duplicateSuffixOf(targets.map((target) => target.suffix))
-          return duplicate === undefined || `target suffix "${duplicate}" is declared by more than one target`
-        },
-        {
-          arbitrary: {
-            candidate: {
-              make: (fc) =>
-                fc.uniqueArray(S.toArbitrary(DistributionTarget)(fc), {
-                  minLength: 1,
-                  maxLength: 4,
-                  selector: (target) => target.suffix,
-                }),
-            },
-          },
-        },
-      ),
+      S.makeFilter((targets) => {
+        const duplicate = duplicateSuffixOf(targets.map((target) => target.suffix))
+        return duplicate === undefined || `target suffix "${duplicate}" is declared by more than one target`
+      }),
     ),
   ),
 })
@@ -217,7 +203,7 @@ export const ReleaseConfig = ReleaseConfigWire.pipe(
         }
       },
     ),
-    encode: SchemaGetter.transformOrFail((full) => S.decodeEffect(ReleaseConfigWire)(full).pipe(Effect.orDie)),
+    encode: SchemaGetter.transformEffect((full) => S.decodeEffect(ReleaseConfigWire)(full).pipe(Effect.orDie)),
   }),
 )
 export type ReleaseConfig = S.Schema.Type<typeof ReleaseConfig>
