@@ -63,7 +63,12 @@ const write = (
   )
 }
 
-export const syncCell = Cell.layer({
+export const syncCell: Cell.Cell<
+  SyncInput,
+  SyncDecision,
+  VersionRefusal | S.SchemaError | SyncRefusal,
+  SurfaceStore
+> = Cell.layer({
   read,
   decide: syncSurfaces,
   write,
