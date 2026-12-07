@@ -10,6 +10,7 @@ minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
   - effect
   - "@effect/*"
+  - "@systemfsoftware/*"
 packages:
   - packages/*
   - apps/*

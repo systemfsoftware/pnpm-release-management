@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "customConditions": [
+      "@systemfsoftware/source"
+    ],
+    "noEmit": false,
+    "types": [
+      "node"
+    ],
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "outDir": "node_modules/.cache/tsc/app",
+    "tsBuildInfoFile": "node_modules/.cache/tsconfig.app.tsbuildinfo"
+  },
+  "extends": [
+    "@systemfsoftware/tsconfig/tsc/no-dom/library-monorepo",
+    "@systemfsoftware/tsconfig/effect"
+  ],
+  "include": [
+    "src"
+  ]
+}

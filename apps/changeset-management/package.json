@@ -17,11 +17,11 @@
   "devDependencies": {
     "@effect/vitest": "^4.0.0-rc.112",
     "@systemfsoftware/effect-gherkin-spec": "4.0.1",
-    "@systemfsoftware/tsconfig": "^1.3.3",
+    "@systemfsoftware/tsconfig": "^2.3.0",
     "@types/node": "^26",
     "rimraf": "^6.1.4",
-    "tsdown": "^0.23.8",
-    "typescript": "^7",
+    "tsdown": "^0.23.7",
+    "typescript": "7.1.0-beta",
     "vitest": "^5.1.2"
   },
   "files": [
@@ -33,10 +33,10 @@
   "scripts": {
     "build": "rimraf dist && tsdown",
     "clean": "rimraf dist",
-    "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; oxlint . --format=${f:-default}",
+    "lint": "f=${OXLINT_FORMAT:-${AGENT:+agent}}; TSRS_LINT_RUN_EXTERNAL_CODE=1 effect-tsgo --tsrs-lint oxlint --threads 2 --type-aware . --format=${f:-default}",
     "package": "deno compile --no-check --no-config --no-npm --allow-read --allow-write --allow-run --allow-env --allow-net --allow-sys --output dist/changeset-management dist/main.js",
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc --noEmit --incremental && tsc -p tsconfig.node.json --noEmit"
+    "typecheck": "effect-tsgo tsrs -b --checkers 2"
   },
   "type": "module",
   "version": "0.0.0"

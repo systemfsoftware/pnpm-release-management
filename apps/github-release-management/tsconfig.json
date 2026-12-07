@@ -1,13 +1,12 @@
 {
-  "compilerOptions": {
-    "customConditions": ["@systemfsoftware/source"],
-    "noEmit": true,
-    "paths": {
-      "@systemfsoftware/github-release-management/render": ["./src/render.ts"]
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
     },
-    "plugins": [{ "name": "@effect/language-service" }],
-    "types": ["node"]
-  },
-  "extends": "@systemfsoftware/tsconfig/tsc/no-dom/library-monorepo",
-  "include": ["src", "tests"]
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
 }

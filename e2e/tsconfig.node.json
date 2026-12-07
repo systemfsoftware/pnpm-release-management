@@ -1,4 +1,16 @@
 {
-  "extends": "@systemfsoftware/tsconfig/node",
-  "include": ["vitest.config.ts", "oxlint.config.ts"]
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": [
+    "@systemfsoftware/tsconfig/node",
+    "@systemfsoftware/tsconfig/effect"
+  ],
+  "include": [
+    "vitest.config.ts",
+    "oxlint.config.ts"
+  ],
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsconfig.node.tsbuildinfo"
+  }
 }
