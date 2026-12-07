@@ -31,7 +31,7 @@ jobs:
 
       - uses: docker/setup-buildx-action@v4
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
 
       - name: Cache the e2e image
         run: |
