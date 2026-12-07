@@ -34,10 +34,10 @@
     "@changesets/read": "1.1.0",
     "@manypkg/get-packages": "3.1.0",
     "@systemfsoftware/release-language": "workspace:*",
-    "effect": "^4.0.0-rc.112"
+    "effect": "^4.2.0"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.0.0-rc.112",
+    "@effect/platform-node": "4.2.0",
     "@systemfsoftware/effect-gherkin-spec": "^4.0.1",
     "@systemfsoftware/tsconfig": "^2.3.0",
     "@types/node": "^26",

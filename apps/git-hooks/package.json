@@ -3,17 +3,17 @@
     "git-hooks": "./dist/main.js"
   },
   "dependencies": {
-    "@effect/platform-node": "^4.0.0-rc.112",
+    "@effect/platform-node": "^4.2.0",
     "@systemfsoftware/cli-adapter": "workspace:*",
     "@systemfsoftware/effect-cell-types": "^6.0.1",
     "@systemfsoftware/git-adapter": "workspace:*",
     "@systemfsoftware/git-hooks-engine": "workspace:*",
     "@systemfsoftware/process-adapter": "workspace:*",
     "@systemfsoftware/release-language": "workspace:*",
-    "effect": "^4.0.0-rc.112"
+    "effect": "^4.2.0"
   },
   "devDependencies": {
-    "@effect/vitest": "^4.0.0-rc.112",
+    "@effect/vitest": "^4.2.0",
     "@systemfsoftware/tsconfig": "^2.3.0",
     "@types/node": "^26",
     "rimraf": "^6.1.4",
