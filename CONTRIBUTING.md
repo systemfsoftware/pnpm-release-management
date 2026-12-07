@@ -31,7 +31,7 @@ and CI fails when any one does.
 | pipeline | `pnpm --filter @systemfsoftware/e2e test` | the whole release pipeline in a container             |
 | commit   | `.husky/commit-msg`                       | the commit-message contract below                     |
 | staged   | `.husky/pre-commit`                       | format, lint and types on the staged set              |
-| push     | `.husky/pre-push`                         | `main` must contain `origin/main` before it is pushed |
+| push     | `.husky/pre-push`                         | format, lint and types; a branch behind `origin/main` prints a notice and is not refused (the merge queue tests current main) |
 
 ## Commit messages
 

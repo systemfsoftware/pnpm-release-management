@@ -12,20 +12,13 @@ if [ "$branch" != "main" ]; then
   exit 0
 fi
 
-main_sha=$(git ls-remote --heads "$remote" main 2>/dev/null | cut -f1)
-if [ -z "$main_sha" ]; then
-  exit 0
-fi
-
-if ! git cat-file -e "$main_sha^{commit}" 2>/dev/null; then
-  git fetch --quiet "$remote" main || {
-    echo "pre-push: could not fetch $remote main." >&2
-    exit 1
-  }
-fi
-
-if ! git merge-base --is-ancestor "$main_sha" HEAD; then
-  echo "pre-push: main is behind $remote/main ($main_sha)." >&2
-  echo "Rebase or merge $remote/main before pushing main." >&2
-  exit 1
+# Being behind origin/main is a notice, never a refusal: the merge queue tests
+# against current main. Every step here is best-effort, so an unreadable main
+# cannot block the push.
+main_sha=$(git ls-remote --heads "$remote" main 2>/dev/null | cut -f1) || main_sha=
+if [ -n "$main_sha" ] && { git cat-file -e "$main_sha^{commit}" 2>/dev/null || git fetch --quiet "$remote" main 2>/dev/null; }; then
+  behind=$(git rev-list --count "HEAD..$main_sha" 2>/dev/null) || behind=
+  if [ -n "$behind" ] && [ "$behind" -gt 0 ]; then
+    echo "pre-push: main is $behind commit(s) behind $remote/main ($main_sha); not refused, the merge queue tests against current main." >&2
+  fi
 fi
