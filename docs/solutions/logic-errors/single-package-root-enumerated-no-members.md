@@ -66,7 +66,7 @@ $$\text{members} = \begin{cases}
 
 - **Fixture the three topologies.** The workspace adapter's listing suite holds a settings-only workspace file, a missing workspace file, a private root, and a workspace whose globs match nothing; the last two must stay empty.
 - **Fixture the downstream paths.** A gate case places a member at `.` and a change under `src/`, proving the root owns tracked files; a bump case proves the root manifest and `CHANGELOG.md` move under `repository` storage.
-- **Prove the pipeline.** The e2e suite runs the same gate, plan, bump, tag and release phases against both a workspace fixture and a single-package root fixture, including the gate replay of the root release commit.
+- **Prove the pipeline.** The e2e suite runs the same gate, plan, bump, tag and release phases against both a workspace fixture and a single-package root fixture, including the gate replay of the root release commit, and evaluates the tarball builder on the root fixture. The flake's `workspace-single-package` check asserts the tarball set names the root package and a private root packs nothing.
 - **Anti-pattern to audit for:** any consumer that computes a member path as `${member.dir}/${file}` instead of joining, and any logic that chooses a topology from an empty member list.
 
 ## Related Issues

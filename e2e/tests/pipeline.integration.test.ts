@@ -1,11 +1,16 @@
+import { NodeServices } from '@effect/platform-node'
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
 import { Effect } from 'effect'
+import { FileSystem } from 'effect/FileSystem'
+import { Path } from 'effect/Path'
 import * as S from 'effect/Schema'
+import * as Stream from 'effect/Stream'
+import { ChildProcess } from 'effect/unstable/process'
 import { expect } from 'vitest'
-import { headSha, MEMBERS, setupFixture, setupSinglePackageFixture, SINGLE_MEMBER } from '../fixture.js'
+import { headSha, MEMBERS, setupFixture, setupSinglePackageFixture, SINGLE_FILES, SINGLE_MEMBER } from '../fixture.js'
 import { FIXTURE, parseJson, REGISTRY, REGISTRY_LOG, REGISTRY_STORAGE, type World } from '../harness.js'
 import { Session } from '../session.js'
-import { CapturedEntry, Manifest, Release, Releases } from './__fixtures__/pipeline.schema.js'
+import { CapturedEntry, Manifest, Release, Releases, TarballMembers } from './__fixtures__/pipeline.schema.js'
 
 const Feature = makeFeature({ it, layer })
 
@@ -81,6 +86,67 @@ const readRootVersion = async (world: World): Promise<string> => {
   )
   return manifest.version
 }
+
+const runHost = (program: string, args: ReadonlyArray<string>, cwd?: string) =>
+  Effect.scoped(
+    Effect.gen(function*() {
+      const options: {
+        readonly stdin: 'ignore'
+        readonly stdout: 'pipe'
+        readonly stderr: 'pipe'
+        cwd?: string
+      } = { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' }
+      if (cwd !== undefined) options.cwd = cwd
+      const handle = yield* ChildProcess.make(program, args, options)
+      const [stdout, stderr, code] = yield* Effect.all(
+        [
+          handle.stdout.pipe(Stream.decodeText, Stream.mkString),
+          handle.stderr.pipe(Stream.decodeText, Stream.mkString),
+          handle.exitCode,
+        ],
+        { concurrency: 3 },
+      )
+      return { stdout, stderr, code }
+    }),
+  )
+
+const mustHost = (program: string, args: ReadonlyArray<string>, cwd?: string) =>
+  Effect.flatMap(runHost(program, args, cwd), (run) => {
+    if (run.code === 0) return Effect.succeed(run)
+    return Effect.die(new Error(`${program} ${args.join(' ')} exited ${run.code}: ${run.stderr}`))
+  })
+
+const nixPath = (absolute: string): string => `(/. + ${JSON.stringify(absolute)})`
+
+const tarballMembersOf = (source: ReadonlyArray<readonly [string, string]>) =>
+  Effect.scoped(
+    Effect.gen(function*() {
+      const fs = yield* FileSystem
+      const path = yield* Path
+      const fixture = yield* fs.makeTempDirectory({ prefix: 'e2e-single-package-' })
+      for (const [file, text] of source) {
+        const full = path.join(fixture, file)
+        yield* fs.makeDirectory(path.dirname(full), { recursive: true })
+        yield* fs.writeFileString(full, text)
+      }
+      yield* mustHost('pnpm', ['install', '--lockfile-only', '--ignore-scripts'], fixture)
+      const flake = `git+file://${repoRoot.replace(/\/$/, '')}`
+      const expression = [
+        'let',
+        `  self = builtins.getFlake ${JSON.stringify(flake)};`,
+        '  pkgs = self.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};',
+        'in (self.lib.mkPnpmWorkspacePackages {',
+        '  inherit pkgs;',
+        `  src = ${nixPath(fixture)};`,
+        '  pname = "e2e-single";',
+        '  pnpm = pkgs.pnpm_11;',
+        '}).workspace-tarballs.passthru.members',
+      ].join('\n')
+      const evaluated = yield* mustHost('nix', ['eval', '--impure', '--json', '--expr', expression])
+      const members = yield* S.decodeUnknownEffect(TarballMembers)(parseJson(evaluated.stdout))
+      return members.map((member) => member.name)
+    }).pipe(Effect.provide(NodeServices.layer)),
+  )
 
 const capturedTags = (text: string): ReadonlyArray<string> => {
   const entries = S.decodeUnknownSync(S.Array(CapturedEntry))(parseJson(text))
@@ -526,6 +592,11 @@ const runSinglePackagePhases = async (session: Session): Promise<void> => {
     const settled = await world.tool('github-release-management', 'plan')
     expect(settled.code).toBe(0)
     expect(`${settled.stdout}${settled.stderr}`).toContain('phase=none')
+  })
+
+  await session.phase('the Nix tarball set holds the root package', async () => {
+    const members = await Effect.runPromise(tarballMembersOf(SINGLE_FILES))
+    expect(members).toEqual([SINGLE_MEMBER])
   })
 }
 
