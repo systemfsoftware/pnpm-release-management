@@ -499,6 +499,7 @@ const SINGLE_SUMMARY = 'single grows a public export'
 
 const runSinglePackagePhases = async (session: Session): Promise<void> => {
   let base = ''
+  let releasePrBase = ''
 
   await session.phase('fixture is a single package at the root, tagged 1.0.0', async (world) => {
     await setupSinglePackageFixture(world)
@@ -524,6 +525,7 @@ const runSinglePackagePhases = async (session: Session): Promise<void> => {
     )
     expect(created.code).toBe(0)
     await world.must('git add -A && git commit -q -m "chore: changeset"', { cwd: FIXTURE })
+    releasePrBase = await headSha(world)
 
     const passed = await world.tool('changeset-management', 'check', base)
     expect(passed.code).toBe(0)
@@ -556,8 +558,11 @@ const runSinglePackagePhases = async (session: Session): Promise<void> => {
   })
 
   await session.phase('the gate replays the release commit that bumped the root package', async (world) => {
-    const replayed = await world.tool('changeset-management', 'check', base)
+    const replayed = await world.tool('changeset-management', 'check', releasePrBase)
     expect(replayed.code).toBe(0)
+    expect(`${replayed.stdout}${replayed.stderr}`).toContain(
+      `released by a verified release commit — ${SINGLE_MEMBER}`,
+    )
   })
 
   await session.phase('plan asks for a release step', async (world) => {
