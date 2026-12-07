@@ -196,6 +196,7 @@ jobs:
       - id: publish
         name: Publish this cycle with the caller's command
         env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           ARTIFACTS: ${{ inputs.artifacts-dir }}
           PUBLISH_COMMAND: ${{ inputs.publish-command }}
           RELEASE_SECRETS: ${{ toJSON(secrets) }}
@@ -232,7 +233,7 @@ jobs:
 
       - name: Tag published versions
         env:
-          RELEASE_DEV_SHELL: }
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
         run: |
           nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" tag \
             --captured "${{ steps.publish.outputs.published }}"
