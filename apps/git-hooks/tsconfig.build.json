@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": true,
+    "declarationMap": false,
+    "sourceMap": false,
+    "tsBuildInfoFile": "node_modules/.cache/tsconfig.build.tsbuildinfo",
+    "noEmit": false,
+    "emitDeclarationOnly": true
+  },
+  "files": [
+    "./src/main.ts"
+  ],
+  "include": [],
+  "references": []
+}
