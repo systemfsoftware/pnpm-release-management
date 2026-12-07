@@ -120,7 +120,12 @@ const write = (
     onSuccess: (decision) => Effect.flatMap(ChangesetStore, (store) => store.writeIntent(decision)),
   })
 
-export const newIntentCell = Cell.layer({
+export const newIntentCell: Cell.Cell<
+  NewIntentRequestInput,
+  Intent,
+  MemberRefusal | NewIntentRefusal,
+  WorkspaceStore | ChangesetStore
+> = Cell.layer({
   read,
   decide: newIntent,
   write,

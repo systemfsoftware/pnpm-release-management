@@ -297,7 +297,7 @@ const decisionReport = (decision: ChangesVacant | ChangesGated): GateReport =>
 const reportOf = (outcome: GateVerdict): GateReport =>
   Result.match(outcome, { onFailure: refusalReport, onSuccess: decisionReport })
 
-export const gateChangesCell = Cell.layer({
+export const gateChangesCell: Cell.Cell<GateRequestInput, GateReport, GateReadError, Requirements> = Cell.layer({
   read,
   decide: gateChanges,
   write: (outcome: GateVerdict) => Effect.succeed(reportOf(outcome)),
