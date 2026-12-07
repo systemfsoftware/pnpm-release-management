@@ -8,7 +8,9 @@ import { CycleStoreLive, WorkspaceStoreLive } from '@systemfsoftware/workspace-a
 import { Effect, Layer, Result } from 'effect'
 import { FileSystem } from 'effect/FileSystem'
 import { Path } from 'effect/Path'
+import * as S from 'effect/Schema'
 import { expect, vi } from 'vitest'
+import { CapturedFile } from './__fixtures__/CapturedFile.schema.js'
 import { git, insideRepo, SEED_IDENTITY, withoutGitIdentity, writeFiles } from './__fixtures__/RealGit.js'
 
 const Feature = makeFeature({ it, layer })
@@ -86,6 +88,25 @@ const tagCaptured = (repo: Repo) => runTag(repo, { captured: repo.captured })
 
 const releaseTags = (repo: Repo) => Effect.andThen(captureCycle(repo), tagCaptured(repo))
 
+const readCapturedFile = (repo: Repo) =>
+  Effect.gen(function*() {
+    const fs = yield* FileSystem
+    return S.decodeUnknownSync(CapturedFile)(yield* fs.readFileString(repo.captured))
+  })
+
+const keepOnlyCaptured = (repo: Repo, tag: string) =>
+  Effect.gen(function*() {
+    const kept = (yield* readCapturedFile(repo)).filter((entry) => entry['tag'] === tag)
+    const fs = yield* FileSystem
+    yield* fs.writeFileString(repo.captured, `${JSON.stringify(kept)}\n`)
+  })
+
+const recaptured = (repo: Repo) =>
+  Effect.gen(function*() {
+    yield* captureCycle(repo)
+    return (yield* readCapturedFile(repo)).map((entry) => entry['tag'])
+  })
+
 const pushAlphaAs = (repo: Repo, message: string) =>
   Effect.gen(function*() {
     yield* git(repo.root, ...SEED_IDENTITY, 'tag', '-a', ALPHA, '-m', message)
@@ -140,6 +161,26 @@ Feature('The tag step pushes annotated release tags from the commit it releases'
           expectPushed(s.outcome, [BETA])
           const head = yield* git(s.repo.root, 'rev-parse', 'HEAD')
           expect(yield* pushedTags(s.repo)).toEqual([`${ALPHA}|${SEED}|${head}`, `${BETA}|${BOT}|${head}`])
+        })
+      ),
+    ),
+  )
+
+  scenario(
+    'A caller that narrows the captured cycle tags only what it kept, and the next capture names the rest',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a captured cycle of both tags, narrowed by the caller to beta alone')(
+        'repo',
+        () => Effect.tap(releasedRepo, (repo) => Effect.andThen(captureCycle(repo), keepOnlyCaptured(repo, BETA))),
+      ),
+      When('tag runs on the narrowed file')('outcome', (s) => tagCaptured(s.repo)),
+      Then('origin holds only beta, and capturing again names only alpha')((s) =>
+        Effect.gen(function*() {
+          expectPushed(s.outcome, [BETA])
+          const head = yield* git(s.repo.root, 'rev-parse', 'HEAD')
+          expect(yield* pushedTags(s.repo)).toEqual([`${BETA}|${BOT}|${head}`])
+          expect(yield* recaptured(s.repo)).toEqual([ALPHA])
         })
       ),
     ),

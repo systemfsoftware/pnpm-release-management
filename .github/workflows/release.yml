@@ -13,9 +13,10 @@ on:
         type: string
         default: .release
       ci-workflow:
-        description: the caller's CI workflow file, dispatched on the release PR branch
-        required: true
+        description: the caller's CI workflow file, dispatched on the release PR branch (empty dispatches nothing)
+        required: false
         type: string
+        default: ""
       runs-on:
         description: JSON-encoded runner selector for every job (default keeps hosted ubuntu-latest)
         required: false
@@ -26,6 +27,25 @@ on:
         required: false
         type: string
         default: "."
+      publish-command:
+        description: >-
+          command run in the caller's checkout (inside `nix develop`) between capturing the cycle and tagging, with
+          CAPTURED and PUBLISHED set to absolute file paths and RELEASE_SECRETS_FILE to a 0600 file holding the job's
+          secrets as JSON (removed when the command returns); it writes to PUBLISHED the captured entries it
+          published, and only those are tagged (empty publishes nothing and tags the whole cycle)
+        required: false
+        type: string
+        default: ""
+      environment:
+        description: deployment environment of the release job, whose secrets reach publish-command (empty sets none)
+        required: false
+        type: string
+        default: ""
+      release-runs-on:
+        description: JSON-encoded runner selector for the release job (empty uses runs-on)
+        required: false
+        type: string
+        default: ""
       npm-publish:
         description: publish every version of the caller's .#workspace-tarballs that npm lacks, through trusted publishing
         required: false
@@ -35,6 +55,9 @@ on:
       phase:
         description: the phase the plan derived (release, version or none; empty when plan failed)
         value: ${{ jobs.plan.outputs.phase }}
+      this_cycle:
+        description: how many members carry a version with no tag yet (0 when nothing is to be released)
+        value: ${{ jobs.plan.outputs.this_cycle }}
 
 permissions: {}
 
@@ -108,6 +131,7 @@ jobs:
         run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" pr --output "$GITHUB_OUTPUT"
 
       - name: Run the caller's CI on the release PR
+        if: inputs.ci-workflow != ''
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -138,8 +162,9 @@ jobs:
     name: release · tag · GitHub releases
     needs: plan
     if: always() && needs.plan.outputs.phase == 'release'
-    runs-on: ${{ fromJSON(inputs.runs-on) }}
-    timeout-minutes: 60
+    runs-on: ${{ fromJSON(inputs.release-runs-on || inputs.runs-on) }}
+    environment: ${{ inputs.environment != '' && inputs.environment || null }}
+    timeout-minutes: 120
     permissions:
       contents: write
     steps:
@@ -168,12 +193,49 @@ jobs:
           nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" tag \
             --output "${{ inputs.artifacts-dir }}/captured.json"
 
-      - name: Tag released versions
+      - id: publish
+        name: Publish this cycle with the caller's command
         env:
-          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
+          ARTIFACTS: ${{ inputs.artifacts-dir }}
+          PUBLISH_COMMAND: ${{ inputs.publish-command }}
+          RELEASE_SECRETS: ${{ toJSON(secrets) }}
+        run: |
+          set -euo pipefail
+          ARTIFACTS="$(realpath -m "$ARTIFACTS")"
+          captured="$ARTIFACTS/captured.json"
+          published="$ARTIFACTS/published.json"
+          {
+            echo "captured=$captured"
+            echo "published=$published"
+          } >> "$GITHUB_OUTPUT"
+          if [ -z "${PUBLISH_COMMAND//[[:space:]]/}" ]; then
+            cp "$captured" "$published"
+            exit 0
+          fi
+          umask 077
+          secrets_file="$RUNNER_TEMP/release-secrets.json"
+          trap 'rm -f "$secrets_file"' EXIT
+          printf '%s' "$RELEASE_SECRETS" > "$secrets_file"
+          rm -f "$published"
+          status=0
+          CAPTURED="$captured" PUBLISHED="$published" RELEASE_SECRETS_FILE="$secrets_file" \
+            nix develop "$RELEASE_DEV_SHELL" --command bash -c "$PUBLISH_COMMAND" || status=$?
+          rm -f "$secrets_file"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          # A missing or malformed file tags nothing rather than guessing.
+          if ! jq -e 'type == "array"' "$published" >/dev/null 2>&1; then
+            echo '[]' > "$published"
+          fi
+          # Anything not in this cycle is dropped: the command cannot invent tags.
+          jq --slurpfile cycle "$captured"             '[.[] | select(. as $e | $cycle[0] | any(.name == $e.name and .version == $e.version))]' \
+            "$published" > "$published.checked" && mv "$published.checked" "$published"
+
+      - name: Tag published versions
+        env:
+          RELEASE_DEV_SHELL: }
         run: |
           nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" tag \
-            --captured "${{ inputs.artifacts-dir }}/captured.json"
+            --captured "${{ steps.publish.outputs.published }}"
 
       - name: GitHub Releases from the authored changelogs
         env:
@@ -181,7 +243,13 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" release \
-            --captured "${{ inputs.artifacts-dir }}/captured.json"
+            --captured "${{ steps.publish.outputs.published }}"
+
+      - name: Fail when a member did not publish
+        if: steps.publish.outputs.status != '' && steps.publish.outputs.status != '0'
+        run: |
+          echo "::error::publish-command exited ${{ steps.publish.outputs.status }}; members it did not publish stay untagged for the next run"
+          exit 1
 
       - *wall-time
 

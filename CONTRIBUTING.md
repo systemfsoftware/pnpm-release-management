@@ -12,6 +12,11 @@ pnpm install --frozen-lockfile
 `pnpm install` runs `prepare`, which installs the `.husky/` hooks, so the
 gates below run for you rather than only in CI.
 
+The shell keeps out everything built from this repository's source, so an edit
+never rebuilds it before a command. The release CLIs and the sandbox are such
+builds: they live in `nix develop .#apps` (`sandbox.yml` enters it), and
+`nix run .#<app>` runs a single one.
+
 ## Gates
 
 Run the same commands locally that CI runs; `pnpm check:ci` is all of them,
