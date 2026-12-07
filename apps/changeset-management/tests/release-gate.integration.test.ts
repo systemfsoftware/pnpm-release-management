@@ -16,9 +16,12 @@ import { FileSystem } from 'effect/FileSystem'
 import { Path } from 'effect/Path'
 import * as Stream from 'effect/Stream'
 import { ChildProcess } from 'effect/unstable/process'
-import { expect } from 'vitest'
+import { expect, vi } from 'vitest'
 
 const Feature = makeFeature({ it, layer })
+
+const SPAWNS_REAL_GIT_TIMEOUT_MS = 30_000
+vi.setConfig({ testTimeout: SPAWNS_REAL_GIT_TIMEOUT_MS })
 
 const CLI = new URL('../dist/main.js', import.meta.url).pathname
 
