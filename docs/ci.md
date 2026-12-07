@@ -54,7 +54,9 @@ therefore always gets the flags `@main` passes, whatever revision its
 decides the `release-tools` in its dev shell for local use, and
 `nix flake update pnpm-release-management` still moves it. The caller's
 `devShells.<system>.default` must provide pnpm, the `sandbox` and
-`SANDBOX_PNPM_STORE` (see [Distribution through Nix](distribution.md)).
+`SANDBOX_PNPM_STORE` (see [Distribution through Nix](distribution.md)). A
+caller whose dev shell is not in its root flake names the flake that holds it
+in `dev-shell` (for example `path:./nix`); the default is `.`.
 The job needs the `job.workflow_*` context: github.com provides it (self-hosted
 runners from actions/runner v2.334.0), GitHub Enterprise Server does not. A job
 that cannot read it fails before running any tool. Both workflows need Nix:

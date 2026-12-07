@@ -7,7 +7,7 @@ import { Workflow } from './workflow.schema.js'
 
 export type WorkflowFile = 'release.yml' | 'changeset-check.yml'
 
-const TOOL_COMMAND = /nix develop --command "?(?:\S*\/)?([\w-]+)"? (\S+)([^\n]*(?:\\\n[^\n]*)*)/g
+const TOOL_COMMAND = /nix develop "\$RELEASE_DEV_SHELL" --command "?(?:\S*\/)?([\w-]+)"? (\S+)([^\n]*(?:\\\n[^\n]*)*)/g
 
 export interface ToolStep {
   readonly job: string

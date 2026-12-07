@@ -22,6 +22,11 @@ on:
         required: false
         type: string
         default: '"ubuntu-latest"'
+      dev-shell:
+        description: flake reference of the caller's dev shell, as `nix develop` takes it (default is the caller's root flake)
+        required: false
+        type: string
+        default: "."
       publish-command:
         description: >-
           command run in the caller's checkout (inside `nix develop`) between capturing the cycle and tagging, with
@@ -101,8 +106,9 @@ jobs:
       - id: plan
         name: Decide release phase from repository state
         env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: nix develop --command "$RELEASE_TOOLS/github-release-management" plan --output "$GITHUB_OUTPUT"
+        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" plan --output "$GITHUB_OUTPUT"
 
       - name: Move to the default branch's current head
         env:
@@ -113,13 +119,16 @@ jobs:
           echo "reconciling at $(git rev-parse HEAD)"
 
       - name: Bump every package and version surface, consuming the intents
-        run: nix develop --command "$RELEASE_TOOLS/version-management" bump
+        env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
+        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/version-management" bump
 
       - id: pr
         name: Open, update or close the release PR
         env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: nix develop --command "$RELEASE_TOOLS/github-release-management" pr --output "$GITHUB_OUTPUT"
+        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" pr --output "$GITHUB_OUTPUT"
 
       - name: Run the caller's CI on the release PR
         if: inputs.ci-workflow != ''
@@ -177,10 +186,11 @@ jobs:
 
       - name: Capture this cycle
         env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "${{ inputs.artifacts-dir }}"
-          nix develop --command "$RELEASE_TOOLS/github-release-management" tag \
+          nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" tag \
             --output "${{ inputs.artifacts-dir }}/captured.json"
 
       - id: publish
@@ -209,7 +219,7 @@ jobs:
           rm -f "$published"
           status=0
           CAPTURED="$captured" PUBLISHED="$published" RELEASE_SECRETS_FILE="$secrets_file" \
-            nix develop --command bash -c "$PUBLISH_COMMAND" || status=$?
+            nix develop "$RELEASE_DEV_SHELL" --command bash -c "$PUBLISH_COMMAND" || status=$?
           rm -f "$secrets_file"
           echo "status=$status" >> "$GITHUB_OUTPUT"
           # A missing or malformed file tags nothing rather than guessing.
@@ -221,15 +231,18 @@ jobs:
             "$published" > "$published.checked" && mv "$published.checked" "$published"
 
       - name: Tag published versions
+        env:
+          RELEASE_DEV_SHELL: }
         run: |
-          nix develop --command "$RELEASE_TOOLS/github-release-management" tag \
+          nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" tag \
             --captured "${{ steps.publish.outputs.published }}"
 
       - name: GitHub Releases from the authored changelogs
         env:
+          RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          nix develop --command "$RELEASE_TOOLS/github-release-management" release \
+          nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" release \
             --captured "${{ steps.publish.outputs.published }}"
 
       - name: Fail when a member did not publish
