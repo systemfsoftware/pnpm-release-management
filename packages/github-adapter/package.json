@@ -3,11 +3,11 @@
   "description": "GitHub forge adapter for pnpm release management",
   "dependencies": {
     "@systemfsoftware/release-language": "workspace:*",
-    "effect": "^4.0.0-rc.112",
+    "effect": "^4.2.0",
     "octokit": "5.0.7"
   },
   "devDependencies": {
-    "@effect/vitest": "4.0.0-rc.112",
+    "@effect/vitest": "4.2.0",
     "@systemfsoftware/tsconfig": "^2.3.0",
     "@types/node": "^26",
     "rimraf": "^6.1.4",
