@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796207909,
-        "narHash": "sha256-9L6va7UrzL6BWLO084j63M/DQ40F9G7VHzvesun1D3k=",
+        "lastModified": 1796383638,
+        "narHash": "sha256-LSiabMycOeBP/5cMkBVE0QrzlP6dqHv8B0FrGmFq5fU=",
         "owner": "bendlang",
         "repo": "bend",
-        "rev": "698b3c9094b8b4d952e8e52568624b1a428e51c3",
+        "rev": "7ac3ae514b9b3f7caf9ba579e3a3fab012072554",
         "type": "github"
       },
       "original": {
