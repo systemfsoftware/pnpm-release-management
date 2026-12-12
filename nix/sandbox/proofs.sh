@@ -260,6 +260,25 @@ kill "$sandbox_pid" 2>/dev/null || true
 wait "$sandbox_pid" 2>/dev/null || true
 sandbox_pid=""
 
+# Inside an outer sandbox that denies namespaces (tool-sandbox's filter), the sandbox stands
+# down only on SANDBOX_DELEGATED=1, with the caller's environment scrubbed; without the signal it
+# fails closed, and with the signal where nesting works it refuses with 126.
+allowed "a delegated sandbox stands down under an outer filter" \
+  env SANDBOX_DELEGATED=1 "@denyNs@" sandbox -- sh -c "echo $alive"
+allowed "a delegated stand-down scrubs the caller's environment" \
+  env SANDBOX_DELEGATED=1 SANDBOX_PROOF_AMBIENT=1 "@denyNs@" sandbox -- sh -c "echo $alive; [ -z \"\${SANDBOX_PROOF_AMBIENT-}\" ]"
+allowed "a delegated stand-down keeps the --pass-env variables" \
+  env SANDBOX_DELEGATED=1 SANDBOX_PROOF_PASSED=1 "@denyNs@" sandbox --pass-env SANDBOX_PROOF_PASSED -- sh -c "[ \"\${SANDBOX_PROOF_PASSED-}\" = 1 ] && echo $alive"
+status=0
+SANDBOX_DELEGATED=1 "@denyNs@" sandbox --publish 18080:3000 -- true >/dev/null 2>&1 || status=$?
+if [ "$status" -eq 126 ]; then pass "a delegated stand-down refuses a remapped --publish with 126"; else fail "a delegated stand-down refuses a remapped --publish with 126 (got $status)"; fi
+status=0
+"@denyNs@" sandbox -- sh -c "echo $alive" >/dev/null 2>&1 || status=$?
+if [ "$status" -ne 0 ]; then pass "without the signal the sandbox fails closed under an outer filter"; else fail "without the signal the sandbox fails closed under an outer filter"; fi
+status=0
+SANDBOX_DELEGATED=1 sandbox -- sh -c "echo $alive" >/dev/null 2>&1 || status=$?
+if [ "$status" -eq 126 ]; then pass "the signal where nesting works is refused with 126"; else fail "the signal where nesting works is refused with 126 (got $status)"; fi
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures sandbox proof(s) failed" >&2
   exit 1

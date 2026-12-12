@@ -242,6 +242,39 @@ if [ -n "$pnpm_store" ]; then
     pnpm_config_package_import_method=clone-or-copy
   )
 fi
+# The two-key stand-down from tool-sandbox: inside an outer sandbox that forbids nesting and
+# sets SANDBOX_DELEGATED=1, run in the project with the environment the sandbox would give it
+# (its fixed settings and the --pass-env variables) and a fresh HOME and TMPDIR. The outer
+# sandbox owns the network, so no egress proxy starts and --allow-host has no effect; what this
+# sandbox cannot honour without its own namespaces (a remapped port, an egress log) is refused.
+rc=0
+"@delegationGate@" || rc=$?
+case $rc in
+  0)
+    for spec in "${publishes[@]}"; do
+      if [ "${spec%%:*}" != "${spec##*:}" ]; then
+        echo "sandbox: cannot stand down with --publish $spec: without the inner sandbox, port ${spec##*:} cannot appear as ${spec%%:*}" >&2
+        exit 126
+      fi
+    done
+    if [ -n "$egress_log" ]; then
+      echo "sandbox: cannot stand down with --egress-log: without the inner sandbox there is no proxy to record egress" >&2
+      exit 126
+    fi
+    mkdir -p "$work/home" "$work/tmp"
+    down=()
+    for entry in "${envs[@]}"; do
+      case "$entry" in HOME=* | TMPDIR=*) ;; *) down+=("$entry") ;; esac
+    done
+    down+=(HOME="$work/home" TMPDIR="$work/tmp")
+    status=0
+    (cd "$cwd" && exec "@env@" -i "${down[@]}" "$@") || status=$?
+    exit "$status"
+    ;;
+  1) ;;
+  *) exit "$rc" ;;
+esac
+
 proxy_url="http://127.0.0.1:3128"
 if [ "${#hosts[@]}" -gt 0 ] || [ -n "$egress_log" ]; then
   envs+=(

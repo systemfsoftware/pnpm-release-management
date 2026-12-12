@@ -1,4 +1,4 @@
-args@{ lib, writeShellApplication, bubblewrap, socat, nodejs_26, cacert, coreutils, git, bash, nix, ... }:
+args@{ lib, writeShellApplication, bubblewrap, socat, nodejs_26, cacert, coreutils, git, bash, nix, delegationGate, ... }:
 let
   pnpm = args.pnpm or null;
   substitutions = {
@@ -10,6 +10,9 @@ let
     sh = lib.getExe bash;
     sleep = "${coreutils}/bin/sleep";
     nixStore = lib.getExe' nix "nix-store";
+    env = "${coreutils}/bin/env";
+    # tool-sandbox's lib.delegationGate { name = "sandbox"; }.
+    delegationGate = "${delegationGate}/bin/sandbox-delegation-gate";
   };
 in
 writeShellApplication {
