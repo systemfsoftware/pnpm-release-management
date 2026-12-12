@@ -87,10 +87,12 @@ podman). Without them the sandbox refuses to start.
 Some agent sandboxes forbid nested namespaces, so bubblewrap cannot start
 inside them. When the outer sandbox sets `SANDBOX_DELEGATED=1` and a probe
 confirms that nesting really is denied, `sandbox` stands down. It runs the
-command in the current directory with a scrubbed environment (only the variables
-`--pass-env` names, plus a fresh `HOME` and `TMPDIR`), and the outer sandbox is
-the only boundary. A `--publish` whose host and sandbox ports differ is refused,
-because without its own network namespace it cannot remap a port. Without the
+command in the current directory with the environment the sandbox would give it
+(its fixed settings and the variables `--pass-env` names) and a fresh `HOME` and
+`TMPDIR`, and the outer sandbox is the only boundary. The outer sandbox owns the
+network, so `--allow-host` has no effect. A `--publish` whose host and sandbox
+ports differ and an `--egress-log` are refused with exit 126, because without its
+own namespaces the sandbox can neither remap a port nor record egress. Without the
 signal it fails closed as before. With the signal where nesting works, it
 refuses with exit 126, so a stray variable never drops the sandbox. The proofs
 cover all three cases under a seccomp filter that denies namespaces.

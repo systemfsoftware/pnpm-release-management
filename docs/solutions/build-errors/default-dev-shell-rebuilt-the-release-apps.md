@@ -21,7 +21,7 @@ built `release-tools` by absolute path.
 
 ## Fix
 
-The default shell keeps only tools that do not build this repository's source: `dprint`, `comment-checker-bwrap`,
+The default shell keeps only tools that do not build this repository's source: `dprint`, `comment-checker`,
 node, pnpm, deno and Bend. A new `.#apps` shell holds `release-tools`, `sandbox` and `SANDBOX_PNPM_STORE`, and
 `sandbox.yml` enters it (`nix develop .#apps --command sandbox …`). The cache push also builds
 `devShells.<system>.apps.inputDerivation`.
