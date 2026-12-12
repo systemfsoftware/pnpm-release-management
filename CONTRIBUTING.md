@@ -22,15 +22,15 @@ builds: they live in `nix develop .#apps` (`sandbox.yml` enters it), and
 Run the same commands locally that CI runs; `pnpm check:ci` is all of them,
 and CI fails when any one does.
 
-| Gate     | Command                                   | Enforces                                              |
-| -------- | ----------------------------------------- | ----------------------------------------------------- |
-| format   | `pnpm format:check`                       | dprint layout over every tracked file                 |
-| lint     | `pnpm lint`                               | oxlint (strict preset) over the whole tree            |
-| types    | `pnpm typecheck`                          | `tsc --noEmit` over every package and app             |
-| tests    | `pnpm test`                               | the vitest suites                                     |
-| pipeline | `pnpm --filter @systemfsoftware/e2e test` | the whole release pipeline in a container             |
-| commit   | `.husky/commit-msg`                       | the commit-message contract below                     |
-| staged   | `.husky/pre-commit`                       | format, lint and types on the staged set              |
+| Gate     | Command                                   | Enforces                                                                                                                      |
+| -------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| format   | `pnpm format:check`                       | dprint layout over every tracked file                                                                                         |
+| lint     | `pnpm lint`                               | oxlint (strict preset) over the whole tree                                                                                    |
+| types    | `pnpm typecheck`                          | `tsc --noEmit` over every package and app                                                                                     |
+| tests    | `pnpm test`                               | the vitest suites                                                                                                             |
+| pipeline | `pnpm --filter @systemfsoftware/e2e test` | the whole release pipeline in a container                                                                                     |
+| commit   | `.husky/commit-msg`                       | the commit-message contract below                                                                                             |
+| staged   | `.husky/pre-commit`                       | format, lint and types on the staged set                                                                                      |
 | push     | `.husky/pre-push`                         | format, lint and types; a branch behind `origin/main` prints a notice and is not refused (the merge queue tests current main) |
 
 ## Commit messages
