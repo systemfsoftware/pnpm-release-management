@@ -12,6 +12,7 @@
   nix,
   pnpm_12,
   iplConfigHook,
+  seccompDenyNs,
 }:
 let
   tinyWorkspace = builtins.path {
@@ -48,6 +49,7 @@ let
     tinyConsumer = "${tinyConsumer}";
     tinyLib = "${tinyLib}";
     tinyWorkspace = "${tinyWorkspace}";
+    denyNs = "${seccompDenyNs}/bin/seccomp-deny-ns";
   };
 in
 {

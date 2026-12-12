@@ -242,6 +242,36 @@ if [ -n "$pnpm_store" ]; then
     pnpm_config_package_import_method=clone-or-copy
   )
 fi
+# The two-key stand-down from tool-sandbox: inside an outer sandbox that forbids nesting and
+# sets SANDBOX_DELEGATED=1, run in the project with the same scrubbed environment. The outer
+# sandbox owns the network, so no egress proxy starts.
+delegation_gate="@delegationGate@"
+if [ -n "$delegation_gate" ]; then
+  rc=0
+  "$delegation_gate" || rc=$?
+  case $rc in
+    0)
+      for spec in "${publishes[@]}"; do
+        if [ "${spec%%:*}" != "${spec##*:}" ]; then
+          echo "sandbox: cannot stand down with --publish $spec: without the inner sandbox, port ${spec##*:} cannot appear as ${spec%%:*}" >&2
+          exit 126
+        fi
+      done
+      mkdir -p "$work/home" "$work/tmp"
+      down=()
+      for entry in "${envs[@]}"; do
+        case "$entry" in HOME=* | TMPDIR=*) ;; *) down+=("$entry") ;; esac
+      done
+      down+=(HOME="$work/home" TMPDIR="$work/tmp")
+      status=0
+      (cd "$cwd" && exec "@env@" -i "${down[@]}" "$@") || status=$?
+      exit "$status"
+      ;;
+    1) ;;
+    *) exit "$rc" ;;
+  esac
+fi
+
 proxy_url="http://127.0.0.1:3128"
 if [ "${#hosts[@]}" -gt 0 ] || [ -n "$egress_log" ]; then
   envs+=(

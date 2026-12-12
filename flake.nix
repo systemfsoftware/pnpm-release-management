@@ -11,6 +11,11 @@
     comment-checker = {
       url = "github:systemfsoftware/comment-checker";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.tool-sandbox.follows = "tool-sandbox";
+    };
+    tool-sandbox = {
+      url = "github:systemfsoftware/tool-sandbox";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     dprint.url = "github:systemfsoftware/dprint";
     # Bend 2, for the release PR's laws and proofs (release-pr/). Apache-2.0.
@@ -24,7 +29,7 @@
     };
   };
 
-  outputs = { self, nixpkgs, comment-checker, dprint, importPnpmLock, bend }:
+  outputs = { self, nixpkgs, comment-checker, dprint, importPnpmLock, bend, tool-sandbox }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
       forEachSystem = fn: nixpkgs.lib.genAttrs systems (system: fn nixpkgs.legacyPackages.${system});
@@ -61,9 +66,10 @@
         let
           ipl = iplFor pkgs.stdenv.hostPlatform.system;
           cc =comment-checker.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker;
-          comment-checker-bwrap = pkgs.callPackage ./nix/comment-checker-bwrap.nix { comment-checker = cc; };
           denort = pkgs.callPackage ./nix/denort.nix { };
-          sandbox = pkgs.callPackage ./nix/sandbox { };
+          sandbox = pkgs.callPackage ./nix/sandbox {
+            delegationGate = tool-sandbox.lib.delegationGate pkgs { name = "sandbox"; };
+          };
           workspace = self.lib.mkPnpmWorkspacePackages {
             inherit pkgs;
             src = self;
@@ -86,9 +92,9 @@
           proofs = pkgs.callPackage ./nix/sandbox/proofs.nix {
             inherit pkgs sandbox;
             inherit (ipl) iplConfigHook;
+            seccompDenyNs = tool-sandbox.lib.seccompDenyNs pkgs;
           };
         in workspace // {
-          inherit comment-checker-bwrap;
           bendtt = pkgs.callPackage ./nix/bendtt.nix { bend = bend.packages.${pkgs.stdenv.hostPlatform.system}.default; };
           comment-checker = cc;
           inherit sandbox;
@@ -448,7 +454,7 @@
         default = pkgs.mkShell {
           packages = [
             dprint.packages.${pkgs.stdenv.hostPlatform.system}.default
-            self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker-bwrap
+            self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker
             pkgs.nodejs_26
             pkgs.pnpm_11
             pkgs.deno
@@ -475,7 +481,7 @@
           packages = [
             pkgs.git
             dprint.packages.${pkgs.stdenv.hostPlatform.system}.default
-            self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker-bwrap
+            self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker
             pkgs.nodejs_26
             pkgs.pnpm_11
             pkgs.deno
