@@ -2,12 +2,12 @@
   "author": "SystemFSoftware",
   "description": "Git command adapter for pnpm release management",
   "dependencies": {
-    "@effect/platform-node": "4.0.0-rc.112",
+    "@effect/platform-node": "4.2.0",
     "@systemfsoftware/release-language": "workspace:*",
-    "effect": "^4.0.0-rc.112"
+    "effect": "^4.2.0"
   },
   "devDependencies": {
-    "@effect/vitest": "4.0.0-rc.112",
+    "@effect/vitest": "4.2.0",
     "@systemfsoftware/tsconfig": "^2.3.0",
     "@types/node": "^26",
     "rimraf": "^6.1.4",
