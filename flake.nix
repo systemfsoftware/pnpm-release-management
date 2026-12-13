@@ -12,6 +12,7 @@
       url = "github:systemfsoftware/comment-checker";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.tool-sandbox.follows = "tool-sandbox";
+      inputs.pnpm-release-management.follows = "";
     };
     tool-sandbox = {
       url = "github:systemfsoftware/tool-sandbox";
