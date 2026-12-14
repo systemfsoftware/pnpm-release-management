@@ -14,7 +14,7 @@
     "oxlint-tsgolint": "7.0.2005",
     "rimraf": "^6.1.4",
     "tsdown": "^0.23.7",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "7.1.0-beta",
     "vitest": "5.1.2"
   },
