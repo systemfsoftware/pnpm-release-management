@@ -29,13 +29,16 @@ planned:
 3. `release` tags the cycle and creates its GitHub Releases. It does not run when
    `publish` failed, so nothing npm rejected is tagged and the next run retries.
 4. `reconcile` updates the release PR, when neither job before it failed. It
-   fetches and resets onto the default branch's current head and derives the
+   fetches and resets onto the current head of the branch that triggered the run, and derives the
    phase again. A head that still owes a release is left to its own run;
    otherwise `bump` and `pr` run there. When `bump` changed the tree, `pr` opens
    or updates the release PR; when it changed nothing, `pr` closes a release PR
    still open, or stays vacant. The job's concurrency group
-   (`release-pr-<repository>`) keeps
-   two runs from reconciling at once.
+   (`release-pr-<repository>-<branch>`) keeps
+   two runs on one branch from reconciling at once.
+
+A push to the configured base releases stable versions and a push to `beta` releases prereleases ([beta.md](beta.md)).
+`plan` refuses a run on any other branch.
 
 Owed versions come first: while one member cannot be published or tagged, the
 release PR is not updated, whatever changesets are pending.

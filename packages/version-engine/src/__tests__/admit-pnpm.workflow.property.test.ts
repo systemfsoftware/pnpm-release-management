@@ -52,6 +52,7 @@ const commandArb = (drawn: {
     const member = memberOf(version, drawn.publishable)
     return PnpmAdmitCommand.make({
       pnpmVersion: PackageVersion.make(pnpm),
+      channel: 'stable',
       changelogStorage: drawn.storage,
       changelogDir: RelativePath.make('.changeset/changelogs'),
       surfaces: [],

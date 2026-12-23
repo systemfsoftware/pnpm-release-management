@@ -7,9 +7,8 @@ import type {
   RemoteName,
   TagRefusal,
 } from '@systemfsoftware/release-language'
-import { LegacyRelease, LegacyTagUnverified, ReleaseTag } from '@systemfsoftware/release-language'
+import { LegacyRelease, LegacyTagUnverified, ReleaseTag, tagOf } from '@systemfsoftware/release-language'
 import { Effect, Option } from 'effect'
-import { tagOf } from './cycle.js'
 
 const numericIdentifier = /^\d+$/
 

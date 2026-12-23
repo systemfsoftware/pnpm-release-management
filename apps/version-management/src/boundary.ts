@@ -1,5 +1,6 @@
 import { ChangesetsPortLive } from '@systemfsoftware/changesets-adapter'
 import { resolveWorkspaceRoot } from '@systemfsoftware/cli-adapter'
+import { GitLive } from '@systemfsoftware/git-adapter'
 import { PnpmPortLive } from '@systemfsoftware/pnpm-adapter'
 import { RelativePath, type ReleaseConfig, ReleaseConfigStore, type RepoRoot } from '@systemfsoftware/release-language'
 import {
@@ -65,6 +66,7 @@ export const storesOf = (workspace: Workspace) =>
     ChangelogStoreLive(workspace.root),
     ChangesetsPortLive({ root: workspace.root, base: workspace.release.base }),
     PnpmPortLive(workspace.root),
+    GitLive,
     ChangesetStoreLive({ root: workspace.root, changesetDir: workspace.release.changesetDir }),
   )
 

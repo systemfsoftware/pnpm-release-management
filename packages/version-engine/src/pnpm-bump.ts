@@ -2,11 +2,14 @@ import { Cell } from '@systemfsoftware/effect-cell-types'
 import {
   ChangesetStore,
   Count,
+  GitPort,
   type Member,
   memberChangelogPathOf,
   PnpmPort,
   RelativePath,
+  RemoteName,
   SurfaceStore,
+  tagOf,
   WorkspaceStore,
 } from '@systemfsoftware/release-language'
 import { Effect } from 'effect'
@@ -57,6 +60,7 @@ const readAdmission = (request: PnpmBumpInput) =>
     )
     return PnpmAdmitCommand.make({
       pnpmVersion,
+      channel: request.channel,
       changelogStorage,
       changelogDir: request.changelogDir,
       surfaces: [...request.surfaces],
@@ -65,11 +69,19 @@ const readAdmission = (request: PnpmBumpInput) =>
     })
   })
 
+const takenTagsOf = (moved: ReadonlyArray<Member>) =>
+  Effect.gen(function*() {
+    if (moved.length === 0) return []
+    const git = yield* GitPort
+    const remote = yield* git.remoteTags(RemoteName.make('origin'))
+    return moved.map((member) => tagOf(member.name, member.manifest.version)).filter((tag) => remote.includes(tag))
+  })
+
 const apply = (output: Result.Result<PnpmAdmission, PnpmRefused>, command: PnpmAdmitCommand) =>
   Effect.gen(function*() {
     if (Result.isFailure(output)) return yield* Effect.fail(output.failure)
     yield* Match.value(output.success).pipe(
-      Match.tag('PnpmAdmitted', () => Effect.flatMap(PnpmPort, (pnpm) => pnpm.applyIntents())),
+      Match.tag('PnpmAdmitted', () => Effect.flatMap(PnpmPort, (pnpm) => pnpm.applyIntents(command.channel))),
       Match.tag('PnpmNothingPending', () => Effect.void),
       Match.exhaustive,
     )
@@ -82,6 +94,7 @@ const apply = (output: Result.Result<PnpmAdmission, PnpmRefused>, command: PnpmA
         strategy: 'pnpm',
         surfaces: [...command.surfaces],
         released: moved.map((member) => ({ name: member.name, newVersion: member.manifest.version })),
+        taken: yield* takenTagsOf(moved),
       },
       intents: [...command.intents],
       members: [...after],

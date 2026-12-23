@@ -1,4 +1,4 @@
-import { RelativePath, type ReleaseConfig, type VersionSurface } from '@systemfsoftware/release-language'
+import { type Channel, RelativePath, type ReleaseConfig, type VersionSurface } from '@systemfsoftware/release-language'
 import type { BumpInput } from './bump.schema.js'
 import type { PnpmBumpInput } from './pnpm.schema.js'
 
@@ -40,11 +40,12 @@ export const versionTargetsOf = (release: ReleaseConfig): VersionTargets => {
   }
 }
 
-export const bumpInputOf = (release: ReleaseConfig): BumpInput | PnpmBumpInput => {
+export const bumpInputOf = (release: ReleaseConfig, channel: Channel = 'stable'): BumpInput | PnpmBumpInput => {
   const { versioning } = release
   if (versioning.strategy === undefined) {
     return {
       strategy: 'pnpm',
+      channel,
       changelogDir: release.changelogDir,
       surfaces: surfaceTargetsOf(versioning.surfaces),
     }

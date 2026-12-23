@@ -5,9 +5,13 @@ import type {
   PackageName,
   RelativePath,
 } from '@systemfsoftware/release-language'
-import { CycleEntry, memberChangelogPathOf, PackageVersion, ReleaseTag } from '@systemfsoftware/release-language'
-
-export const tagOf = (name: PackageName, version: PackageVersion): ReleaseTag => ReleaseTag.make(`${name}@v${version}`)
+import {
+  CycleEntry,
+  memberChangelogPathOf,
+  PackageVersion,
+  type ReleaseTag,
+  tagOf,
+} from '@systemfsoftware/release-language'
 
 const UNINITIALIZED = PackageVersion.make('0.0.0')
 

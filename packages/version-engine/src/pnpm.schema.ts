@@ -1,5 +1,6 @@
 import {
   ChangelogStorage,
+  Channel,
   Intent,
   Member,
   PackageName,
@@ -13,6 +14,7 @@ export const PnpmBumpInput = S.Struct({
   strategy: S.Literal('pnpm'),
   changelogDir: RelativePath,
   surfaces: S.Array(VersionTarget),
+  channel: Channel,
 })
 export type PnpmBumpInput = S.Schema.Type<typeof PnpmBumpInput>
 
@@ -26,6 +28,7 @@ export class PnpmAdmitCommand extends S.TaggedClass<PnpmAdmitCommand>()(
   'PnpmAdmitCommand',
   {
     pnpmVersion: PackageVersion,
+    channel: Channel,
     changelogStorage: ChangelogStorage,
     changelogDir: RelativePath,
     surfaces: S.Array(VersionTarget),

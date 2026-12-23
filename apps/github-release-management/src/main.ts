@@ -83,12 +83,14 @@ const plan = Command.make('plan', {
   output: Flag.string('output').pipe(Flag.optional),
   remote: Flag.string('remote').pipe(Flag.optional),
   config: Flag.string('config').pipe(Flag.optional),
+  runningBranch: Flag.string('running-branch').pipe(Flag.optional),
 }, (flags) =>
   Effect.gen(function*() {
     const workspace = yield* workspaceOf(flags.config)
     const request = yield* planRequestOf(workspace, {
       deferred: Option.getOrUndefined(flags.deferred),
       remote: Option.getOrUndefined(flags.remote),
+      runningBranch: Option.getOrUndefined(flags.runningBranch),
     })
     const report = yield* Cell.run(planCell, request)
     yield* renderPlan(report, Option.getOrUndefined(flags.output))
@@ -147,10 +149,12 @@ const pr = Command.make('pr', {
   branch: Flag.string('branch').pipe(Flag.optional),
   config: Flag.string('config').pipe(Flag.optional),
   output: Flag.string('output').pipe(Flag.optional),
+  runningBranch: Flag.string('running-branch').pipe(Flag.optional),
 }, (flags) =>
   Effect.gen(function*() {
     const workspace = yield* workspaceOf(flags.config)
     const request = yield* pullRequestRequestOf(workspace, {
+      runningBranch: Option.getOrUndefined(flags.runningBranch),
       title: Option.getOrUndefined(flags.title),
       body: Option.getOrUndefined(flags.body),
       bodyFile: Option.getOrUndefined(flags.bodyFile),
