@@ -24,7 +24,7 @@ name, and nothing removed it. Docker's classic builder also left untagged images
 
 ## Fix
 
-- `setup` in `e2e/image.ts` builds the image once, before any test file starts. `startWorld` only starts a container.
+- `setup` in `e2e/image.ts` builds the image once with buildx, before any test file starts. `startWorld` only starts a container.
 - After a build that moved the tag, `setup` removes the image it replaced, unless that image has another tag.
 
 ## Checked
@@ -34,8 +34,8 @@ removed, and the number of untagged images did not change.
 
 ## Prevention
 
-- Check a change to the image build on a clean CI runner. testcontainers' `withBuildkit()` built here, where the layers
-  were cached, and failed in the merge queue with only `Failed to build image`.
+- Build the image with `docker buildx build --load`, not through testcontainers. testcontainers reports a failed build only
+  as `Failed to build image`: its `withBuildkit()` failed that way in the merge queue, and the cause was never found.
 - Build a shared image once per run. When each test file built it in `startWorld`, one file could remove the image
   another was about to start.
 - `docker rmi <id>` removes an image that has exactly one tag, even a tag someone added to keep it. Read the image's
