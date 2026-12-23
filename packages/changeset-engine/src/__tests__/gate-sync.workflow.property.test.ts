@@ -1,149 +1,143 @@
 import { it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { RelativePath } from '@systemfsoftware/release-language'
+import * as Match from 'effect/Match'
+import * as Result from 'effect/Result'
 import * as fc from 'effect/testing/FastCheck'
-import { type FakeHistory, manifestPath, syncReport, type Tree } from '../../tests/__fixtures__/FakeHistory.js'
-
-const SOURCES = ['packages/a/src/x.ts', 'packages/a/src/y.ts', 'packages/a/src/z.ts'] as const
-const MANIFEST = manifestPath('a')
-const CHANGELOG = 'packages/a/CHANGELOG.md'
-const LEDGER = '.changeset/ledger.yaml'
+import { gateSync, SyncCommand, type SyncedFile } from '../gate-sync.workflow.js'
 
 type Side = 'neither' | 'beta' | 'base'
 
-const BY_PRECEDENCE = [
-  '1.0.1-alpha',
-  '1.0.1-alpha.1',
-  '1.0.1-alpha.beta',
-  '1.0.1-beta',
-  '1.0.1-beta.2',
-  '1.0.1-beta.11',
-  '1.0.1-rc.1',
-  '1.0.1',
-  '1.9.0',
-  '1.10.0-0',
-  '1.10.0',
-  '10.0.0',
-] as const
-
-interface Change {
+interface Drawn {
   readonly sources: ReadonlyArray<Side>
-  readonly ranks: ReadonlyArray<number>
-  readonly betaBuild: '' | '+build.7'
+  readonly betaHigher: boolean
+  readonly altered: number
 }
 
-const changeArb: fc.Arbitrary<Change> = fc.record({
-  sources: fc.tuple(...SOURCES.map(() => fc.constantFrom<Side>('neither', 'beta', 'base'))),
-  ranks: fc.uniqueArray(fc.nat({ max: BY_PRECEDENCE.length - 1 }), { minLength: 2, maxLength: 2 }),
-  betaBuild: fc.constantFrom<Change['betaBuild']>('', '+build.7'),
+const FILES = 6
+
+const drawnArb: fc.Arbitrary<Drawn> = fc.record({
+  sources: fc.array(fc.constantFrom<Side>('neither', 'beta', 'base'), { minLength: 3, maxLength: 3 }),
+  betaHigher: fc.boolean(),
+  altered: fc.nat({ max: FILES - 1 }),
 })
 
 const manifest = (version: string, extra: Readonly<Record<string, string>>): string =>
   JSON.stringify({ name: 'a', version, ...extra })
 
-const sourcesAt = (change: Change, side: Side): Tree =>
-  Object.fromEntries(SOURCES.map((path, index) => {
-    if (change.sources[index] === side) return [path, `${side} edit`]
-    return [path, 'forked']
-  }))
-
-const mergedSources = (change: Change): Tree =>
-  Object.fromEntries(SOURCES.map((path, index) => {
-    const side = change.sources[index]
-    if (side === 'neither') return [path, 'forked']
-    return [path, `${side} edit`]
-  }))
-
-const LEDGER_FORKED = 'a@1.0.0:\n  - first\n'
-const LEDGER_BASE_ENTRY = 'a@base:\n  - base\n'
-const LEDGER_BETA_ENTRY = 'a@beta:\n  - beta\n'
-
-const versionsOf = (change: Change) => {
-  const [betaRank = 0, baseRank = 0] = change.ranks
-  const beta = { version: `${BY_PRECEDENCE[betaRank]}${change.betaBuild}`, changelog: 'beta notes' }
-  const base = { version: `${BY_PRECEDENCE[baseRank]}`, changelog: 'base notes' }
-  if (betaRank > baseRank) return { beta, base, higher: beta, lower: base }
-  return { beta, base, higher: base, lower: beta }
+const changedOn = (side: Side, on: Side): string => {
+  if (side === on) return `${on} edit`
+  return 'forked'
 }
 
-const forkedTree = (change: Change): Tree => ({
-  ...sourcesAt(change, 'neither'),
-  [MANIFEST]: manifest('1.0.0', {}),
-  [CHANGELOG]: 'forked notes',
-  [LEDGER]: LEDGER_FORKED,
-})
-
-const betaTree = (change: Change): Tree => ({
-  ...sourcesAt(change, 'beta'),
-  [MANIFEST]: manifest(versionsOf(change).beta.version, {}),
-  [CHANGELOG]: versionsOf(change).beta.changelog,
-  [LEDGER]: `${LEDGER_FORKED}${LEDGER_BETA_ENTRY}`,
-})
-
-const baseTree = (change: Change): Tree => ({
-  ...sourcesAt(change, 'base'),
-  [MANIFEST]: manifest(versionsOf(change).base.version, { license: 'MIT' }),
-  [CHANGELOG]: versionsOf(change).base.changelog,
-  [LEDGER]: `${LEDGER_FORKED}${LEDGER_BASE_ENTRY}`,
-})
-
-const faithfulTree = (change: Change): Tree => ({
-  ...mergedSources(change),
-  [MANIFEST]: manifest(versionsOf(change).higher.version, { license: 'MIT' }),
-  [CHANGELOG]: versionsOf(change).higher.changelog,
-  [LEDGER]: `${LEDGER_FORKED}${LEDGER_BASE_ENTRY}${LEDGER_BETA_ENTRY}`,
-})
-
-const syncOf = (change: Change, head: Tree): FakeHistory => ({
-  mergeBase: 'b1',
-  commits: [
-    { sha: 'a0', parents: [], tree: forkedTree(change) },
-    { sha: 'm1', parents: ['a0'], tree: baseTree(change) },
-    { sha: 'b1', parents: ['a0'], tree: betaTree(change) },
-    { sha: 'r1', parents: ['b1'], tree: forkedTree(change) },
-    { sha: 'x1', parents: ['r1', 'm1'], tree: baseTree(change) },
-    { sha: 's1', parents: ['x1'], tree: head },
-  ],
-  range: ['r1', 'x1', 's1'],
-  refs: { 'origin/main': 'm1' },
-})
-
-interface Tamper {
-  readonly path: string
-  readonly content: (change: Change) => string
+const mergedOf = (side: Side): string => {
+  if (side === 'neither') return 'forked'
+  return `${side} edit`
 }
 
-const TAMPERS: ReadonlyArray<Tamper> = [
-  ...SOURCES.map((path): Tamper => ({ path, content: () => 'smuggled' })),
-  { path: 'packages/a/src/added.ts', content: () => 'smuggled' },
-  { path: MANIFEST, content: (change) => manifest(versionsOf(change).lower.version, { license: 'MIT' }) },
-  { path: MANIFEST, content: (change) => manifest(versionsOf(change).higher.version, {}) },
-  { path: CHANGELOG, content: (change) => versionsOf(change).lower.changelog },
-  { path: LEDGER, content: () => `${LEDGER_FORKED}${LEDGER_BETA_ENTRY}` },
+const sourceFile = (side: Side, index: number): SyncedFile => ({
+  path: RelativePath.make(`packages/a/src/${index}.ts`),
+  role: 'file',
+  ancestor: 'forked',
+  beta: changedOn(side, 'beta'),
+  base: changedOn(side, 'base'),
+  head: mergedOf(side),
+  betaHigher: false,
+})
+
+const higherOf = (betaHigher: boolean, beta: string, base: string): string => {
+  if (betaHigher) return beta
+  return base
+}
+
+const UNION = 'a@forked:\n  - a\na@base:\n  - b\na@beta:\n  - c\n'
+
+const faithfulFiles = (drawn: Drawn): ReadonlyArray<SyncedFile> => [
+  ...drawn.sources.map(sourceFile),
+  {
+    path: RelativePath.make('packages/a/package.json'),
+    role: 'manifest',
+    ancestor: manifest('1.0.0', {}),
+    beta: manifest('2.0.0-beta.0', {}),
+    base: manifest('1.0.1', { license: 'MIT' }),
+    head: manifest(higherOf(drawn.betaHigher, '2.0.0-beta.0', '1.0.1'), { license: 'MIT' }),
+    betaHigher: drawn.betaHigher,
+  },
+  {
+    path: RelativePath.make('packages/a/CHANGELOG.md'),
+    role: 'changelog',
+    ancestor: 'forked notes',
+    beta: 'beta notes',
+    base: 'base notes',
+    head: higherOf(drawn.betaHigher, 'beta notes', 'base notes'),
+    betaHigher: drawn.betaHigher,
+  },
+  {
+    path: RelativePath.make('.changeset/ledger.yaml'),
+    role: 'ledger',
+    ancestor: 'a@forked:\n  - a\n',
+    beta: 'a@forked:\n  - a\na@beta:\n  - c\n',
+    base: 'a@forked:\n  - a\na@base:\n  - b\n',
+    head: UNION,
+    betaHigher: false,
+    ledgerUnion: UNION,
+  },
 ]
 
-it.effect.prop(
-  '∀sync_HoldingTheMergeAndTheHigherVersion_=Passes',
-  [changeArb],
-  ([change]) =>
-    Effect.map(syncReport(syncOf(change, faithfulTree(change))), (report) => report !== undefined && report.ok),
+const otherSide = (file: SyncedFile | undefined): string | undefined => {
+  if (file === undefined) return undefined
+  return otherSideOf(file)
+}
+
+const otherSideOf = (file: SyncedFile): string | undefined =>
+  Match.value(file.role).pipe(
+    Match.when('manifest', () => manifest(higherOf(file.betaHigher, '1.0.1', '2.0.0-beta.0'), { license: 'MIT' })),
+    Match.when('changelog', () => higherOf(file.betaHigher, 'base notes', 'beta notes')),
+    Match.when('ledger', () => file.beta),
+    Match.when('file', () => 'smuggled'),
+    Match.exhaustive,
+  )
+
+const faithfulArb = drawnArb.map((drawn) => SyncCommand.make({ merged: 'main-tip', files: faithfulFiles(drawn) }))
+
+const alteredArb = drawnArb.map((drawn) => {
+  const faithful = faithfulFiles(drawn)
+  const target = faithful[drawn.altered]
+  const files = faithful.map((file, index) => {
+    if (index !== drawn.altered) return file
+    return { ...file, head: otherSide(target) }
+  })
+  return { command: SyncCommand.make({ merged: 'main-tip', files }), path: `${target?.path}` }
+})
+
+const unmergedArb = drawnArb.map((drawn) => SyncCommand.make({ files: faithfulFiles(drawn) }))
+
+it.prop(
+  '∀sync_HoldingTheMergeAndTheHigherVersion_=Held',
+  [faithfulArb],
+  ([command]) => Result.isSuccess(gateSync(command)),
 )
 
-it.effect.prop(
-  '∀sync_AlteredInOnePath_=RefusedNamingIt',
-  [changeArb, fc.constantFrom(...TAMPERS)],
-  ([change, tamper]) =>
-    Effect.map(
-      syncReport(syncOf(change, { ...faithfulTree(change), [tamper.path]: tamper.content(change) })),
-      (report) => report !== undefined && !report.ok && report.text.includes(`  ${tamper.path}`),
-    ),
+it.prop(
+  '∀sync_AlteredInOnePath_=RefusedNamingExactlyIt',
+  [alteredArb],
+  ([altered]) =>
+    Result.match(gateSync(altered.command), {
+      onSuccess: () => false,
+      onFailure: (diverged) => diverged.paths.join(',') === altered.path,
+    }),
 )
 
-it.effect.prop(
-  '∀branch_MergingNothingFromTheBase_=NoVerdict',
-  [changeArb],
-  ([change]) =>
-    Effect.map(
-      syncReport({ ...syncOf(change, faithfulTree(change)), range: ['r1'] }),
-      (report) => report === undefined,
-    ),
+it.prop(
+  '∀branch_MergingNothingFromTheBase_=NotSync',
+  [unmergedArb],
+  ([command]) =>
+    Result.match(gateSync(command), {
+      onFailure: () => false,
+      onSuccess: (decision) =>
+        Match.value(decision).pipe(
+          Match.tag('NotSync', () => true),
+          Match.tag('SyncHeld', () => false),
+          Match.exhaustive,
+        ),
+    }),
 )

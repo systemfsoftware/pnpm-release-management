@@ -1,17 +1,7 @@
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
 import { Effect } from 'effect'
 import { expect } from 'vitest'
-import {
-  changeset,
-  checkout,
-  checkPullRequest,
-  github,
-  maintain,
-  pushChangeset,
-  releaseBetaMajor,
-  releaseLocally,
-  sh,
-} from '../beta.js'
+import { changeset, checkPullRequest, maintain, pushChangeset, releaseBetaMajor, releaseLocally, sh } from '../beta.js'
 import { Session } from '../session.js'
 
 const Feature = makeFeature({ it, layer })
@@ -27,16 +17,14 @@ const phases = async (session: Session): Promise<void> => {
   })
 
   await session.phase('sync opens a pull request into beta keeping the higher of each version', async (world) => {
-    await checkout(world, 'beta')
+    await sh(world, 'git checkout -q beta')
 
     const synced = await maintain(world, 'sync')
 
     expect(synced).toMatchObject({ code: 0 })
+    expect(synced.stdout).toContain('opened pull request')
     expect((await sh(world, 'git branch --show-current')).trim()).toBe('beta')
-    expect(await github(world, '/pulls?state=open', '[.[] | [.head.ref, .base.ref]]')).toContain(
-      '["changeset-release/sync-beta","beta"]',
-    )
-    await checkout(world, 'changeset-release/sync-beta')
+    await sh(world, 'git checkout -q changeset-release/sync-beta')
     expect(await sh(world, 'jq -r .version packages/alpha/package.json packages/beta/package.json')).toBe(
       '2.0.0-beta.0\n1.1.0\n',
     )

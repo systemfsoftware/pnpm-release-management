@@ -5,13 +5,11 @@ import {
   BETA_SYNC_BRANCH,
   type BetaRefusal,
   BranchPort,
-  compareVersions,
   ForgePort,
   GitPort,
   type GitRef,
   isPrerelease,
   ledgerPathOf,
-  ledgerUnionOf,
   type MemberRefusal,
   type PackageName,
   PackageVersion,
@@ -32,9 +30,10 @@ import * as Match from 'effect/Match'
 import * as Record from 'effect/Record'
 import * as Result from 'effect/Result'
 import * as S from 'effect/Schema'
-import { latestTrailerOf, trailerOf } from './beta-record.js'
+import { latestTrailerOf, ledgerUnionOf, trailerOf } from './beta-record.js'
 import { betaStep, BetaStepCommand, type BetaStepDecision } from './beta-step.workflow.js'
 import { ManifestFields } from './beta.schema.js'
+import { compareVersions } from './legacy.js'
 
 export interface BetaRequest {
   readonly base: GitRef

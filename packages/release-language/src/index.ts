@@ -107,7 +107,6 @@ export {
   ReleaseBump,
 } from './Intent.schema.js'
 export { isIntentFileName, isIntentPath, normalChangesetDir, parseIntentDocument } from './IntentDocument.js'
-export { ledgerUnionOf } from './LedgerUnion.js'
 export {
   ledgerPathOf,
   memberChangelogPathOf,
@@ -195,7 +194,6 @@ export {
   VersionTagTaken,
   VersionUnknownPackage,
 } from './Version.schema.js'
-export { compareVersions } from './VersionOrder.js'
 export {
   ChangelogStorage,
   CommandUnstartable,
