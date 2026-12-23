@@ -439,24 +439,24 @@ Feature('The changeset gate re-derives release commits in a real repository').bo
   )
 
   scenario(
-    'A changeset deleted in one commit and restored in a later one is not treated as consumed',
+    'A moved package folder still owes the dropped release',
     { scenarioLayer: NodeServices.layer },
     Gherkin.Do.pipe(
-      Given('a repository whose topic deletes and then restores a pending intent')(
+      Given('a repository whose topic moves a pending package and replaces its intent with none')(
         'root',
         () =>
           Effect.gen(function*() {
             const root = yield* repository(PENDING)
             yield* git(root, 'checkout', '-q', '-b', 'topic', 'main')
+            yield* git(root, 'mv', 'packages/a', 'packages/moved-a')
             yield* git(root, 'rm', '-q', '.changeset/fix-a.md')
-            yield* commitAll(root, 'delete intent')
-            yield* write(root, PENDING)
-            yield* commitAll(root, 'restore intent')
+            yield* write(root, [['.changeset/moved-a.md', intent({ '@t/a': 'none' }, 'Moves the package.')]])
+            yield* commitAll(root, 'move package')
             return root
           }),
       ),
       When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
-      Then('it passes with no publishable package changed')(passes('no publishable package changed (2 member(s))')),
+      Then('it refuses naming the moved package')(refuses('@t/a')),
     ),
   )
 })

@@ -29,7 +29,10 @@ deleted.
 A second wrong assumption was that a merge-base manifest path disappearing at
 the head means the package was deleted. A package whose directory moved is
 still a workspace member at the head, so stale deletion evidence must not hide
-its release obligation.
+its release obligation. `@systemfsoftware/process-adapter`'s exported `deletedAt`
+infers deletion from a vanished base manifest path, while `deletedOf` in the
+`gateChanges` workflow of `@systemfsoftware/changeset-engine` filters those
+names to packages absent from the head members.
 
 How to spot it: a refusal names a package absent from the head workspace, the
 report lists a package still present in the head workspace as deleted, or a
