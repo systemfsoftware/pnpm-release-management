@@ -397,12 +397,12 @@ const blobAt = (
 const changedPathsOfCommit = (
   root: RepoRoot,
   commit: string,
-): Effect.Effect<ReadonlyArray<string>, EvidenceRefusal, ChildProcessSpawner> =>
+): Effect.Effect<ReadonlyArray<string> | undefined, EvidenceRefusal, ChildProcessSpawner> =>
   Effect.gen(function*() {
     const parent = yield* git(root, ['rev-parse', '--verify', '--quiet', `${commit}^1^{commit}`])
     if (parent.code === 0) {
       const diff = yield* git(root, ['diff', '--name-only', '-z', '--no-renames', parent.stdout.trim(), commit])
-      if (diff.code !== 0) return []
+      if (diff.code !== 0) return undefined
       return diff.stdout.split('\0').filter((path) => path.length > 0)
     }
     const diff = yield* git(root, [
@@ -415,7 +415,7 @@ const changedPathsOfCommit = (
       '--no-commit-id',
       commit,
     ])
-    if (diff.code !== 0) return []
+    if (diff.code !== 0) return undefined
     return diff.stdout.split('\0').filter((path) => path.length > 0)
   })
 
@@ -442,7 +442,9 @@ const restoreOf = (
     if (parent.code === 0) baseline = parent.stdout.trim()
     const changed: Array<string> = []
     for (const commit of commits) {
-      for (const file of yield* changedPathsOfCommit(root, commit)) {
+      const files = yield* changedPathsOfCommit(root, commit)
+      if (files === undefined) return restoreUncheckable(`cannot read the paths changed by commit ${commit}`)
+      for (const file of files) {
         if (!changed.includes(file)) changed.push(file)
       }
     }
