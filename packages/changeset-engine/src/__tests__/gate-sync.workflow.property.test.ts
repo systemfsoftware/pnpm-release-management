@@ -146,17 +146,26 @@ it.prop(
     }),
 )
 
-const conflictedArb = fc.tuple(drawnArb, fc.string()).map(([drawn, resolution]) =>
-  SyncCommand.make({
-    merged: 'main-tip',
-    files: drawn.sources.map((side, index) => ({ ...sourceFile(side, index), conflicted: true, head: resolution })),
+const resolutionArb = fc
+  .tuple(fc.array(fc.boolean(), { minLength: 1, maxLength: 6 }), fc.string({ minLength: 1 }))
+  .map(([conflicted, resolution]) => {
+    const files = conflicted.map((inConflict, index) => ({
+      ...sourceFile('neither', index),
+      head: `${resolution} resolved`,
+      conflicted: inConflict,
+    }))
+    const unmergeable = files.filter((file) => !file.conflicted).map((file) => file.path)
+    return { command: SyncCommand.make({ merged: 'main-tip', files }), refused: unmergeable.join(',') }
   })
-)
 
 it.prop(
-  '∀resolution_OfAConflictedFile_=Held',
-  [conflictedArb],
-  ([command]) => Result.isSuccess(gateSync(command)),
+  '∀resolution_OfFiles_≡RefusedExactlyWhereNoConflict',
+  [resolutionArb],
+  ([drawn]) =>
+    Result.match(gateSync(drawn.command), {
+      onSuccess: () => drawn.refused === '',
+      onFailure: (diverged) => diverged.paths.join(',') === drawn.refused,
+    }),
 )
 
 const droppedDependencyArb = fc.tuple(drawnArb, fc.constantFrom('base', 'beta')).map(([drawn, kept]) =>
