@@ -1,8 +1,17 @@
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
 import { Effect } from 'effect'
 import { expect } from 'vitest'
-import { changeset, checkout, github, maintain, pushChangeset, releaseBetaMajor, releaseLocally, sh } from '../beta.js'
-import { BINS_DIR, FIXTURE } from '../harness.js'
+import {
+  changeset,
+  checkout,
+  checkPullRequest,
+  github,
+  maintain,
+  pushChangeset,
+  releaseBetaMajor,
+  releaseLocally,
+  sh,
+} from '../beta.js'
 import { Session } from '../session.js'
 
 const Feature = makeFeature({ it, layer })
@@ -38,11 +47,7 @@ const phases = async (session: Session): Promise<void> => {
   })
 
   await session.phase('the gate accepts the sync without a changeset', async (world) => {
-    const gate = await world.exec(
-      `${BINS_DIR}/changeset-management check origin/beta --target-branch beta ` +
-        '--head-branch changeset-release/sync-beta',
-      { cwd: FIXTURE },
-    )
+    const gate = await checkPullRequest(world, 'beta', 'changeset-release/sync-beta')
 
     expect(gate).toMatchObject({ code: 0 })
     expect(gate.stdout).toContain('a sync of the base branch')
