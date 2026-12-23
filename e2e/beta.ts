@@ -68,11 +68,6 @@ export const maintain = (world: World, command: 'sync' | 'land'): Promise<ExecRe
     env: { GITHUB_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY },
   })
 
-export const checkPullRequest = (world: World, into: string, head: string): Promise<ExecResult> =>
-  world.exec(`${BINS_DIR}/changeset-management check origin/${into} --target-branch ${into} --head-branch ${head}`, {
-    cwd: FIXTURE,
-  })
-
 export const versionOn = async (world: World, ref: string, name: string): Promise<string> =>
   (await sh(world, `git fetch -qp origin && git show origin/${ref}:packages/${name}/package.json | jq -r .version`))
     .trim()

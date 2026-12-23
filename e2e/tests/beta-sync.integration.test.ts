@@ -2,6 +2,7 @@ import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoft
 import { Effect } from 'effect'
 import { expect } from 'vitest'
 import { changeset, maintain, pushChangeset, releaseBetaMajor, releaseLocally, sh } from '../beta.js'
+import { BINS_DIR } from '../harness.js'
 import { Session } from '../session.js'
 
 const Feature = makeFeature({ it, layer })
@@ -30,9 +31,12 @@ const phases = async (session: Session): Promise<void> => {
     expect(await sh(world, 'cat packages/beta/CHANGELOG.md')).toContain('Beta lists its files.')
     expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@2.0.0-beta.0')
     expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@1.0.1')
-    expect((await checkPullRequest(world, 'beta', 'changeset-release/sync-beta')).stdout).toContain(
-      'a sync of the base',
-    )
+    expect(
+      await sh(
+        world,
+        `${BINS_DIR}/changeset-management check origin/beta --target-branch beta --head-branch changeset-release/sync-beta`,
+      ),
+    ).toContain('a sync of the base')
   })
 }
 
