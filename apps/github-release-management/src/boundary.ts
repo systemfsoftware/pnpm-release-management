@@ -1,11 +1,13 @@
 import { resolveWorkspaceRoot, type WorkspaceRootNotAbsolute } from '@systemfsoftware/cli-adapter'
 import {
+  type BetaRequest,
   GithubReleaseRequest,
   PlanRequest,
   PullRequestRequest,
   TagRequest,
 } from '@systemfsoftware/github-release-engine'
 import {
+  BETA_BRANCH,
   type Channel,
   channelOf,
   type ConfigRefusal,
@@ -14,6 +16,7 @@ import {
   type ReleaseConfig,
   ReleaseConfigStore,
   releaseRefsOf,
+  RemoteName,
   type RepoRoot,
 } from '@systemfsoftware/release-language'
 import { Effect, type FileSystem, Option, Path } from 'effect'
@@ -135,6 +138,17 @@ const pnpmLedgerOf = (config: ReleaseConfig): RelativePath | undefined => {
   if (config.versioning.strategy === undefined) return ledgerPathOf(config.changesetDir)
   return undefined
 }
+
+export const betaRequestOf = (workspace: Workspace) =>
+  Effect.gen(function*() {
+    yield* channelAt(workspace, BETA_BRANCH)
+    return {
+      base: releaseRefsOf(workspace.config, 'stable').base,
+      remote: RemoteName.make('origin'),
+      changesetDir: workspace.config.changesetDir,
+      surfaces: workspace.config.versioning.surfaces,
+    } satisfies BetaRequest
+  })
 
 export const pullRequestRequestOf = (workspace: Workspace, flags: PullRequestFlags) =>
   Effect.gen(function*() {

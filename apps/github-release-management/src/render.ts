@@ -1,5 +1,8 @@
 import { Reporter, type WorkspaceRootNotAbsolute } from '@systemfsoftware/cli-adapter'
 import {
+  type BetaError,
+  type BetaLanded,
+  type BetaSynced,
   type GithubReleaseDecision,
   type PlanReport,
   type PullRequestDecision,
@@ -59,6 +62,13 @@ export type PullRequestFailure =
   | ChannelRefusal
   | IntentRefusal
   | MemberRefusal
+  | TagRefusal
+  | PullRequestRefusal
+
+export type BetaFailure =
+  | PlatformRefusal
+  | ChannelRefusal
+  | BetaError
   | TagRefusal
   | PullRequestRefusal
 
@@ -223,6 +233,40 @@ export const renderPullRequestRefusal = (
         PullRequestTreeUnreadable: (unreadable) => `cannot read the working tree: ${unreadable.reason}`,
         PullRequestGitFailed: (failed) => `git command failed: ${failed.command}\n${failed.stderr}`,
       }),
+    ),
+  )
+
+export const renderBetaSynced = (synced: BetaSynced): Effect.Effect<void, never, Reporter> =>
+  Effect.gen(function*() {
+    yield* emit(`synced beta with ${synced.base}; push beta to release it`)
+    for (const kept of synced.kept) {
+      yield* note(`kept the higher beta version ${kept}`)
+    }
+  })
+
+export const renderBetaLanded = (landed: BetaLanded): Effect.Effect<void, never, Reporter> => {
+  if (landed.opened) return emit(`opened pull request #${landed.number} landing beta`)
+  return emit(`updated pull request #${landed.number} landing beta`)
+}
+
+export const renderBetaRefusal = (refusal: BetaFailure): Effect.Effect<void, never, Reporter> =>
+  refuse(
+    Match.value(refusal).pipe(
+      Match.tags({
+        BetaNeedsPnpm: betaNeedsPnpmText,
+        BetaWrongBranch: (wrong) => `refused: beta-wrong-branch, on ${wrong.branch}; run on ${wrong.expected}`,
+        BetaDirtyTree: (dirty) => `refused: beta-dirty-tree, commit or remove first: ${dirty.paths.join(', ')}`,
+        BetaMergeUnfinished: () => 'refused: beta-merge-unfinished, commit the merge, then run the command again',
+        BetaSyncUnfinished: () => 'refused: beta-sync-unfinished, finish `beta sync` before landing',
+        BetaMergeConflict: (conflict) =>
+          `refused: beta-merge-conflict, paths: ${
+            conflict.paths.join(', ')
+          }. Resolve them, commit the merge, then run the command again`,
+        BetaGitFailed: (failed) => `git command failed: ${failed.command}\n${failed.stderr}`,
+        PullRequestGitFailed: (failed) => `git command failed: ${failed.command}\n${failed.stderr}`,
+        TagGitFailed: (failed) => `git command failed: ${failed.command}\n${failed.stderr}`,
+      }),
+      Match.orElse((other) => `refused: ${JSON.stringify(other)}`),
     ),
   )
 

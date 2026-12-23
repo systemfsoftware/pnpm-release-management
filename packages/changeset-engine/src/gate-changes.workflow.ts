@@ -6,6 +6,7 @@ import {
   type DroppedRelease,
   type GateBaseIntentMalformed,
   type GateIntentMissing,
+  type GatePrereleaseOnBase,
   type GateReleaseDiverged,
   type GateReleaseDropped,
   type GateReleaseStale,
@@ -40,6 +41,7 @@ export class GateCommand extends S.TaggedClass<GateCommand>()('GateCommand', {
   changed: S.Array(ChangedPath),
   turbo: S.optional(TurboComparison),
   skipLiveness: S.optional(S.Boolean),
+  prereleasesOnBase: S.optional(S.Array(S.String)),
 }) {}
 
 export class ChangesVacant extends S.TaggedClass<ChangesVacant>()('ChangesVacant', {
@@ -59,6 +61,7 @@ export class ChangesGated extends S.TaggedClass<ChangesGated>()('ChangesGated', 
 }
 
 export type GateDecisionRefusal =
+  | GatePrereleaseOnBase
   | GateReleaseUnreplayable
   | GateReleaseDiverged
   | GateReleaseStale
@@ -291,8 +294,15 @@ const verdictOf = (command: GateCommand, view: PackageView): Verdict => {
   return Result.succeed(ChangesGated.make({ touched: view.touched, released: view.released, deleted: command.deleted }))
 }
 
+const prereleaseOf = (command: GateCommand): Refused => {
+  const [first, ...rest] = command.prereleasesOnBase ?? []
+  if (first === undefined) return undefined
+  return Result.fail({ _tag: 'GatePrereleaseOnBase', packages: [first, ...rest] })
+}
+
 const refusalOf = (command: GateCommand): Refused =>
-  unreplayableOf(command) ??
+  prereleaseOf(command) ??
+    unreplayableOf(command) ??
     divergedOf(command) ??
     staleOf(command) ??
     malformedOf(command) ??

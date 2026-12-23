@@ -13,6 +13,8 @@ Every app subcommand and its flags.
 | `release plan`      | Derives the release phase from repository state                                                                       |
 | `release tag`       | Captures the cycle, then pushes one tag per released package                                                          |
 | `release release`   | Creates GitHub Releases from the generated changelogs                                                                 |
+| `release beta sync` | On `beta`, merges the base branch and keeps each package's higher version ([beta.md](beta.md))                        |
+| `release beta land` | Opens or updates the pull request that brings `beta`'s changes, without its version output, into the base branch      |
 | `hooks pre-commit`  | Formats and checks the staged set before a commit lands                                                               |
 | `hooks commit-msg`  | Enforces the conventional-commit header and strips AI co-author trailers                                              |
 
@@ -24,7 +26,7 @@ Flags worth knowing:
 
 | App subcommand      | Flags                                                                                         |
 | ------------------- | --------------------------------------------------------------------------------------------- |
-| `changeset check`   | `<base-sha-or-ref>`, `--base`, `--skip-liveness`                                              |
+| `changeset check`   | `<base-sha-or-ref>`, `--base`, `--skip-liveness`, `--target-branch <name>`                    |
 | `release plan`      | `--output <file>`, `--deferred <file>`, `--remote <name>`, `--running-branch <name>`          |
 | `release pr`        | `--base`, `--branch`, `--running-branch <name>`                                               |
 | `version bump`      | `--running-branch <name>`                                                                     |
@@ -35,6 +37,9 @@ Flags worth knowing:
 
 `--running-branch` names the branch a release run is for: the configured base releases stable versions, `beta` releases
 prereleases ([beta.md](beta.md)), and any other name is refused. Without it the command acts for the base.
+
+`--target-branch` names the branch a pull request merges into. Under pnpm versioning, `changeset check` refuses
+prerelease versions when that branch is the configured base or is not given.
 
 `--output` on `release tag` captures the cycle _and_ skips pushing: the workflow
 captures once, then hands the same file to tagging and the release step so both
