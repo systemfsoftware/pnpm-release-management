@@ -112,6 +112,7 @@
             name = "release-tools";
             paths = [ changeset-management version-management github-release-management ];
           };
+          publish-tools = pkgs.callPackage ./nix/publish-tools.nix { };
           git-hooks = cliApp "git-hooks";
           npm-trust = pkgs.writeShellApplication {
             name = "npm-trust";

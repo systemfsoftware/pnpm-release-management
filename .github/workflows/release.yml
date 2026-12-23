@@ -266,15 +266,21 @@ jobs:
     steps:
       - *start
 
-      - uses: actions/checkout@v7
-      - uses: cachix/install-nix-action@v32
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
         with:
           extra_nix_config: |
             extra-substituters = https://nix.systemfsoftware.com
             extra-trusted-public-keys = nix-cache-1:wXA8I4DayNW9q6enUyQA/P/nT38pGSTLt374t3gsn7M=
 
-      - name: Put Node.js on the PATH
-        run: echo "$(nix build --no-link --print-out-paths nixpkgs#nodejs_26)/bin" >> "$GITHUB_PATH"
+      - name: Put Node.js and pnpm on the PATH
+        env:
+          WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: |
+          tools=$(nix build --no-link --print-out-paths \
+            "github:${WORKFLOW_REPOSITORY:?job.workflow_repository is empty}/${WORKFLOW_SHA:?job.workflow_sha is empty}#publish-tools")
+          echo "$tools/bin" >> "$GITHUB_PATH"
 
       # Uploads first, then one wait: each upload returns once npm accepts it, and npm's publish-time scan runs for
       # every upload at once while the next ones go up.
@@ -288,9 +294,8 @@ jobs:
             case "$status" in
               200) echo "$name@$version is on npm" ;;
               404)
-                # From the runner temp dir: npx is npm, and npm refuses to run inside a package whose devEngines
-                # names another package manager, which a single-package root does.
-                (cd "$RUNNER_TEMP" && npx --yes pnpm@12.21.0 publish "$out/$file" --access public --no-git-checks)
+                # From the runner temp dir, so that nothing in the caller's checkout steers pnpm.
+                (cd "$RUNNER_TEMP" && pnpm publish "$out/$file" --access public --no-git-checks)
                 published+=("$name@$version")
                 ;;
               *) echo "::error::npm answered $status for $name@$version"; exit 1 ;;
