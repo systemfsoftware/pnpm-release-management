@@ -1,5 +1,5 @@
 import { it } from '@effect/vitest'
-import type { Bump } from '@systemfsoftware/release-language'
+import { type Bump, PackageVersion } from '@systemfsoftware/release-language'
 import { Effect } from 'effect'
 import * as fc from 'effect/testing/FastCheck'
 import {
@@ -7,6 +7,7 @@ import {
   gateReport,
   intentPath,
   intentText,
+  linear,
   manifestPath,
   member,
   type Tree,
@@ -63,6 +64,31 @@ const editHistory = (before: Intents, deletedFirst: ReadonlyArray<string>, after
     range: ['c1', 'c2'],
   }
 }
+
+const versionArb = fc.constantFrom('1.0.0', '2.0.0-beta.0', '1.4.0+build-1')
+
+const versioned = (name: string, version: string) => ({
+  ...member(name),
+  manifest: { name: member(name).name, version: PackageVersion.make(version) },
+})
+
+it.effect.prop(
+  '∀versions_GatePasses_=NoPrereleaseReachesBase',
+  [versionArb, versionArb, fc.boolean()],
+  ([memberVersion, rootVersion, refusePrereleases]) =>
+    Effect.map(
+      gateReport({
+        members: [versioned('a', memberVersion)],
+        history: linear(baseTree({})),
+        rootManifest: JSON.stringify({ name: 'root', version: rootVersion }),
+        refusePrereleases,
+      }),
+      (report) => {
+        const prerelease = [memberVersion, rootVersion].includes('2.0.0-beta.0')
+        return report.ok === !(refusePrereleases && prerelease)
+      },
+    ),
+)
 
 it.effect.prop(
   '∀intentEdits_GatePasses_=EveryPackageKeepsItsHighestOwedBump',

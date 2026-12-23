@@ -47,6 +47,7 @@ export {
   EvidenceShallowClone,
   GateBaseIntentMalformed,
   GateIntentMissing,
+  GatePrereleaseOnBase,
   GateRefusal,
   GateReleaseDiverged,
   GateReleaseDropped,
@@ -205,5 +206,6 @@ export {
   RepoName,
   RepoRoot,
   RootFile,
+  RootPackage,
 } from './Workspace.schema.js'
 export { WorkspaceStore } from './WorkspaceStore.js'

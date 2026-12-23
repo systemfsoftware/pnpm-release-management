@@ -11,6 +11,8 @@ import {
   type Intent,
   type IntentRefusal,
   isIntentPath,
+  isPrerelease,
+  type Member,
   type MemberRefusal,
   PackageName,
   parseIntentDocument,
@@ -22,6 +24,7 @@ import {
   releaseMembersOf,
   ReleaseReplayPort,
   RepoRoot,
+  RootPackage,
   TaskName,
   type TurboComparison,
   WorkspaceStore,
@@ -47,6 +50,7 @@ const GateRequest = Wire.wire({
   task: Wire.mint(S.optional(TaskName)),
   skipLiveness: Wire.mint(S.optional(S.Boolean)),
   privatePackages: Wire.mint(S.optional(S.Array(PackageName))),
+  refusePrereleases: Wire.mint(S.optional(S.Boolean)),
 })
 
 export interface GateReport {
@@ -160,6 +164,22 @@ const turboWhenNeeded = (
     return yield* port.turbo(request.root, range, request.task ?? buildTask())
   })
 
+const prereleasesOnBaseOf = (
+  request: GateRequestInput,
+  workspace: WorkspaceStore,
+  members: ReadonlyArray<Member>,
+) =>
+  Effect.gen(function*() {
+    if (request.refusePrereleases !== true) return []
+    const file = yield* workspace.readFileFromRoot(RelativePath.make('package.json'))
+    const root = yield* S.decodeUnknownEffect(RootPackage)(file.text).pipe(Effect.orDie)
+    const versioned = [...members.map((member) => ({ name: member.name, version: member.manifest.version })), root]
+    return versioned.flatMap(({ name, version }) => {
+      if (name === undefined || version === undefined || !isPrerelease(version)) return []
+      return [`${name}@${version}`]
+    })
+  })
+
 const read = (request: GateRequestInput): Effect.Effect<GateCommand, GateReadError, Requirements> =>
   Effect.gen(function*() {
     const port = yield* ChangeEvidencePort
@@ -201,6 +221,7 @@ const read = (request: GateRequestInput): Effect.Effect<GateCommand, GateReadErr
       changed,
       turbo,
       skipLiveness: request.skipLiveness,
+      prereleasesOnBase: yield* prereleasesOnBaseOf(request, workspace, members),
     })
   })
 
@@ -272,6 +293,14 @@ const refusalReport = (refusal: GateDecisionRefusal): GateReport =>
         refused(`${unknown.path} names non-member package "${unknown.package}" — no workspace package has that name`),
     ),
     Match.tag('GateIntentMissing', (missing) => refused(missingGuidance(missing.packages))),
+    Match.tag('GatePrereleaseOnBase', (prerelease) =>
+      refused(
+        [
+          'changeset gate: this change puts prerelease versions on the base branch:',
+          ...prerelease.packages.map((entry) => `  ${entry}`),
+          'Land a beta with `github-release-management beta land` instead of merging the beta branch.',
+        ].join('\n'),
+      )),
     Match.exhaustive,
   )
 

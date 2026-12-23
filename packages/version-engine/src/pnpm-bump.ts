@@ -8,6 +8,7 @@ import {
   PnpmPort,
   RelativePath,
   RemoteName,
+  RootPackage,
   SurfaceStore,
   tagOf,
   WorkspaceStore,
@@ -19,7 +20,7 @@ import * as S from 'effect/Schema'
 import { admitPnpm, type PnpmAdmission, type PnpmRefused } from './admit-pnpm.workflow.js'
 import { pnpmRecordCell } from './bump.js'
 import { BumpCommand } from './bump.schema.js'
-import { PnpmAdmitCommand, type PnpmBumpInput, RootPackage } from './pnpm.schema.js'
+import { PnpmAdmitCommand, type PnpmBumpInput } from './pnpm.schema.js'
 
 const ROOT_DIR = RelativePath.make('.')
 const ROOT_MANIFEST = RelativePath.make('package.json')
