@@ -15,7 +15,9 @@ import {
   FsPath,
   GitPort,
   LegacyTags,
+  PackageName,
   RelativePath,
+  releaseMembersOf,
   releaseNotesOf,
   ReleaseTag,
   RemoteName,
@@ -44,6 +46,7 @@ export const GithubReleaseRequest = Wire.wire({
   dryRun: Wire.mint(S.Boolean),
   changelogDir: Wire.mint(RelativePath),
   legacyTags: Wire.mint(S.optional(LegacyTags)),
+  privatePackages: Wire.mint(S.optional(S.Array(PackageName))),
 })
 
 const readCycle = (
@@ -54,13 +57,14 @@ const readCycle = (
   changelogDir: RelativePath,
   storage: ChangelogStorage,
   legacyTags: LegacyTags | undefined,
+  privatePackages: ReadonlyArray<PackageName>,
 ): Effect.Effect<ReadonlyArray<CycleEntry>, PlanRefusal | MemberRefusal | TagRefusal | LegacyTagUnverified, never> => {
   if (capturedPath !== undefined) {
     return cycles.readCaptured(capturedPath)
   }
   return Effect.gen(function*() {
     const remote = RemoteName.make('origin')
-    const members = yield* workspace.listMembers()
+    const members = yield* Effect.fromResult(releaseMembersOf(yield* workspace.listMembers(), privatePackages))
     const tags = yield* git.remoteTags(remote)
     const legacy = yield* legacyReleased({ git, remote, members, remoteTags: tags, legacy: legacyTags })
     return cycleOf(members, tags, legacy, changelogDir, storage)
@@ -88,6 +92,7 @@ const read = (
       request.changelogDir,
       storage,
       request.legacyTags,
+      request.privatePackages ?? [],
     )
     const slug = yield* git.repoSlug()
     const items = yield* Effect.forEach(cycle, (entry) =>

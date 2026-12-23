@@ -12,12 +12,14 @@ import {
   type IntentRefusal,
   isIntentPath,
   type MemberRefusal,
+  PackageName,
   parseIntentDocument,
   RelativePath,
   type ReleaseCandidate,
   type ReleaseCheck,
   type ReleaseConfig,
   ReleaseConfigStore,
+  releaseMembersOf,
   ReleaseReplayPort,
   RepoRoot,
   TaskName,
@@ -44,6 +46,7 @@ const GateRequest = Wire.wire({
   strategy: Wire.mint(S.Literals(['paths', 'turbo'])),
   task: Wire.mint(S.optional(TaskName)),
   skipLiveness: Wire.mint(S.optional(S.Boolean)),
+  privatePackages: Wire.mint(S.optional(S.Array(PackageName))),
 })
 
 export interface GateReport {
@@ -180,7 +183,9 @@ const read = (request: GateRequestInput): Effect.Effect<GateCommand, GateReadErr
     const baseIntents = yield* baseIntentsOf(request, range, owedAtBaseOf(dirs, atBase, touchedAtBase))
     const workspace = yield* WorkspaceStore
     const store = yield* ChangesetStore
-    const members = yield* workspace.listMembers()
+    const members = yield* Effect.fromResult(
+      releaseMembersOf(yield* workspace.listMembers(), request.privatePackages ?? []),
+    )
     const intents: ReadonlyArray<Intent> = yield* Effect.forEach(
       yield* store.listIntents(),
       (path) => store.readIntent(path),

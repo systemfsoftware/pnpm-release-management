@@ -4,7 +4,6 @@ import type {
   CycleEntry,
   LegacyTagUnverified,
   MemberRefusal,
-  PackageName,
   PlanDeferredUnknown,
   ReleaseTag,
   TagRefusal,
@@ -14,7 +13,9 @@ import {
   FsPath,
   GitPort,
   LegacyTags,
+  PackageName,
   RelativePath,
+  releaseMembersOf,
   RemoteName,
   TagAtOtherCommit,
   WorkspaceStore,
@@ -43,6 +44,7 @@ export const TagRequest = Wire.wire({
   json: Wire.mint(S.Boolean),
   changelogDir: Wire.mint(RelativePath),
   legacyTags: Wire.mint(S.optional(LegacyTags)),
+  privatePackages: Wire.mint(S.optional(S.Array(PackageName))),
 })
 
 interface ExclusionScan {
@@ -91,9 +93,12 @@ const readLive = (input: {
   readonly changelogDir: RelativePath
   readonly excluded: ReadonlyArray<PackageName>
   readonly legacyTags: LegacyTags | undefined
+  readonly privatePackages: ReadonlyArray<PackageName>
 }): Effect.Effect<CycleScan, MemberRefusal | TagRefusal | LegacyTagUnverified, never> =>
   Effect.gen(function*() {
-    const members = yield* input.workspace.listMembers()
+    const members = yield* Effect.fromResult(
+      releaseMembersOf(yield* input.workspace.listMembers(), input.privatePackages),
+    )
     const tags = yield* input.git.remoteTags(input.remote)
     const legacy = yield* legacyReleased({
       git: input.git,
@@ -118,6 +123,7 @@ const readCycle = (input: {
   readonly changelogDir: RelativePath
   readonly excluded: ReadonlyArray<PackageName>
   readonly legacyTags: LegacyTags | undefined
+  readonly privatePackages: ReadonlyArray<PackageName>
 }): Effect.Effect<CycleScan, MemberRefusal | TagRefusal | LegacyTagUnverified | PlanDeferredUnknown, never> => {
   const capturedPath = input.capturedPath
   if (capturedPath !== undefined) {
@@ -148,6 +154,7 @@ const read = (
       changelogDir: request.changelogDir,
       excluded: exclusion.names,
       legacyTags: request.legacyTags,
+      privatePackages: request.privatePackages ?? [],
     })
     return TagCommand.make({
       cycle: [...scan.entries],

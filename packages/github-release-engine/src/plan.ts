@@ -7,8 +7,10 @@ import {
   FsPath,
   GitPort,
   LegacyTags,
+  PackageName,
   type PlanRefusal,
   RelativePath,
+  releaseMembersOf,
   RemoteName,
   WorkspaceStore,
 } from '@systemfsoftware/release-language'
@@ -26,6 +28,7 @@ export const PlanRequest = Wire.wire({
   remote: Wire.mint(S.optional(RemoteName)),
   changelogDir: Wire.mint(RelativePath),
   legacyTags: Wire.mint(S.optional(LegacyTags)),
+  privatePackages: Wire.mint(S.optional(S.Array(PackageName))),
   plannedByPnpm: Wire.mint(S.Boolean),
 })
 
@@ -50,7 +53,9 @@ const read = (
     const git = yield* GitPort
     const cycles = yield* CycleStore
     const intents = yield* changesets.listIntents()
-    const members = yield* workspace.listMembers()
+    const members = yield* Effect.fromResult(
+      releaseMembersOf(yield* workspace.listMembers(), request.privatePackages ?? []),
+    )
     const tags = yield* git.remoteTags(remote)
     const legacy = yield* legacyReleased({ git, remote, members, remoteTags: tags, legacy: request.legacyTags })
     const deferred = yield* cycles.readDeferred(request.deferred)

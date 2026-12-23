@@ -196,6 +196,9 @@ const ReleaseConfigWire = S.Struct({
   gate: Gate,
   distribution: S.optional(Distribution),
   legacyTags: S.optional(LegacyTags),
+  privatePackages: S.Array(PackageName).pipe(
+    S.withDecodingDefault(Effect.succeed([])),
+  ),
   pr: PrBlock.pipe(
     S.withDecodingDefault(Effect.succeed({
       title: 'chore(release): version packages',
@@ -214,6 +217,7 @@ const ReleaseConfigFull = S.Struct({
   gate: Gate,
   distribution: S.optional(Distribution),
   legacyTags: S.optional(LegacyTags),
+  privatePackages: S.Array(PackageName),
   pr: PrBlock,
 })
 

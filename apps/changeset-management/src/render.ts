@@ -36,6 +36,8 @@ export const renderRefusal = (refusal: AppRefusal): Effect.Effect<void, never, R
         ManifestUnreadable: (unreadable) => `cannot read workspace manifest ${unreadable.path}`,
         ManifestInvalid: (invalid) => `cannot parse workspace manifest ${invalid.path}: ${invalid.reason}`,
         CommandUnstartable: (unstartable) => `${unstartable.command} could not be started: ${unstartable.reason}`,
+        PrivatePackageUnknown: (unknown) =>
+          `release.jsonc privatePackages names ${unknown.package}, which is not a private workspace package`,
         IntentFrontmatterMalformed: (malformed) =>
           `cannot parse changeset intent ${malformed.path}: malformed frontmatter`,
         IntentUnknownPackage: (unknown) => `not workspace packages: ${unknown.package}`,

@@ -113,6 +113,7 @@ export {
 export { manifestVersionErrorOf } from './PackageManifest.js'
 export { CycleEntry, PlanCapturedMalformed, PlanDeferredUnknown, PlanRefusal } from './Plan.schema.js'
 export { PnpmPort } from './PnpmPort.js'
+export { releaseMembersOf } from './PrivatePackages.js'
 export { ProcessPort } from './ProcessPort.js'
 export {
   BranchDeleted,
@@ -194,6 +195,7 @@ export {
   PackageManifestWire,
   PackageName,
   PackageVersion,
+  PrivatePackageUnknown,
   RelativePath,
   ReleaseTag,
   RepoName,
