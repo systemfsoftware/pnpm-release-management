@@ -7,7 +7,6 @@ import {
   GITHUB_REPOSITORY,
   GITHUB_TOKEN,
   REGISTRY,
-  RUNNER_BIN,
   type WorkflowRun,
   type World,
 } from './harness.js'
@@ -41,20 +40,20 @@ export const run = async (world: World, branch: string): Promise<WorkflowRun> =>
   return world.releaseRun({ 'ci-workflow': '', 'npm-publish': 'true' }, branch)
 }
 
-export const releaseAndMerge = async (world: World, branch: string): Promise<void> => {
-  await run(world, branch)
+export const releaseLocally = async (world: World, branch: string): Promise<void> => {
   await checkout(world, branch)
-  await sh(world, `git merge -q --no-edit origin/changeset-release/${branch} && git push -q origin ${branch}`)
-  await run(world, branch)
+  await sh(
+    world,
+    `PATH=/opt/pnpm12/bin:$PATH ${BINS_DIR}/version-management bump --running-branch ${branch} && ` +
+      `git add -A && git commit -q -m "chore(release): version packages" && git push -q origin ${branch}`,
+  )
 }
 
 export const releaseBetaMajor = async (world: World): Promise<void> => {
   await setupPnpmFixture(world)
-  await world.must(`mkdir -p ${RUNNER_BIN} && ln -sfn /opt/pnpm12/bin/pnpm ${RUNNER_BIN}/pnpm`)
   await startBeta(world)
   await pushChangeset(world, 'beta', 'break-alpha', changeset('@e2e/alpha', 'major', 'Alpha drops the old flag.'))
-  await releaseAndMerge(world, 'beta')
-  await checkout(world, 'beta')
+  await releaseLocally(world, 'beta')
 }
 
 export const pushFile = async (world: World, branch: string, path: string, content: string): Promise<void> => {

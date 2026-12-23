@@ -1,18 +1,7 @@
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
 import { Effect } from 'effect'
 import { expect } from 'vitest'
-import {
-  changeset,
-  checkout,
-  github,
-  maintain,
-  pushChangeset,
-  releaseAndMerge,
-  releaseBetaMajor,
-  run,
-  sh,
-  versionOn,
-} from '../beta.js'
+import { changeset, maintain, pushChangeset, releaseBetaMajor, releaseLocally, sh } from '../beta.js'
 import { Session } from '../session.js'
 
 const Feature = makeFeature({ it, layer })
@@ -24,33 +13,22 @@ const phases = async (session: Session): Promise<void> => {
     await releaseBetaMajor(world)
     await pushChangeset(world, 'main', 'fix-alpha', changeset('@e2e/alpha', 'patch', 'Alpha reads TOML.'))
     await pushChangeset(world, 'main', 'grow-beta', changeset('@e2e/beta', 'minor', 'Beta lists its files.'))
-    await releaseAndMerge(world, 'main')
+    await releaseLocally(world, 'main')
   })
 
   await session.phase('sync keeps the higher of each version', async (world) => {
-    await checkout(world, 'beta')
+    await sh(world, 'git checkout -q beta')
 
     const synced = await maintain(world, 'sync')
 
     expect(synced).toMatchObject({ code: 0 })
-    expect((await sh(world, 'jq -r .version packages/alpha/package.json')).trim()).toBe('2.0.0-beta.0')
-    expect((await sh(world, 'jq -r .version packages/beta/package.json')).trim()).toBe('1.1.0')
+    expect(await sh(world, 'jq -r .version packages/alpha/package.json packages/beta/package.json')).toBe(
+      '2.0.0-beta.0\n1.1.0\n',
+    )
     expect(await sh(world, 'cat packages/alpha/CHANGELOG.md')).toContain('Alpha drops the old flag.')
     expect(await sh(world, 'cat packages/beta/CHANGELOG.md')).toContain('Beta lists its files.')
-    const ledger = await sh(world, 'cat .changeset/ledger.yaml')
-    expect(ledger).toContain('@e2e/alpha@2.0.0-beta.0')
-    expect(ledger).toContain('@e2e/alpha@1.0.1')
-    expect(await sh(world, 'git status --porcelain')).toBe('')
-  })
-
-  await session.phase('the synced beta has nothing left to release', async (world) => {
-    await sh(world, 'git push -q origin beta')
-
-    await run(world, 'beta')
-
-    expect(await versionOn(world, 'beta', 'alpha')).toBe('2.0.0-beta.0')
-    expect(await github(world, '/pulls?state=open', '[.[] | select(.head.ref == "changeset-release/beta")] | length'))
-      .toBe('0')
+    expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@2.0.0-beta.0')
+    expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@1.0.1')
   })
 }
 

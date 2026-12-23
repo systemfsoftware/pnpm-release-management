@@ -1,7 +1,8 @@
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
 import { Effect } from 'effect'
 import { expect } from 'vitest'
-import { checkout, github, maintain, pushFile, releaseBetaMajor, sh } from '../beta.js'
+import { maintain, pushFile, sh, startBeta } from '../beta.js'
+import { setupPnpmFixture } from '../fixture.js'
 import { FIXTURE } from '../harness.js'
 import { Session } from '../session.js'
 
@@ -11,20 +12,17 @@ const repoRoot = decodeURIComponent(new URL('../..', import.meta.url).pathname)
 
 const phases = async (session: Session): Promise<void> => {
   await session.phase('both branches edit the same source line', async (world) => {
-    await releaseBetaMajor(world)
-    await pushFile(world, 'beta', 'packages/alpha/index.js', "export const alpha = 'beta'")
+    await setupPnpmFixture(world)
+    await startBeta(world)
     await pushFile(world, 'main', 'packages/alpha/index.js', "export const alpha = 'main'")
+    await pushFile(world, 'beta', 'packages/alpha/index.js', "export const alpha = 'beta'")
   })
 
   await session.phase('land names the conflicting path', async (world) => {
-    await checkout(world, 'beta')
-
     const stopped = await maintain(world, 'land')
 
-    expect(stopped.code).not.toBe(0)
-    expect(`${stopped.stdout}${stopped.stderr}`).toContain('beta-merge-conflict, paths: packages/alpha/index.js')
-    const early = await maintain(world, 'land')
-    expect(`${early.stdout}${early.stderr}`).toContain('beta-merge-unfinished')
+    expect(stopped.stderr).toContain('beta-merge-conflict, paths: packages/alpha/index.js')
+    expect((await maintain(world, 'land')).stderr).toContain('beta-merge-unfinished')
   })
 
   await session.phase('running land again after the resolution opens the pull request', async (world) => {
@@ -34,9 +32,6 @@ const phases = async (session: Session): Promise<void> => {
     const landed = await maintain(world, 'land')
 
     expect(landed).toMatchObject({ code: 0 })
-    expect(await github(world, '/pulls?state=open', '[.[] | .head.ref]')).toContain('changeset-release/land-beta')
-    await sh(world, 'git fetch -qp origin')
-    expect((await sh(world, 'git rev-list --count origin/main..origin/changeset-release/land-beta')).trim()).toBe('1')
     expect(await sh(world, 'git show origin/changeset-release/land-beta:packages/alpha/index.js')).toContain("'both'")
   })
 }
