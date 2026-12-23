@@ -49,6 +49,12 @@ on it, not by comparing against a copied string. Sources:
 When adapting a library function, read every parameter it takes. An `undefined` state argument turns a feature off
 without an error. Source: `docs/solutions/logic-errors/release-plan-ignored-changesets-pre-mode.md` (#109).
 
+## A test that starts a process sets its own time limit
+
+A package whose tests start git, a package manager or a formatter raises its test timeout above the runner's 5 s
+default. The full run starts every package's suite at once, so a test that takes two seconds alone can cross it.
+Source: `docs/solutions/workflow-issues/main-went-red-on-integration-tests-over-the-default-timeout.md`.
+
 ## Release git writes run clear of consumer hooks
 
 The release commit and its pushes carry the hooks override, because a consumer's hooks run inside them. Source:
