@@ -25,6 +25,7 @@ and is not `private: true`, and its member directory is `.`.
 | `distribution.launcherManifest` | —                           | required only for repositories that ship platform packages                  |
 | `distribution.targets[]`        | —                           | `{ target, suffix, os, cpu, libc?, runner, bin }`                           |
 | `legacyTags.tag` / `.through`   | —                           | release tags cut under an earlier scheme; see [Legacy tags](legacy-tags.md) |
+| `privatePackages`               | `[]`                        | private packages to release; see [Packages outside npm](distribution.md)    |
 | `pr.title` / `pr.body`          | built-in copy               | release PR copy                                                             |
 
 Member changelogs follow `versioning.changelog.storage` in `pnpm-workspace.yaml`, read with

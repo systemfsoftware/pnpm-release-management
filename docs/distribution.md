@@ -26,7 +26,8 @@ packages = forEachSystem (pkgs:
 For every member of `pnpm-workspace.yaml` that is not `private`, this gives
 `packages.<system>.<name>`: the member's `pnpm pack` tarball, with the scope
 dropped from the name. It also gives `packages.<system>.workspace-tarballs`:
-every tarball plus an `index.json` of `{ name, file }`.
+every tarball plus an `index.json` of `{ name, file }`, where a private
+member's entry also carries `private: true`.
 
 A repository with no `packages` key in `pnpm-workspace.yaml` is a single
 package: its named, non-private root manifest is the member, so its root tarball
@@ -43,7 +44,9 @@ is packed and published the same way.
   workspace-local and are skipped before any fetch.
 - Install runs with `--ignore-scripts` in the Nix sandbox. The members build
   with their `build` script (`buildScript` overrides it), then `pnpm pack`
-  writes each tarball and turns every `workspace:` range into the exact version.
+  writes each tarball and replaces every `workspace:` range: `workspace:*`
+  becomes the exact version, `workspace:^` and `workspace:~` a caret or tilde
+  range of it.
 - The tarballs rebuild bit-for-bit. CI proves it with
   `nix build --rebuild .#workspace-tarballs`. A declaration file that prints an
   inferred union breaks this, because TypeScript 7 orders union members
@@ -54,7 +57,8 @@ is packed and published the same way.
 - `packages.<system>.pnpm-store` is that store directory, in the layout
   `sandbox --pnpm-store` consumes.
 - `members` (package names) limits the build and the packed tarballs to those
-  public members; an unknown or private name fails evaluation.
+  members; an unknown name fails evaluation. A private member is packed only
+  when `members` names it.
 - `lockFile` builds the tarballs from a lockfile cut down from the workspace's,
   so a cold build fetches only what the packed members need. Write it with
   `pnpm install --lockfile-only` in a copy of the workspace whose manifests keep
@@ -73,6 +77,22 @@ The producer's `main` workflow pushes `packages.<system>.workspace-tarballs` and
 member.attr)'` lists the names, so the push set is not kept by hand. A consumer
 gets a hit only on the store path its own evaluation computes, so build the push
 set from the flake reference consumers pin, `github:<owner>/<repo>/<rev>`.
+
+### Packages outside npm
+
+A binary or Nix-only package releases like any other without ever reaching npm:
+mark it `"private": true` and list its name in `privatePackages` in
+`release.jsonc`.
+
+```jsonc
+{ "privatePackages": ["@acme/cli-linux-x64"] }
+```
+
+A listed package gets tags and GitHub Releases, and the changeset check asks for
+an intent when it changes. A name that is not a private workspace package is
+refused. To ship its tarball through Nix, name it in `members`. The `npm-publish`
+job never uploads it. With a `publish-command`, list it in `PUBLISHED` like any
+other package, or it stays untagged.
 
 ### Take a producer's packages
 

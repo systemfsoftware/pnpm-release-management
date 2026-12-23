@@ -83,7 +83,7 @@ const verify = (
     if (more.length > 0) {
       return yield* unverified(`several package.json at ${commit} name ${name}: ${named.map((t) => t.path).join(', ')}`)
     }
-    if (only.manifest.private === true) {
+    if (only.manifest.private === true && member.manifest.private !== true) {
       return yield* unverified(`${only.path} at ${commit} is private`)
     }
     if (only.manifest.version !== version) {

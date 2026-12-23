@@ -237,10 +237,18 @@
                 src = ./nix/lib/fixtures/private-only;
                 pname = "private-only";
               }).workspace-tarballs;
+              namedPrivate = (self.lib.mkPnpmWorkspacePackages {
+                inherit pkgs;
+                src = ./nix/lib/fixtures/private-only;
+                pname = "private-only";
+                members = [ "@fixture/site" ];
+              }).workspace-tarballs.passthru.members;
             in
             pkgs.runCommand "workspace-globs" { nativeBuildInputs = [ pkgs.jq ]; } (
               assert map (e: e.name) members == [ "@fixture/web" ]
                 || throw "pnpm-workspace-packages.nix: expected only @fixture/web from apps/* with packages/ absent";
+              assert map (e: [ e.name e.private ]) namedPrivate == [ [ "@fixture/site" true ] ]
+                || throw "pnpm-workspace-packages.nix: a private member named in members is packed and marked private";
               ''
                 jq -e '. == []' ${privateOnly}/index.json
                 touch $out

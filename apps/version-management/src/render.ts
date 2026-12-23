@@ -148,6 +148,7 @@ export const renderRefusal = (refusal: AppRefusal): Effect.Effect<void, never, R
         refuse(fields('ManifestInvalid', [['path', invalid.path], ['reason', invalid.reason]])),
       CommandUnstartable: (unstartable) =>
         refuse(fields('CommandUnstartable', [['command', unstartable.command], ['reason', unstartable.reason]])),
+      PrivatePackageUnknown: (unknown) => refuse(fields('PrivatePackageUnknown', [['package', unknown.package]])),
       VersionIntentMalformed: (malformed) => refuse(fields('VersionIntentMalformed', [['path', malformed.path]])),
       VersionUnknownPackage: (unknown) => refuse(fields('VersionUnknownPackage', [['package', unknown.package]])),
       VersionPrivatePackage: (privatePackage) =>

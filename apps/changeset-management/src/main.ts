@@ -60,6 +60,7 @@ const check = Command.make('check', {
         strategy: workspace.release.gate.strategy,
         task: taskOf(workspace.release.gate),
         skipLiveness: flags.skipLiveness,
+        privatePackages: workspace.release.privatePackages,
       })
     }),
     { onFailure: renderRefusal, onSuccess: renderGate },

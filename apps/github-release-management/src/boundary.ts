@@ -55,6 +55,7 @@ export const planRequestOf = (workspace: Workspace, flags: PlanFlags) =>
       remote: flags.remote,
       changelogDir: workspace.config.changelogDir,
       legacyTags: workspace.config.legacyTags,
+      privatePackages: workspace.config.privatePackages,
       plannedByPnpm: workspace.config.versioning.strategy === undefined,
     }),
   )
@@ -81,6 +82,7 @@ export const tagRequestOf = (workspace: Workspace, flags: TagFlags) =>
       json: flags.json,
       changelogDir: workspace.config.changelogDir,
       legacyTags: workspace.config.legacyTags,
+      privatePackages: workspace.config.privatePackages,
     }),
   )
 
@@ -100,6 +102,7 @@ export const releaseRequestOf = (workspace: Workspace, flags: ReleaseFlags) =>
       dryRun: flags.dryRun,
       changelogDir: workspace.config.changelogDir,
       legacyTags: workspace.config.legacyTags,
+      privatePackages: workspace.config.privatePackages,
     }),
   )
 
