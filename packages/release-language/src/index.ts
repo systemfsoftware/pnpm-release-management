@@ -50,6 +50,7 @@ export {
   AutoMerge,
   BaseIntent,
   ChangeRange,
+  DroppedIntentEvidence,
   DroppedRelease,
   EvidenceCommandFailed,
   EvidenceFileUnreadable,
@@ -65,6 +66,11 @@ export {
   GateReleaseUnreplayable,
   GateSyncDiverged,
   GateUnknownPackage,
+  IntentRestore,
+  IntentRestoreDiffers,
+  IntentRestoreUncheckable,
+  IntentRestoreUndone,
+  PackageWaiverEvidence,
   PathChange,
   PathsGateUnderTurbo,
   ProcessUnobservable,
@@ -72,7 +78,12 @@ export {
   RangeCommit,
   ReleaseCandidate,
   ReleaseCheck,
+  ReleaseComparison,
+  ReleaseDiffers,
+  ReleaseIdentical,
   ReleaseReplayed,
+  ReleaseTagUnavailable,
+  ReleaseUncheckable,
   ReleaseUnreplayed,
   ReplayOutcome,
   TurboComparison,
@@ -144,6 +155,7 @@ export {
   PullRequestUnversioned,
   ReleaseLabel,
 } from './PullRequest.schema.js'
+export { ReleaseComparisonPort } from './ReleaseComparisonPort.js'
 export { ReleaseConfigStore } from './ReleaseConfigStore.js'
 export { ReleaseReplayPort } from './ReleaseReplayPort.js'
 export {

@@ -15,10 +15,14 @@ import {
   type Member,
   type MemberRefusal,
   PackageName,
+  type PackageWaiverEvidence,
   parseIntentDocument,
+  type RangeCommit,
   RelativePath,
   type ReleaseCandidate,
   type ReleaseCheck,
+  type ReleaseComparison,
+  ReleaseComparisonPort,
   type ReleaseConfig,
   ReleaseConfigStore,
   releaseMembersOf,
@@ -29,10 +33,11 @@ import {
   type TurboComparison,
   WorkspaceStore,
 } from '@systemfsoftware/release-language'
-import { Effect } from 'effect'
+import { Effect, Option } from 'effect'
 import * as Match from 'effect/Match'
 import * as Result from 'effect/Result'
 import * as S from 'effect/Schema'
+import { ManifestVersion } from './gate-changes.schema.js'
 import {
   type ChangesGated,
   type ChangesVacant,
@@ -70,9 +75,45 @@ type GateVerdict = Result.Result<ChangesVacant | ChangesGated, GateDecisionRefus
 
 const CONFIG_FILE = RelativePath.make('release.jsonc')
 
+const versionAt = (text: string | undefined): string | undefined => {
+  if (text === undefined) return undefined
+  const decoded = S.decodeUnknownOption(ManifestVersion)(text)
+  if (Option.isNone(decoded)) return undefined
+  return decoded.value.version
+}
+
+const isManifestPath = (path: string): boolean => path === 'package.json' || path.endsWith('/package.json')
+
+const releaseLikeOf = (
+  request: GateRequestInput,
+  candidate: ReleaseCandidate,
+  commits: ReadonlyArray<RangeCommit>,
+): Effect.Effect<boolean, GateReadError, ChangeEvidencePort> =>
+  Effect.gen(function*() {
+    const commit = commits.find((entry) => entry.sha === candidate.commit)
+    if (commit === undefined) return true
+    const manifests = commit.changes.filter((change) => isManifestPath(change.path))
+    if (manifests.length === 0) return false
+    const port = yield* ChangeEvidencePort
+    for (const change of manifests) {
+      const before = versionAt(yield* port.fileAt(request.root, candidate.parent, change.path))
+      const after = versionAt(yield* port.fileAt(request.root, candidate.commit, change.path))
+      if (before !== undefined && after !== undefined && before !== after) return true
+      if (before === undefined && after !== undefined) return true
+      if (before !== undefined && after === undefined) continue
+    }
+    return false
+  })
+
 const buildTask = (): TaskName => TaskName.make('build')
 
-type Requirements = ChangeEvidencePort | ReleaseReplayPort | ReleaseConfigStore | WorkspaceStore | ChangesetStore
+type Requirements =
+  | ChangeEvidencePort
+  | ReleaseReplayPort
+  | ReleaseComparisonPort
+  | ReleaseConfigStore
+  | WorkspaceStore
+  | ChangesetStore
 
 interface BaseRelease {
   readonly changesetDir: RelativePath
@@ -106,20 +147,27 @@ const checksOf = (
   range: ChangeRange,
   dirs: IntentDirs,
   surfaces: ReadonlyArray<string>,
+  commits: ReadonlyArray<RangeCommit>,
   candidates: ReadonlyArray<ReleaseCandidate>,
-): Effect.Effect<ReadonlyArray<ReleaseCheck>, GateReadError, ChangeEvidencePort | ReleaseReplayPort> =>
+): Effect.Effect<
+  ReadonlyArray<ReleaseCheck>,
+  GateReadError,
+  ChangeEvidencePort | ReleaseReplayPort
+> =>
   Effect.gen(function*() {
     const port = yield* ChangeEvidencePort
     const replay = yield* ReleaseReplayPort
     return yield* Effect.forEach(candidates, (candidate) =>
       Effect.gen(function*() {
         const outcome = yield* replay.replay(request.root, candidate)
-        if (candidate.parent === range.mergeBase) return { candidate, outcome, staleSurfaces: [] }
+        const releaseLike = yield* releaseLikeOf(request, candidate, commits)
+        if (candidate.parent === range.mergeBase) return { candidate, outcome, staleSurfaces: [], releaseLike }
         const since = yield* port.changes(request.root, candidate.parent, range.mergeBase)
         return {
           candidate,
           outcome,
           staleSurfaces: staleSurfacesOf(since.map((change) => change.path), dirs, surfaces),
+          releaseLike,
         }
       }))
   })
@@ -196,6 +244,7 @@ const read = (request: GateRequestInput): Effect.Effect<GateCommand, GateReadErr
       range,
       dirs,
       baseRelease.surfaces,
+      commits,
       releaseCandidatesOf(commits, atBase, dirs),
     )
     const net = yield* port.changes(request.root, range.mergeBase, range.head)
@@ -212,9 +261,36 @@ const read = (request: GateRequestInput): Effect.Effect<GateCommand, GateReadErr
     )
     const changed = changedPathsOf(commits, checks, net.map((change) => change.path), members)
     const turbo = yield* turboWhenNeeded(request, range, changed.some((change) => !change.released))
+    const deleted = yield* port.deletedMembers(request.root, range)
+    const waiverPackages = baseIntents
+      .flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name))
+      .filter((name, index, names) => names.indexOf(name) === index)
+      .sort()
+    const comparison = yield* ReleaseComparisonPort
+    const restorePaths = baseIntents.map((intent) => intent.path).sort()
+    const restores = yield* Effect.forEach(restorePaths, (path) =>
+      Effect.map(
+        comparison.restore(request.root, range.mergeBase, range.head, path),
+        (restore) => ({ path, restore }),
+      ))
+    const waivers = yield* Effect.forEach(waiverPackages, (name): Effect.Effect<
+      PackageWaiverEvidence | undefined,
+      GateReadError,
+      never
+    > =>
+      Effect.gen(function*() {
+        const member = members.find((candidate) => candidate.name === name)
+        if (member === undefined) return undefined
+        const version = member.manifest.version
+        if (isPrerelease(version)) {
+          return { package: name, version, prerelease: true }
+        }
+        const result: ReleaseComparison = yield* comparison.compare(request.root, range.head, member, members)
+        return { package: name, version, prerelease: false, comparison: result }
+      })).pipe(Effect.map((entries) => entries.filter((entry): entry is PackageWaiverEvidence => entry !== undefined)))
     return GateCommand.make({
       members,
-      deleted: yield* port.deletedMembers(request.root, range),
+      deleted,
       intents,
       baseIntents,
       checks,
@@ -222,6 +298,8 @@ const read = (request: GateRequestInput): Effect.Effect<GateCommand, GateReadErr
       turbo,
       skipLiveness: request.skipLiveness,
       prereleasesOnBase: yield* prereleasesOnBaseOf(request, workspace, members),
+      waivers,
+      restores,
     })
   })
 
@@ -244,6 +322,11 @@ const missingGuidance = (missing: ReadonlyArray<string>): string =>
 const remainingText = (remaining: string | undefined): string => {
   if (remaining === undefined) return 'no live intent names it'
   return `live intents carry only ${remaining}`
+}
+
+const waiverText = (reason: string | undefined): string => {
+  if (reason === undefined) return ''
+  return ` — cannot waive: ${reason}`
 }
 
 const refused = (text: string): GateReport => ({ ok: false, text })
@@ -282,7 +365,7 @@ const refusalReport = (refusal: GateDecisionRefusal): GateReport =>
           ...dropped.dropped.map((entry) =>
             `  ${entry.package}: ${entry.pending} owed by ${entry.intents.join(', ')}; ${
               remainingText(entry.remaining)
-            }`
+            }${waiverText(entry.reason)}`
           ),
           'Restore the intent, or carry the same or a higher bump in a live intent.',
         ].join('\n'),

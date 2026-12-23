@@ -1,7 +1,7 @@
 import * as S from 'effect/Schema'
 import { Bump } from './Intent.schema.js'
 import { CommitSha } from './Tag.schema.js'
-import { PackageName, RelativePath } from './Workspace.schema.js'
+import { PackageName, PackageVersion, RelativePath, ReleaseTag } from './Workspace.schema.js'
 
 export const ChangeRange = S.Struct({
   head: CommitSha,
@@ -79,8 +79,69 @@ export const ReleaseCheck = S.Struct({
   candidate: ReleaseCandidate,
   outcome: ReplayOutcome,
   staleSurfaces: S.Array(RelativePath),
+  releaseLike: S.Boolean,
 })
 export type ReleaseCheck = S.Schema.Type<typeof ReleaseCheck>
+
+export const ReleaseIdentical = S.TaggedStruct('ReleaseIdentical', {})
+export type ReleaseIdentical = S.Schema.Type<typeof ReleaseIdentical>
+
+export const ReleaseTagUnavailable = S.TaggedStruct('ReleaseTagUnavailable', {
+  tag: ReleaseTag,
+  reason: S.String,
+})
+export type ReleaseTagUnavailable = S.Schema.Type<typeof ReleaseTagUnavailable>
+
+export const ReleaseDiffers = S.TaggedStruct('ReleaseDiffers', {
+  files: S.Array(RelativePath),
+  manifest: S.Array(S.String),
+  outside: S.Array(RelativePath),
+})
+export type ReleaseDiffers = S.Schema.Type<typeof ReleaseDiffers>
+
+export const ReleaseUncheckable = S.TaggedStruct('ReleaseUncheckable', {
+  reason: S.String,
+})
+export type ReleaseUncheckable = S.Schema.Type<typeof ReleaseUncheckable>
+
+export const ReleaseComparison = S.Union([
+  ReleaseIdentical,
+  ReleaseTagUnavailable,
+  ReleaseDiffers,
+  ReleaseUncheckable,
+])
+export type ReleaseComparison = S.Schema.Type<typeof ReleaseComparison>
+
+export const PackageWaiverEvidence = S.Struct({
+  package: PackageName,
+  version: PackageVersion,
+  prerelease: S.Boolean,
+  comparison: S.optional(ReleaseComparison),
+})
+export type PackageWaiverEvidence = S.Schema.Type<typeof PackageWaiverEvidence>
+
+export const IntentRestoreUndone = S.TaggedStruct('IntentRestoreUndone', {})
+export type IntentRestoreUndone = S.Schema.Type<typeof IntentRestoreUndone>
+
+export const IntentRestoreDiffers = S.TaggedStruct('IntentRestoreDiffers', {
+  commit: CommitSha,
+  paths: S.NonEmptyArray(RelativePath),
+})
+export type IntentRestoreDiffers = S.Schema.Type<typeof IntentRestoreDiffers>
+
+export const IntentRestoreUncheckable = S.TaggedStruct('IntentRestoreUncheckable', {
+  reason: S.String,
+})
+export type IntentRestoreUncheckable = S.Schema.Type<typeof IntentRestoreUncheckable>
+
+export const IntentRestore = S.Union([IntentRestoreUndone, IntentRestoreDiffers, IntentRestoreUncheckable])
+export type IntentRestore = S.Schema.Type<typeof IntentRestore>
+
+export const DroppedIntentEvidence = S.Struct({
+  path: RelativePath,
+  restore: IntentRestore,
+})
+export type DroppedIntentEvidence = S.Schema.Type<typeof DroppedIntentEvidence>
 
 export const BaseIntent = S.Struct({
   path: RelativePath,
@@ -127,6 +188,7 @@ export const DroppedRelease = S.Struct({
   pending: Bump,
   remaining: S.optional(Bump),
   intents: S.Array(RelativePath),
+  reason: S.optional(S.String),
 })
 export type DroppedRelease = S.Schema.Type<typeof DroppedRelease>
 

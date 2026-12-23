@@ -127,6 +127,21 @@ const topicBranch = (root: string, files: ReadonlyArray<readonly [string, string
     return root
   })
 
+const topicBranchRemoving = (
+  root: string,
+  files: ReadonlyArray<readonly [string, string]>,
+  remove: ReadonlyArray<string>,
+) =>
+  Effect.gen(function*() {
+    const fs = yield* FileSystem
+    const path = yield* Path
+    yield* git(root, 'checkout', '-q', '-b', 'topic', 'main')
+    yield* write(root, files)
+    yield* Effect.forEach(remove, (file) => fs.remove(path.join(root, file)), { discard: true })
+    yield* commitAll(root, 'topic')
+    return root
+  })
+
 const storesAt = (root: RepoRoot) =>
   Effect.gen(function*() {
     const configs = yield* ReleaseConfigStore
@@ -272,6 +287,65 @@ const pnpmReleaseBranch = (
     yield* write(root, files)
     yield* Effect.forEach(consumed, (file) => fs.remove(path.join(root, file)), { discard: true })
     yield* commitAll(root, 'chore(release): version packages')
+    return root
+  })
+
+const REVERT_BASE_FILES: ReadonlyArray<readonly [string, string]> = [
+  ['package.json', json({ name: '@t/root', private: true })],
+  ['pnpm-workspace.yaml', 'packages:\n  - packages/*\n'],
+  ['release.jsonc', RELEASE_CONFIG],
+  ['LICENSE', 'root licence\n'],
+  ['packages/a/package.json', member('@t/a', '1.0.0', { dependencies: { left: '^1.0.0' } })],
+  ['packages/a/index.js', 'export const a = 1\n'],
+  ['.changeset/README.md', '# Changesets\n'],
+]
+
+const REVERT_MAIN_FILES: ReadonlyArray<readonly [string, string]> = [
+  ['packages/a/index.js', 'export const a = 2\n'],
+  ['.changeset/revert-me.md', intent({ '@t/a': 'major' })],
+]
+
+const REVERT_BRANCH_FILES: ReadonlyArray<readonly [string, string]> = [
+  ['packages/a/index.js', 'export const a = 1\n'],
+]
+
+interface RevertOptions {
+  readonly baseFiles?: ReadonlyArray<readonly [string, string]>
+  readonly mainFiles?: ReadonlyArray<readonly [string, string]>
+  readonly branchFiles?: ReadonlyArray<readonly [string, string]>
+  readonly remove?: ReadonlyArray<string>
+  readonly tag?: boolean
+  readonly tagName?: string
+  readonly split?: boolean
+}
+
+const revertRepository = (options: RevertOptions = {}) =>
+  Effect.gen(function*() {
+    const fs = yield* FileSystem
+    const path = yield* Path
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: 'changeset-management-revert-' })
+    yield* git(root, 'init', '-q', '-b', 'main')
+    yield* write(root, options.baseFiles ?? REVERT_BASE_FILES)
+    yield* commitAll(root, 'base')
+    if (options.tag !== false) {
+      yield* git(root, 'tag', options.tagName ?? '@t/a@v1.0.0')
+    }
+    yield* write(root, options.mainFiles ?? REVERT_MAIN_FILES)
+    yield* commitAll(root, 'unreleased change')
+    yield* git(root, 'checkout', '-q', '-b', 'topic', 'main')
+    const branchFiles = options.branchFiles ?? REVERT_BRANCH_FILES
+    const remove = options.remove ?? ['.changeset/revert-me.md']
+    const removeFiles = () => Effect.forEach(remove, (file) => fs.remove(path.join(root, file)), { discard: true })
+    if (options.split === true) {
+      yield* write(root, branchFiles)
+      yield* commitAll(root, 'revert source')
+      yield* removeFiles()
+      yield* commitAll(root, 'remove intent')
+    } else {
+      yield* write(root, branchFiles)
+      yield* removeFiles()
+      yield* commitAll(root, 'revert change')
+    }
     return root
   })
 
@@ -435,6 +509,287 @@ Feature('The changeset gate re-derives release commits in a real repository').bo
       ),
       When('the gate checks the release branch against main')('report', (s) => gate(s.root, 'main')),
       Then('the gate answers for what the commit holds')(refuses('differ from the replayed release', 'plugin.json')),
+    ),
+  )
+
+  scenario(
+    'Reverting an unreleased change and its intent passes',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch reverting a merged change and deleting its intent')('root', () => revertRepository()),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate passes')(passes()),
+    ),
+  )
+
+  scenario(
+    'Reverting an unreleased change split across two commits passes',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch reverting the source and the intent in separate commits')(
+        'root',
+        () => revertRepository({ split: true }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate passes')(passes()),
+    ),
+  )
+
+  scenario(
+    'A revert that leaves one source file changed is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch whose head differs from the release tag in one source file')(
+        'root',
+        () => revertRepository({ branchFiles: [['packages/a/index.js', 'export const a = 3\n']] }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate names the file and refuses')(
+        refuses('drops releases', 'files differ from the tag', 'packages/a/index.js'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A revert that leaves a runtime dependency range changed is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch whose head keeps a different runtime dependency range')(
+        'root',
+        () =>
+          revertRepository({
+            mainFiles: [
+              ...REVERT_MAIN_FILES,
+              ['packages/a/package.json', member('@t/a', '1.0.0', { dependencies: { left: '^1.1.0' } })],
+            ],
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate names the dependency range and refuses')(
+        refuses('drops releases', 'runtime manifest differs from the tag', 'dependencies.left'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A revert whose outside license file changed is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch whose root license differs from the release tag')(
+        'root',
+        () => revertRepository({ mainFiles: [...REVERT_MAIN_FILES, ['LICENSE', 'root licence changed\n']] }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate names the outside file and refuses')(
+        refuses('drops releases', 'outside files that reach the tarball differ from the tag', 'LICENSE'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A dropped intent passes only when the change that added it is undone',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that deletes only the intent, leaving its shared build change in place')(
+        'fixture',
+        () =>
+          Effect.gen(function*() {
+            const fs = yield* FileSystem
+            const path = yield* Path
+            const root = yield* fs.makeTempDirectoryScoped({ prefix: 'changeset-management-f1-' })
+            yield* git(root, 'init', '-q', '-b', 'main')
+            yield* write(root, REVERT_BASE_FILES)
+            yield* commitAll(root, 'base')
+            yield* git(root, 'tag', '@t/a@v1.0.0')
+            yield* write(root, [
+              ['packages/toolchain/tsdown-config/src/quiet-build.js', 'export const quiet = true\n'],
+              ['.changeset/planted-owed.md', intent({ '@t/a': 'patch' })],
+            ])
+            const added = yield* commitAll(root, 'unreleased shared change')
+            yield* git(root, 'checkout', '-q', '-b', 'topic', 'main')
+            yield* fs.remove(path.join(root, '.changeset/planted-owed.md'))
+            yield* commitAll(root, 'drop intent only')
+            return { root, added }
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.fixture.root, 'main')),
+      Then('the gate names the changeset, its commit and the changed path')((s) =>
+        Effect.sync(() => {
+          expect(s.report.ok).toBe(false)
+          expect(s.report.text).toContain('drops releases')
+          expect(s.report.text).toContain('.changeset/planted-owed.md')
+          expect(s.report.text).toContain(s.fixture.added)
+          expect(s.report.text).toContain('packages/toolchain/tsdown-config/src/quiet-build.js')
+        })
+      ),
+    ),
+  )
+
+  scenario(
+    'A revert whose release tag is missing is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch with no tag for the package version')('root', () => revertRepository({ tag: false })),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate names the missing tag and refuses')(
+        refuses('drops releases', 'tag @t/a@v1.0.0 is missing or unreachable'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A downgraded surviving intent is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that edits a merge-base intent down to none')(
+        'root',
+        () =>
+          revertRepository({
+            mainFiles: [
+              ['packages/a/index.js', 'export const a = 2\n'],
+              ['.changeset/survive.md', intent({ '@t/a': 'major' })],
+            ],
+            branchFiles: [
+              ['packages/a/index.js', 'export const a = 1\n'],
+              ['.changeset/survive.md', intent({ '@t/a': 'none' })],
+            ],
+            remove: [],
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate names the surviving intent and refuses')(
+        refuses('drops releases', 'changeset .changeset/survive.md survives and owes @t/a major'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A revert of a prerelease version is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch whose package is a prerelease')(
+        'root',
+        () =>
+          revertRepository({
+            baseFiles: [
+              ...REVERT_BASE_FILES,
+              ['packages/a/package.json', member('@t/a', '1.0.0-beta.0', { dependencies: { left: '^1.0.0' } })],
+            ],
+            tagName: '@t/a@v1.0.0-beta.0',
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate names the prerelease and refuses')(
+        refuses('drops releases', 'current version 1.0.0-beta.0 is a prerelease'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A changeset for a deleted package passes and lists the deleted package',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that deletes package b and its changeset')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repository([['.changeset/drop-b.md', intent({ '@t/b': 'major' })]])
+            return yield* topicBranchRemoving(root, [], [
+              'packages/b/package.json',
+              'packages/b/index.js',
+              '.changeset/drop-b.md',
+            ])
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate passes and names the deleted package')(
+        passes('1 package(s) deleted, nothing left to release — @t/b'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A dropped changeset naming a deleted and a living package still owes the living one',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that deletes package b and a changeset naming a and b')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repository([
+              ['.changeset/drop-ab.md', intent({ '@t/a': 'patch', '@t/b': 'major' })],
+            ])
+            return yield* topicBranchRemoving(root, [], [
+              'packages/b/package.json',
+              'packages/b/index.js',
+              '.changeset/drop-ab.md',
+            ])
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate refuses naming only the living package')((s) =>
+        Effect.sync(() => {
+          expect(s.report.ok).toBe(false)
+          expect(s.report.text).toContain('drops releases')
+          expect(s.report.text).toContain('@t/a: patch owed')
+          expect(s.report.text).not.toContain('@t/b')
+        })
+      ),
+    ),
+  )
+
+  scenario(
+    'Deleting another package does not excuse a dropped living package',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that deletes package b and drops changesets for a and b')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repository([
+              ['.changeset/drop-b.md', intent({ '@t/b': 'major' })],
+              ['.changeset/drop-a.md', intent({ '@t/a': 'minor' })],
+            ])
+            return yield* topicBranchRemoving(root, [], [
+              'packages/b/package.json',
+              'packages/b/index.js',
+              '.changeset/drop-b.md',
+              '.changeset/drop-a.md',
+            ])
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate refuses naming only the living package')((s) =>
+        Effect.sync(() => {
+          expect(s.report.ok).toBe(false)
+          expect(s.report.text).toContain('drops releases')
+          expect(s.report.text).toContain('@t/a: minor owed')
+          expect(s.report.text).not.toContain('@t/b')
+        })
+      ),
+    ),
+  )
+
+  scenario(
+    'A live changeset naming a deleted package stays refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that deletes package b and adds a live changeset naming it')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repository([['.changeset/drop-b.md', intent({ '@t/b': 'major' })]])
+            return yield* topicBranchRemoving(
+              root,
+              [['.changeset/live-b.md', intent({ '@t/b': 'none' })]],
+              ['packages/b/package.json', 'packages/b/index.js', '.changeset/drop-b.md'],
+            )
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate refuses the non-member package')(
+        refuses('names non-member package "@t/b"'),
+      ),
     ),
   )
 })

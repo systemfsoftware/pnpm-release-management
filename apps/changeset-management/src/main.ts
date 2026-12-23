@@ -8,6 +8,7 @@ import { Effect, Layer, Option } from 'effect'
 import { Argument, Command, Flag } from 'effect/unstable/cli'
 import * as FetchHttpClient from 'effect/unstable/http/FetchHttpClient'
 import { baseRefOf, refusesPrereleases, storesOf, targetsBeta, taskOf, workspaceOf } from './boundary.js'
+import { ReleaseComparisonLive } from './release-comparison.js'
 import { ReleaseReplayLive } from './release-replay.js'
 import { renderGate, renderRefusal, renderStaged } from './render.js'
 
@@ -17,6 +18,7 @@ const AppLive = Layer.mergeAll(
   ReleaseConfigStoreLive,
   Layer.provide(ChangeEvidenceLive, FetchHttpClient.layer),
   Layer.provide(ReleaseReplayLive, ReleaseConfigStoreLive),
+  ReleaseComparisonLive,
 ).pipe(Layer.provide(NodeServices.layer))
 
 const newIntent = Command.make('new', {

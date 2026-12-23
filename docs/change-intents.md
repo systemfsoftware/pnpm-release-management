@@ -66,6 +66,23 @@ merge base and `HEAD` one at a time.
   here still owed it, unless a verified release commit consumed them. Moving
   the changeset directory carries every pending intent: each one at the old
   directory still owes its bump.
+- A dropped bump is waived for a package only when its current version is not a
+  prerelease, the git tag for that version exists and is reachable, the package
+  at `HEAD` publishes what that tag published, no surviving or other dropped
+  intent owes it more than the live intents carry, and the change that added
+  each dropped intent is undone. Published identity compares the package's own
+  files, its resolved runtime dependency ranges (`catalog:` and `workspace:`
+  resolved at both commits, `devDependencies` excluded), and any file outside
+  its directory that reaches the tarball. The release-written `CHANGELOG.md` is
+  excluded. Undone means every path changed by the first-parent commits that
+  added or modified the dropped intent has the same content at `HEAD` as at the
+  parent of the earliest such commit, with absence matching absence. Missing
+  commit history, such as a shallow clone, refuses. When any condition fails or
+  cannot be checked, the refusal names the condition that failed.
+- A package deleted from the workspace owes nothing; the check lists it as
+  deleted. A merge-base intent naming a deleted package and a living package
+  still owes the living one, and a live intent naming a deleted package is
+  still refused as naming a non-member.
 - Under the `turbo` gate a package whose task hash moved without it owning a
   changed path passes when every moved task it depends on is accounted for
   (named, released, or itself accounted for) and no feature-changed file
