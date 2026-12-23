@@ -1,4 +1,5 @@
 import { type Intent, ledgerPathOf, type PathChange, RelativePath } from '@systemfsoftware/release-language'
+import * as Equal from 'effect/Equal'
 import type { ReleasedManifest } from './pnpm-release.schema.js'
 
 export interface ManifestChange {
@@ -40,7 +41,7 @@ const within = (dir: RelativePath, file: string): RelativePath => {
 }
 
 const onlyVersionDiffers = (change: ManifestChange): boolean =>
-  JSON.stringify({ ...change.before, version: change.after.version }) === JSON.stringify(change.after)
+  Equal.equals({ ...change.before, version: change.after.version }, change.after)
 
 const dependsOn = (manifest: ReleasedManifest, names: ReadonlySet<string>): boolean =>
   [manifest.dependencies, manifest.peerDependencies, manifest.optionalDependencies].some((group) =>

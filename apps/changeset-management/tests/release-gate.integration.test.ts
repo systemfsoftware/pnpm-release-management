@@ -239,20 +239,22 @@ const PNPM_BASE_FILES: ReadonlyArray<readonly [string, string]> = [
   ['plugin.json', json({ name: 'plugin', version: '1.0.0' })],
   ['packages/a/package.json', member('@t/a', '1.0.0')],
   ['packages/a/index.js', 'export const a = 1\n'],
-  ['packages/b/package.json', member('@t/b', '1.0.0', DEPENDS_ON_A)],
+  ['packages/b/package.json', member('@t/b', '1.0.0', { ...DEPENDS_ON_A, type: 'module' })],
   ['packages/b/index.js', 'export const b = 1\n'],
   ['.changeset/README.md', '# Changesets\n'],
 ]
 
 const ledger = (version: string) => `"@t/a@${version}":\n  dir: packages/a\n  intents:\n    - fix-a\n`
 
-// What `pnpm version -r` writes for a patch of @t/a, which @t/b depends on, plus the configured surface.
+const memberRewrittenInAnotherKeyOrder = (name: string, version: string, extra: Readonly<Record<string, unknown>>) =>
+  json({ type: 'module', name, version, main: 'index.js', ...extra })
+
 const PNPM_RELEASE: ReadonlyArray<readonly [string, string]> = [
   ['.changeset/ledger.yaml', ledger('1.0.1')],
   ['plugin.json', json({ name: 'plugin', version: '1.0.1' })],
   ['packages/a/package.json', member('@t/a', '1.0.1')],
   ['packages/a/CHANGELOG.md', '# @t/a\n\n## 1.0.1\n\n### Patch Changes\n\n- Fixes a thing.\n'],
-  ['packages/b/package.json', member('@t/b', '1.0.1', DEPENDS_ON_A)],
+  ['packages/b/package.json', memberRewrittenInAnotherKeyOrder('@t/b', '1.0.1', DEPENDS_ON_A)],
   ['packages/b/CHANGELOG.md', '# @t/b\n\n## 1.0.1\n'],
 ]
 
