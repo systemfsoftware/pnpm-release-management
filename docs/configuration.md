@@ -79,7 +79,9 @@ The version step refuses, leaving the tree as it was, unless:
 pnpm reads published versions from the npm registry, so the step needs to reach
 it. The changeset check judges the release commit by its contents: each new
 version has a ledger entry or depends on a package that has one, and nothing but
-versions, changelogs, the ledger and the surfaces differs.
+versions, changelogs, the ledger and the surfaces differs. It does not run pnpm
+again, so it takes the version numbers, changelog text and ledger entries as
+committed; review those in the release pull request.
 
 `paths` classifies a change by the member directory it touches, so it is for
 repositories without a root Turbo config. When the root holds `turbo.json` or
