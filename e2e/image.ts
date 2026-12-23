@@ -15,7 +15,7 @@ const inspectImage = async (name: string): Promise<{ readonly id: string; readon
 // Docker refuses to remove one that a kept container still uses.
 export const setup = async (): Promise<void> => {
   const before = await inspectImage(IMAGE)
-  await GenericContainer.fromDockerfile(repoRoot, 'e2e/Dockerfile').withBuildkit().build(IMAGE, {
+  await GenericContainer.fromDockerfile(repoRoot, 'e2e/Dockerfile').build(IMAGE, {
     deleteOnExit: false,
   })
   if (before === undefined) return

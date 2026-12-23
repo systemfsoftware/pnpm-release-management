@@ -11,7 +11,7 @@ symptoms:
 root_cause: missing_cleanup
 resolution_type: code_fix
 severity: medium
-tags: [e2e, docker, testcontainers, buildkit, disk]
+tags: [e2e, docker, testcontainers, disk]
 ---
 
 # Every e2e run after a source change left the image it replaced on disk
@@ -26,8 +26,6 @@ name, and nothing removed it. Docker's classic builder also left untagged images
 
 - `setup` in `e2e/image.ts` builds the image once, before any test file starts. `startWorld` only starts a container.
 - After a build that moved the tag, `setup` removes the image it replaced, unless that image has another tag.
-- The build uses BuildKit, so its intermediate steps go to the build cache, which Docker can prune, and not to untagged
-  images.
 
 ## Checked
 
@@ -36,6 +34,8 @@ removed, and the number of untagged images did not change.
 
 ## Prevention
 
+- Check a change to the image build on a clean CI runner. testcontainers' `withBuildkit()` built here, where the layers
+  were cached, and failed in the merge queue with only `Failed to build image`.
 - Build a shared image once per run. When each test file built it in `startWorld`, one file could remove the image
   another was about to start.
 - `docker rmi <id>` removes an image that has exactly one tag, even a tag someone added to keep it. Read the image's
