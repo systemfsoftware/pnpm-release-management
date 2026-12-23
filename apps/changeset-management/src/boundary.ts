@@ -1,7 +1,6 @@
 import { resolveWorkspaceRoot } from '@systemfsoftware/cli-adapter'
 import {
   BETA_BRANCH,
-  BETA_SYNC_BRANCH,
   type Gate,
   GitRef,
   type ReleaseConfig,
@@ -40,11 +39,8 @@ export const refusesPrereleases = (release: ReleaseConfig, targetBranch: string 
   return targetBranch === undefined || targetBranch === '' || targetBranch === release.base
 }
 
-export const isBetaSync = (
-  release: ReleaseConfig,
-  targetBranch: string | undefined,
-  headBranch: string | undefined,
-): boolean => hasBetaChannel(release) && targetBranch === BETA_BRANCH && headBranch === BETA_SYNC_BRANCH
+export const targetsBeta = (release: ReleaseConfig, targetBranch: string | undefined): boolean =>
+  hasBetaChannel(release) && targetBranch === BETA_BRANCH
 
 export const taskOf = (gate: Gate): TaskName | undefined => {
   if (gate.strategy === 'turbo') return gate.task

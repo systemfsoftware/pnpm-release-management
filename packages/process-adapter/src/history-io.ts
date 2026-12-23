@@ -164,6 +164,12 @@ const commitOf = (
     return { sha: commit, parents, changes: [], residue: yield* namesBetween(root, first, commit) }
   })
 
+export const messagesNewestFirst = (
+  root: RepoRoot,
+  range: ChangeRange,
+): Effect.Effect<ReadonlyArray<string>, GitFault, ChildProcessSpawner> =>
+  Effect.map(gitText(root, ['log', '-z', '--topo-order', '--format=%B', range.head, `^${range.base}`]), nulFields)
+
 export const commitsOf = (
   root: RepoRoot,
   range: ChangeRange,
