@@ -213,59 +213,6 @@ Feature('Versioning packages').body(({ scenario }) => {
   }
 
   {
-    const members = membersOf([{ name: 'a', version: '1.2.3' }])
-    const surfaces = makeFakeSurfaceStore(
-      new Map([[brandPath('package.json'), brandVersion('1.2.3')]]),
-    )
-    const workspace = makeFakeWorkspaceStore(members, brandRoot('/test'))
-    const changesets = makeFakeChangesetStore(
-      new Map(
-        intentsOf([{ path: '.changeset/ghost.md', name: 'ghost', bump: 'minor', summary: 'haunt' }])
-          .map((intent) => [intent.path, intent] as const),
-      ),
-    )
-    const changelogs = makeFakeChangelogStore()
-    const live = Layer.mergeAll(
-      surfaces.layer,
-      workspace.layer,
-      changesets.layer,
-      changelogs.layer,
-    )
-    scenario(
-      'An intent naming an unknown package is refused',
-      { scenarioLayer: live },
-      Gherkin.Do.pipe(
-        Given('an intent for a package outside the workspace')(
-          'input',
-          () => Effect.succeed(bumpInputOf({ strategy: 'surfaces', changelogDir: 'changelog', ...surfacesInput })),
-        ),
-        When('versioning runs')('outcome', (s) =>
-          Effect.match(Cell.run(Cell.provide(bumpCell, live), s.input), {
-            onFailure: (refusal) => ({ _tag: 'refused' as const, refusal }),
-            onSuccess: (decision) => ({ _tag: 'decided' as const, decision }),
-          })),
-        Then('the unknown package is refused and the intent is kept')((s) => {
-          Match.value(s.outcome).pipe(
-            Match.tag('refused', (refused) => {
-              const refusal = Effect.runSync(S.decodeUnknownEffect(VersionRefusal)(refused.refusal))
-              Match.value(refusal).pipe(
-                Match.tag('VersionUnknownPackage', (unknown) => {
-                  expect(unknown.package).toEqual('ghost')
-                  expect(changesets.state.intents.size).toEqual(1)
-                  expect(surfaces.state.versions.get(brandPath('package.json'))).toEqual('1.2.3')
-                }),
-                Match.orElse(() => failUnexpected('expected an unknown package')),
-              )
-            }),
-            Match.tag('decided', () => failUnexpected('expected a refusal')),
-            Match.exhaustive,
-          )
-        }),
-      ),
-    )
-  }
-
-  {
     const members = membersOf([
       { name: 'a', version: '1.2.3' },
       { name: 'b', version: '0.1.0' },

@@ -325,4 +325,41 @@ Feature('Changesets versioning').body(({ scenario }) => {
       ),
     ),
   )
+
+  scenario(
+    'A surfaces run refuses an intent naming a package outside the workspace',
+    { scenarioLayer: live },
+    Gherkin.Do.pipe(
+      Given('a workspace holding an intent for a package it does not have')(
+        'ready',
+        () =>
+          resetTo([
+            ['package.json', `{\n  "name": "@e2e/root",\n  "private": true,\n  "version": "1.2.3"\n}\n`],
+            ['pnpm-workspace.yaml', WORKSPACE],
+            ['packages/alpha/package.json', ALPHA_MANIFEST],
+            ['.changeset/ghost.md', '---\n"ghost": minor\n---\n\nhaunt\n'],
+          ]),
+      ),
+      When('versioning runs')('outcome', () =>
+        runBump(bumpInputOf({
+          strategy: 'surfaces',
+          changelogDir,
+          rootChangelog: 'CHANGELOG.md',
+          manifest: { file: 'package.json', surface: { _tag: 'JsonSurface', kind: 'json', path: 'package.json' } },
+          surfaces: [],
+        }))),
+      Then('the package is refused by name, the version stands and the intent is kept')((s) =>
+        Match.value(s.outcome).pipe(
+          Match.tag('refused', ({ refusal }) =>
+            Effect.gen(function*() {
+              expect(refusal).toMatchObject({ _tag: 'VersionUnknownPackage', package: 'ghost' })
+              expect(yield* readFixture('package.json')).toContain('"version": "1.2.3"')
+              expect(yield* intentFiles).toEqual(['ghost.md'])
+            })),
+          Match.tag('decided', () => Effect.sync(() => failUnexpected('expected a refusal'))),
+          Match.exhaustive,
+        )
+      ),
+    ),
+  )
 })

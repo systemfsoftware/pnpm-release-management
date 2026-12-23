@@ -8,8 +8,9 @@ import {
 } from '@systemfsoftware/release-language'
 import * as Match from 'effect/Match'
 import * as Result from 'effect/Result'
+import * as S from 'effect/Schema'
 import * as fc from 'effect/testing/FastCheck'
-import { admitPnpm } from '../admit-pnpm.workflow.js'
+import { admitPnpm, PnpmAdmitted, PnpmNothingPending } from '../admit-pnpm.workflow.js'
 import { PnpmAdmitCommand } from '../pnpm.schema.js'
 
 const part = fc.integer({ min: 0, max: 40 })
@@ -38,88 +39,112 @@ const memberOf = (version: string, publishable: boolean): Member => {
   }
 }
 
-const commandOf = (input: {
-  readonly pnpm: string
-  readonly storage: 'registry' | 'repository'
-  readonly member: Member
-  readonly bump: 'none' | 'patch' | 'minor' | 'major' | undefined
-}): PnpmAdmitCommand =>
-  PnpmAdmitCommand.make({
-    pnpmVersion: PackageVersion.make(input.pnpm),
-    changelogStorage: input.storage,
-    changelogDir: RelativePath.make('.changeset/changelogs'),
-    surfaces: [],
-    members: [input.member],
-    intents: [input.bump].flatMap((bump) => {
-      if (bump === undefined) return []
-      return [{
-        path: RelativePath.make('.changeset/one.md'),
-        packages: [{ name: input.member.name, bump }],
-        summary: IntentSummary.make('one'),
-      }]
-    }),
-  })
-
-const answerOf = (command: PnpmAdmitCommand): string =>
-  Result.match(admitPnpm(command), {
-    onFailure: (refusal) => refusal._tag,
-    onSuccess: (admission) =>
-      Match.value(admission).pipe(
-        Match.tag('PnpmAdmitted', () => 'run'),
-        Match.tag('PnpmNothingPending', () => 'idle'),
-        Match.exhaustive,
-      ),
-  })
-
 const bumpArb = fc.constantFrom('patch' as const, 'minor' as const, 'major' as const)
+
+const commandArb = (drawn: {
+  readonly pnpm: fc.Arbitrary<string>
+  readonly storage: 'registry' | 'repository'
+  readonly version: fc.Arbitrary<string>
+  readonly publishable: boolean
+  readonly bumps: fc.Arbitrary<ReadonlyArray<'none' | 'patch' | 'minor' | 'major'>>
+}): fc.Arbitrary<PnpmAdmitCommand> =>
+  fc.tuple(drawn.pnpm, drawn.version, drawn.bumps).map(([pnpm, version, bumps]) => {
+    const member = memberOf(version, drawn.publishable)
+    return PnpmAdmitCommand.make({
+      pnpmVersion: PackageVersion.make(pnpm),
+      changelogStorage: drawn.storage,
+      changelogDir: RelativePath.make('.changeset/changelogs'),
+      surfaces: [],
+      members: [member],
+      intents: bumps.map((bump) => ({
+        path: RelativePath.make('.changeset/one.md'),
+        packages: [{ name: member.name, bump }],
+        summary: IntentSummary.make('one'),
+      })),
+    })
+  })
+
+const PUBLIC_WITH_A_CHANGE = {
+  pnpm: supportedArb,
+  storage: 'repository',
+  version: startedArb,
+  publishable: true,
+  bumps: fc.tuple(bumpArb),
+} as const
 
 it.prop(
   '∀cmd_Admit_⊥PnpmBelow12.9Runs',
-  [unsupportedArb, startedArb, bumpArb],
-  ([pnpm, version, bump]) =>
-    answerOf(commandOf({ pnpm, storage: 'repository', member: memberOf(version, true), bump })) ===
-      'VersionPnpmTooOld',
+  [commandArb({ ...PUBLIC_WITH_A_CHANGE, pnpm: unsupportedArb })],
+  ([command]) =>
+    Result.match(admitPnpm(command), {
+      onFailure: (refusal) =>
+        Match.value(refusal).pipe(
+          Match.tag('VersionPnpmTooOld', (old) => old.found === command.pnpmVersion),
+          Match.orElse(() => false),
+        ),
+      onSuccess: () => false,
+    }),
 )
 
 it.prop(
   '∀cmd_Admit_≡SupportedPnpmRunsPendingChanges',
-  [supportedArb, startedArb, bumpArb],
-  ([pnpm, version, bump]) =>
-    answerOf(commandOf({ pnpm, storage: 'repository', member: memberOf(version, true), bump })) === 'run',
+  [commandArb(PUBLIC_WITH_A_CHANGE)],
+  ([command]) =>
+    Result.match(admitPnpm(command), {
+      onFailure: () => false,
+      onSuccess: (admission) => S.is(PnpmAdmitted)(admission),
+    }),
 )
 
 it.prop(
   '∀cmd_Admit_⊥RegistryChangelogsRun',
-  [supportedArb, startedArb, bumpArb],
-  ([pnpm, version, bump]) =>
-    answerOf(commandOf({ pnpm, storage: 'registry', member: memberOf(version, true), bump })) ===
-      'VersionChangelogStorageRequired',
+  [commandArb({ ...PUBLIC_WITH_A_CHANGE, storage: 'registry' })],
+  ([command]) =>
+    Result.match(admitPnpm(command), {
+      onFailure: (refusal) =>
+        Match.value(refusal).pipe(
+          Match.tag('VersionChangelogStorageRequired', () => true),
+          Match.orElse(() => false),
+        ),
+      onSuccess: () => false,
+    }),
 )
 
 it.prop(
   '∀cmd_Admit_⊥UnstartedPublicPackageIsConsumed',
-  [supportedArb, bumpArb],
-  ([pnpm, bump]) =>
-    answerOf(commandOf({ pnpm, storage: 'repository', member: memberOf('0.0.0', true), bump })) ===
-      'VersionFirstVersionRequired',
+  [commandArb({ ...PUBLIC_WITH_A_CHANGE, version: fc.constant('0.0.0') })],
+  ([command]) =>
+    Result.match(admitPnpm(command), {
+      onFailure: (refusal) =>
+        Match.value(refusal).pipe(
+          Match.tag('VersionFirstVersionRequired', () => true),
+          Match.orElse(() => false),
+        ),
+      onSuccess: () => false,
+    }),
 )
 
 it.prop(
   '∀cmd_Admit_≡UnreleasedUnstartedRuns',
   [
-    supportedArb,
     fc.oneof(
-      bumpArb.map((bump) => ({ publishable: false, bump })),
-      fc.constant({ publishable: true, bump: 'none' as const }),
+      commandArb({ ...PUBLIC_WITH_A_CHANGE, version: fc.constant('0.0.0'), publishable: false }),
+      commandArb({ ...PUBLIC_WITH_A_CHANGE, version: fc.constant('0.0.0'), bumps: fc.constant(['none']) }),
     ),
   ],
-  ([pnpm, { publishable, bump }]) =>
-    answerOf(commandOf({ pnpm, storage: 'repository', member: memberOf('0.0.0', publishable), bump })) === 'run',
+  ([command]) =>
+    Result.match(admitPnpm(command), {
+      onFailure: () => false,
+      onSuccess: (admission) => S.is(PnpmAdmitted)(admission),
+    }),
 )
 
 it.prop(
   '∀cmd_Admit_≡NothingPendingSkipsPnpm',
-  [supportedArb, versionArb],
-  ([pnpm, version]) =>
-    answerOf(commandOf({ pnpm, storage: 'repository', member: memberOf(version, true), bump: undefined })) === 'idle',
+  [commandArb({ ...PUBLIC_WITH_A_CHANGE, version: versionArb, bumps: fc.constant([]) })],
+  ([command]) =>
+    Result.match(admitPnpm(command), {
+      onFailure: () => false,
+      onSuccess: (admission) => S.is(PnpmNothingPending)(admission),
+    }),
 )
