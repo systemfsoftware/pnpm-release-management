@@ -93,6 +93,13 @@ const phases = async (session: Session): Promise<void> => {
     expect(await versionsOf(world)).toBe('1.0.0\n2.0.0\n1.0.1')
     await releaseCommitPasses(world)
   })
+}
+
+const workflowPhases = async (session: Session): Promise<void> => {
+  await session.phase('a pnpm-versioned workspace with a breaking changeset on main', async (world) => {
+    await setupPnpmFixture(world)
+    await onMain(world, [['break-alpha', changeset('@e2e/alpha', 'major', 'Alpha drops the old flag.')]])
+  })
 
   await session.phase('the release workflow opens the release PR and reports the version phase', async (world) => {
     await world.must(`mkdir -p ${RUNNER_BIN} && ln -sfn /opt/pnpm12/bin/pnpm ${RUNNER_BIN}/pnpm`)
@@ -127,11 +134,11 @@ const phases = async (session: Session): Promise<void> => {
   })
 }
 
-const openSession = (): Effect.Effect<Session> =>
+const openSession = (label: string): Effect.Effect<Session> =>
   Effect.promise(() =>
     Session.open({
       repoRoot,
-      artifacts: `${repoRoot}e2e/.artifacts/${new Date().toISOString().replace(/[:.]/g, '-')}-pnpm`,
+      artifacts: `${repoRoot}e2e/.artifacts/${new Date().toISOString().replace(/[:.]/g, '-')}-${label}`,
       filter: process.env['E2E_FILTER'],
       keep: process.env['E2E_KEEP'] === '1',
     })
@@ -141,11 +148,30 @@ Feature('Versioning with pnpm').body(({ scenario }) => {
   scenario(
     'pnpm plans and writes the versions, and the gate accepts what it wrote',
     Gherkin.Do.pipe(
-      Given('a container world')('session', openSession),
+      Given('a container world')('session', () => openSession('pnpm-versioning')),
       When('a maintainer versions pending changesets')((s) =>
         Effect.promise(async () => {
           try {
             await phases(s.session)
+          } finally {
+            await s.session.close()
+          }
+        })
+      ),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
+  scenario(
+    'the release workflow releases what pnpm versioned',
+    Gherkin.Do.pipe(
+      Given('a container world')('session', () => openSession('pnpm-workflow')),
+      When('the release workflow runs on each push')((s) =>
+        Effect.promise(async () => {
+          try {
+            await workflowPhases(s.session)
           } finally {
             await s.session.close()
           }
