@@ -18,15 +18,28 @@ number of members whose version has no tag yet.
 between capturing the cycle and tagging, and only the members it reports as
 published are tagged; the README's "Publishing before tagging" shows the inputs.
 
-After deriving the phase from the commit that started the run, the `plan` job
-reconciles the release PR from the default branch as it is when `bump` starts:
-it fetches and resets onto the branch's current head before `bump` and `pr`.
-With intents pending there, `pr` opens or updates the release PR; with none, it
-closes a release PR still open, or stays vacant. The job's concurrency group
-(`release-pr-<repository>`) keeps two runs from reconciling at once.
-`release` and `publish` stay on the commit that started the run.
-`release-pr/LAWS.bend` states what this guarantees and `release-pr/PROOF.bend`
-proves it.
+The jobs run in this order, so that a version is released before the next one is
+planned:
+
+1. `plan` derives the phase from the commit that started the run.
+2. `publish` (with `npm-publish: true`) uploads every version npm lacks, on every
+   run. It skips `0.0.0`. One `publish` job runs at a time per repository.
+3. `release` tags the cycle and creates its GitHub Releases. It does not run when
+   `publish` failed, so nothing npm rejected is tagged and the next run retries.
+4. `reconcile` updates the release PR, when neither job before it failed. It
+   fetches and resets onto the default branch's current head and derives the
+   phase again. A head that still owes a release is left to its own run;
+   otherwise `bump` and `pr` run there. With intents pending, `pr` opens or
+   updates the release PR; with none, it closes a release PR still open, or
+   stays vacant. The job's concurrency group (`release-pr-<repository>`) keeps
+   two runs from reconciling at once.
+
+Owed versions come first: while one member cannot be published or tagged, the
+release PR is not updated, whatever changesets are pending.
+
+`plan`, `publish` and `release` stay on the commit that started the run.
+`release-pr/LAWS.bend` states what reconciliation guarantees and
+`release-pr/PROOF.bend` proves it.
 
 Every job in both workflows stops after 60 minutes, so a stuck job frees its
 runner instead of holding it for GitHub's 360, and writes its wall time to the
