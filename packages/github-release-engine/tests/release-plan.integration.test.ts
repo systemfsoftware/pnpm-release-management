@@ -1,0 +1,112 @@
+import { NodeServices } from '@effect/platform-node'
+import { Cell } from '@systemfsoftware/effect-cell-types'
+import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
+import { GitLive } from '@systemfsoftware/git-adapter'
+import { planCell } from '@systemfsoftware/github-release-engine'
+import { FsPath, RelativePath } from '@systemfsoftware/release-language'
+import { ChangesetStoreLive, CycleStoreLive, WorkspaceStoreLive } from '@systemfsoftware/workspace-adapter'
+import { Effect, Layer, Result } from 'effect'
+import { FileSystem } from 'effect/FileSystem'
+import { Path } from 'effect/Path'
+import { expect, vi } from 'vitest'
+import { insideRepo, writeFiles } from './__fixtures__/RealGit.js'
+import { changelogDir, releasedRepo, type Repo, runTag } from './__fixtures__/ReleasedRepo.js'
+
+const Feature = makeFeature({ it, layer })
+
+const SPAWNS_REAL_PNPM_AND_GIT_TIMEOUT_MS = 30_000
+vi.setConfig({ testTimeout: SPAWNS_REAL_PNPM_AND_GIT_TIMEOUT_MS })
+
+const taggedRepo = Effect.tap(releasedRepo, (repo) => runTag(repo, {}))
+
+const planRelease = (repo: Repo, step: { readonly deferred?: FsPath }) =>
+  Effect.gen(function*() {
+    const live = Layer.mergeAll(
+      ChangesetStoreLive({ root: repo.root, changesetDir: RelativePath.make('.changeset') }),
+      WorkspaceStoreLive(repo.root),
+      GitLive,
+      CycleStoreLive,
+    ).pipe(Layer.provide(NodeServices.layer))
+    return yield* insideRepo(
+      repo.root,
+      Effect.result(Cell.run(Cell.provide(planCell, live), { changelogDir, ...step })),
+    )
+  })
+
+const besideTheCapture = (repo: Repo, name: string) =>
+  Effect.map(Path, (path) => FsPath.make(path.join(path.dirname(repo.captured), name)))
+
+Feature('The plan step reads the release state from the repository').body(({ scenario }) => {
+  scenario(
+    'A pending intent on a released workspace starts versioning',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('both packages tagged and one changeset written since')(
+        'repo',
+        () =>
+          Effect.tap(
+            taggedRepo,
+            (repo) =>
+              writeFiles(repo.root, [['.changeset/late.md', `---\n'@e2e/alpha': patch\n---\n\nA late change.\n`]]),
+          ),
+      ),
+      When('the release is planned')('outcome', (s) => planRelease(s.repo, {})),
+      Then('the phase is version, counting one intent and nothing owed')((s) => {
+        expect(Result.getOrThrow(s.outcome)).toMatchObject({ phase: 'version', pendingIntents: 1, thisCycle: 0 })
+      }),
+    ),
+  )
+
+  scenario(
+    'A tagged workspace with no changeset settles',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('both packages tagged on origin and no changeset')('repo', () => taggedRepo),
+      When('the release is planned')('outcome', (s) => planRelease(s.repo, {})),
+      Then('the phase is none, with nothing pending or owed')((s) => {
+        expect(Result.getOrThrow(s.outcome)).toMatchObject({ phase: 'none', pendingIntents: 0, thisCycle: 0 })
+      }),
+    ),
+  )
+
+  scenario(
+    'A deferred name outside the workspace is reported without failing the plan',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a tagged workspace and a deferred file naming no member')(
+        'run',
+        () =>
+          Effect.gen(function*() {
+            const repo = yield* taggedRepo
+            const deferred = yield* besideTheCapture(repo, 'deferred.txt')
+            const fs = yield* FileSystem
+            yield* fs.writeFileString(deferred, 'ghost\n')
+            return { repo, deferred }
+          }),
+      ),
+      When('the release is planned')('outcome', (s) => planRelease(s.run.repo, { deferred: s.run.deferred })),
+      Then('the plan succeeds and lists the name as unpublished')((s) => {
+        expect(Result.getOrThrow(s.outcome)).toMatchObject({ phase: 'none', deferred: 1, unpublished: ['ghost'] })
+      }),
+    ),
+  )
+
+  scenario(
+    'A deferred path with no file behind it refuses the plan',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a tagged workspace and a deferred path that does not exist')(
+        'run',
+        () =>
+          Effect.gen(function*() {
+            const repo = yield* taggedRepo
+            return { repo, deferred: yield* besideTheCapture(repo, 'nope.txt') }
+          }),
+      ),
+      When('the release is planned')('outcome', (s) => planRelease(s.run.repo, { deferred: s.run.deferred })),
+      Then('it refuses, naming the path')((s) => {
+        expect(Result.merge(s.outcome)).toMatchObject({ _tag: 'PlanCapturedMalformed', path: s.run.deferred })
+      }),
+    ),
+  )
+})
