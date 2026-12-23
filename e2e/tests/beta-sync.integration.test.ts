@@ -1,7 +1,7 @@
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
 import { Effect } from 'effect'
 import { expect } from 'vitest'
-import { changeset, checkPullRequest, maintain, pushChangeset, releaseBetaMajor, releaseLocally, sh } from '../beta.js'
+import { changeset, maintain, pushChangeset, releaseBetaMajor, releaseLocally, sh } from '../beta.js'
 import { Session } from '../session.js'
 
 const Feature = makeFeature({ it, layer })
