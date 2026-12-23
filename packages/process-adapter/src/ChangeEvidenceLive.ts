@@ -3,7 +3,16 @@ import { ChangeEvidencePort } from '@systemfsoftware/release-language'
 import { Effect, Layer } from 'effect'
 import * as HttpClient from 'effect/unstable/http/HttpClient'
 import { deletedAt, refuseUnderTurbo } from './evidence-io.js'
-import { autoMergeOf, changesBetween, commitsOf, fileAt, filesIn, mergeBaseOf, rangeOf } from './history-io.js'
+import {
+  autoMergeOf,
+  changesBetween,
+  commitsOf,
+  fileAt,
+  filesIn,
+  mergeBaseOf,
+  messagesNewestFirst,
+  rangeOf,
+} from './history-io.js'
 import { compareTurboRuns } from './turbo-evidence.js'
 import { turboPin } from './turbo-pin.js'
 
@@ -17,6 +26,7 @@ const evidencePort = (client: HttpClient.HttpClient): ChangeEvidencePort => ({
   fileAt: (root, rev, path) => fileAt(root, rev, path).pipe(Effect.provide(NodeServices.layer)),
   mergeBase: (root, left, right) => mergeBaseOf(root, left, right).pipe(Effect.provide(NodeServices.layer)),
   autoMerge: (root, ours, theirs) => autoMergeOf(root, ours, theirs).pipe(Effect.provide(NodeServices.layer)),
+  messagesNewestFirst: (root, range) => messagesNewestFirst(root, range).pipe(Effect.provide(NodeServices.layer)),
   deletedMembers: (root, range) =>
     Effect.gen(function*() {
       const changed = yield* changesBetween(root, range.mergeBase, range.head)
