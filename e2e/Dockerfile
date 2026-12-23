@@ -1,4 +1,4 @@
-FROM docker.io/library/node:24-bookworm-slim AS world
+FROM docker.io/library/node:24-bookworm-slim
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates cargo curl git jq nginx openssl unzip \
@@ -56,8 +56,6 @@ COPY e2e/verdaccio.yaml /e2e/verdaccio.yaml
 COPY e2e/process-compose.yaml /e2e/process-compose.yaml
 COPY e2e/nginx.conf /e2e/nginx.conf
 
-FROM world AS build
-
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml turbo.json /build/
 COPY tsconfig.json tsconfig.node.json /build/
 COPY apps/ /build/apps/
@@ -70,9 +68,5 @@ RUN mkdir -p /opt/prm \
   && cp /build/apps/github-release-management/dist/github-release-management /opt/prm/github-release-management \
   && cp /build/apps/git-hooks/dist/git-hooks /opt/prm/git-hooks \
   && chmod 0755 /opt/prm/*
-
-FROM world
-
-COPY --from=build /opt/prm /opt/prm
 
 CMD ["process-compose", "--config", "/e2e/process-compose.yaml", "up", "--no-server", "--tui=false"]

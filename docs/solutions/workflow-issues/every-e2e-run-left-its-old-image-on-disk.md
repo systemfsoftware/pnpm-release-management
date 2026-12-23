@@ -24,11 +24,10 @@ name, and nothing removed it. Docker's classic builder also left untagged images
 
 ## Fix
 
-- The workspace is built in its own `build` stage, and the final image copies only the four binaries. The image went
-  from 4.88 GB to 2.33 GB.
-- The harness builds with BuildKit, so the build stage lives in the build cache, which Docker can prune, and not in
-  untagged images.
-- After a build that moved the tag, the harness removes the image it replaced, unless that image has another tag.
+- `setup` in `e2e/image.ts` builds the image once, before any test file starts. `startWorld` only starts a container.
+- After a build that moved the tag, `setup` removes the image it replaced, unless that image has another tag.
+- The build uses BuildKit, so its intermediate steps go to the build cache, which Docker can prune, and not to untagged
+  images.
 
 ## Checked
 
@@ -37,5 +36,7 @@ removed, and the number of untagged images did not change.
 
 ## Prevention
 
-`docker rmi <id>` removes an image that has exactly one tag, even a tag someone added to keep it. Read the image's tags
-after the build, and remove it only when none are left.
+- Build a shared image once per run. When each test file built it in `startWorld`, one file could remove the image
+  another was about to start.
+- `docker rmi <id>` removes an image that has exactly one tag, even a tag someone added to keep it. Read the image's
+  tags after the build, and remove it only when none are left.
