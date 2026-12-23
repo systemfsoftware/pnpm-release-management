@@ -1,3 +1,13 @@
+export {
+  BetaDirtyTree,
+  BetaGitFailed,
+  BetaMergeConflict,
+  BetaMergeUnfinished,
+  BetaRefusal,
+  BetaSyncUnfinished,
+  BetaWrongBranch,
+} from './Beta.schema.js'
+export { BranchPort } from './BranchPort.js'
 export { ChangeEvidencePort } from './ChangeEvidencePort.js'
 export type { ChangeEvidenceRefusal } from './ChangeEvidencePort.js'
 export { ChangelogStore } from './ChangelogStore.js'
@@ -5,7 +15,7 @@ export { ChangesetsPort } from './ChangesetsPort.js'
 export type { ChangesetsRefusal } from './ChangesetsPort.js'
 export { PlannedBump, PlannedRelease } from './ChangesetsPort.schema.js'
 export { ChangesetStore } from './ChangesetStore.js'
-export { channelOf, isPrerelease, releaseRefsOf } from './Channel.js'
+export { BETA_BRANCH, BETA_LAND_BRANCH, channelOf, isPrerelease, releaseRefsOf } from './Channel.js'
 export { BetaNeedsPnpm, Channel, ChannelRefusal, ReleaseBranchUnknown } from './Channel.schema.js'
 export {
   CommandArg,
@@ -47,6 +57,7 @@ export {
   EvidenceShallowClone,
   GateBaseIntentMalformed,
   GateIntentMissing,
+  GatePrereleaseOnBase,
   GateRefusal,
   GateReleaseDiverged,
   GateReleaseDropped,
@@ -205,5 +216,6 @@ export {
   RepoName,
   RepoRoot,
   RootFile,
+  RootPackage,
 } from './Workspace.schema.js'
 export { WorkspaceStore } from './WorkspaceStore.js'

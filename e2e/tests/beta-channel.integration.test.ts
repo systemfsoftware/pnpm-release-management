@@ -33,7 +33,9 @@ const betaPhases = async (session: Session): Promise<void> => {
 
   await session.phase('the gate accepts the beta release commit', async (world) => {
     await checkout(world, 'changeset-release/beta')
-    const gate = await world.exec(`${BINS_DIR}/changeset-management check origin/beta`, { cwd: FIXTURE })
+    const gate = await world.exec(`${BINS_DIR}/changeset-management check origin/beta --target-branch beta`, {
+      cwd: FIXTURE,
+    })
     expect(`${gate.stdout}${gate.stderr}`).toContain('released by a verified release commit')
     expect(gate.code).toBe(0)
   })

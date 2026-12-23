@@ -3,7 +3,8 @@ import type { Channel, ChannelRefusal } from './Channel.schema.js'
 import type { ReleaseConfig } from './Config.schema.js'
 import { GitRef } from './Workspace.schema.js'
 
-const BETA_BRANCH = GitRef.make('beta')
+export const BETA_BRANCH = GitRef.make('beta')
+export const BETA_LAND_BRANCH = GitRef.make('changeset-release/land-beta')
 const BETA_RELEASE_BRANCH = GitRef.make('changeset-release/beta')
 
 export const channelOf = (

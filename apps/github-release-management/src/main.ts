@@ -1,9 +1,16 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node'
 import { program, ReporterLive } from '@systemfsoftware/cli-adapter'
 import { Cell } from '@systemfsoftware/effect-cell-types'
-import { GitLive } from '@systemfsoftware/git-adapter'
+import { BranchLive, GitLive } from '@systemfsoftware/git-adapter'
 import { ForgeConfig, ForgeLive } from '@systemfsoftware/github-adapter'
-import { githubReleaseCell, planCell, pullRequestCell, tagCell } from '@systemfsoftware/github-release-engine'
+import {
+  betaLand,
+  betaSync,
+  githubReleaseCell,
+  planCell,
+  pullRequestCell,
+  tagCell,
+} from '@systemfsoftware/github-release-engine'
 import { ProcessLive } from '@systemfsoftware/process-adapter'
 import { ReleaseConfigStore, RepoRoot } from '@systemfsoftware/release-language'
 import {
@@ -18,6 +25,7 @@ import { Effect, Layer, Option } from 'effect'
 import * as S from 'effect/Schema'
 import { Command, Flag } from 'effect/unstable/cli'
 import {
+  betaRequestOf,
   CHANGESET_FALLBACK,
   planRequestOf,
   pullRequestRequestOf,
@@ -26,6 +34,9 @@ import {
   workspaceOf,
 } from './boundary.js'
 import {
+  renderBetaLanded,
+  renderBetaRefusal,
+  renderBetaSynced,
   renderPlan,
   renderPlanRefusal,
   renderPullRequest,
@@ -67,6 +78,7 @@ const MainLive = Layer.unwrap(
           }),
         ),
         GitLive,
+        BranchLive,
         ProcessLive,
         ChangelogStoreLive(root),
         ChangesetStoreLive({ root, changesetDir }),
@@ -165,9 +177,34 @@ const pr = Command.make('pr', {
     yield* renderPullRequest(decision, { branch: request.branch, output: Option.getOrUndefined(flags.output) })
   }).pipe(Effect.catch(renderPullRequestRefusal)))
 
+const sync = Command.make(
+  'sync',
+  { config: Flag.string('config').pipe(Flag.optional) },
+  (flags) =>
+    Effect.gen(function*() {
+      const request = yield* betaRequestOf(yield* workspaceOf(flags.config))
+      yield* renderBetaSynced(yield* betaSync(request))
+    }).pipe(Effect.catch(renderBetaRefusal)),
+)
+
+const land = Command.make(
+  'land',
+  { config: Flag.string('config').pipe(Flag.optional) },
+  (flags) =>
+    Effect.gen(function*() {
+      const request = yield* betaRequestOf(yield* workspaceOf(flags.config))
+      yield* renderBetaLanded(yield* betaLand(request))
+    }).pipe(Effect.catch(renderBetaRefusal)),
+)
+
+const beta = Command.make('beta').pipe(
+  Command.withDescription('Move changes between the base branch and the beta branch'),
+  Command.withSubcommands([sync, land]),
+)
+
 const release = Command.make('release').pipe(
   Command.withDescription('Plan release phases, open release PRs, tag and publish GitHub releases'),
-  Command.withSubcommands([plan, pr, tag, releaseCommand]),
+  Command.withSubcommands([plan, pr, tag, releaseCommand, beta]),
 )
 
 NodeRuntime.runMain(

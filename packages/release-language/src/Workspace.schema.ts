@@ -134,5 +134,11 @@ export const PrivatePackageUnknown = S.TaggedStruct('PrivatePackageUnknown', {
 })
 export type PrivatePackageUnknown = S.Schema.Type<typeof PrivatePackageUnknown>
 
+export const RootPackage = S.fromJsonString(S.Struct({
+  name: S.optional(PackageName),
+  version: S.optional(PackageVersion),
+  private: S.optional(S.Boolean),
+}))
+
 export const MemberRefusal = S.Union([ManifestUnreadable, ManifestInvalid, CommandUnstartable, PrivatePackageUnknown])
 export type MemberRefusal = S.Schema.Type<typeof MemberRefusal>
