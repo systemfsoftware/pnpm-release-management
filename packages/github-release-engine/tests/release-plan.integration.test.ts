@@ -35,7 +35,7 @@ const planRelease = (repo: Repo, step: { readonly deferred?: FsPath }) =>
     ).pipe(Layer.provide(NodeServices.layer))
     return yield* insideRepo(
       repo.root,
-      Effect.result(Cell.run(Cell.provide(planCell, live), { changelogDir, ...step })),
+      Effect.result(Cell.run(Cell.provide(planCell, live), { changelogDir, plannedByPnpm: false, ...step })),
     )
   })
 

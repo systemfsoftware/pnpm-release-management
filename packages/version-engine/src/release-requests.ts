@@ -1,5 +1,6 @@
 import { RelativePath, type ReleaseConfig, type VersionSurface } from '@systemfsoftware/release-language'
 import type { BumpInput } from './bump.schema.js'
+import type { PnpmBumpInput } from './pnpm.schema.js'
 
 interface VersionTarget {
   readonly file: RelativePath
@@ -30,7 +31,7 @@ const surfaceTargetsOf = (
 
 export const versionTargetsOf = (release: ReleaseConfig): VersionTargets => {
   const { versioning } = release
-  if (versioning.strategy === 'changesets') {
+  if (versioning.strategy !== 'surfaces') {
     return { manifest: ROOT_TARGET, surfaces: surfaceTargetsOf(versioning.surfaces) }
   }
   return {
@@ -39,8 +40,15 @@ export const versionTargetsOf = (release: ReleaseConfig): VersionTargets => {
   }
 }
 
-export const bumpInputOf = (release: ReleaseConfig): BumpInput => {
+export const bumpInputOf = (release: ReleaseConfig): BumpInput | PnpmBumpInput => {
   const { versioning } = release
+  if (versioning.strategy === undefined) {
+    return {
+      strategy: 'pnpm',
+      changelogDir: release.changelogDir,
+      surfaces: surfaceTargetsOf(versioning.surfaces),
+    }
+  }
   if (versioning.strategy === 'changesets') {
     return {
       strategy: 'changesets',

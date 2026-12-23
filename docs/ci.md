@@ -7,10 +7,12 @@ The two reusable workflows, their inputs, the permissions a caller grants, and h
 | `release.yml`         | `ci-workflow`, `artifacts-dir`, `runs-on`, `release-runs-on`, `environment`, `publish-command`, `npm-publish` | `phase`, `this_cycle` | `contents: write`, `pull-requests: write`, `actions: write` |
 | `changeset-check.yml` | `base-sha`, `node-version`; `devshell`, `tools-ref` (ignored)                                                 |                       | `contents: read`, `pull-requests: read`                     |
 
-`phase` is what the `plan` job derived from repository state: `release` when a
-version is not yet tagged, otherwise `version` when intents are pending, and
-`none` when there is nothing to do. It is empty when `plan` failed. A caller
-gates its own jobs on it through `needs.<caller-job>.outputs.phase`, for
+`phase` is `release` when the `plan` job found a version that is not yet tagged,
+`version` when there is a release PR to merge, and `none` when there is nothing
+to do. Under the `surfaces` and `changesets` strategies `plan` answers `version`
+whenever intents are pending. When pnpm versions, only its version step knows
+what is pending, so `version` comes from `reconcile` opening or updating the
+release PR. It is empty when `plan` failed. A caller gates its own jobs on it through `needs.<caller-job>.outputs.phase`, for
 example a job that should run only on a push that releases. `this_cycle` is the
 number of members whose version has no tag yet.
 
@@ -29,9 +31,10 @@ planned:
 4. `reconcile` updates the release PR, when neither job before it failed. It
    fetches and resets onto the default branch's current head and derives the
    phase again. A head that still owes a release is left to its own run;
-   otherwise `bump` and `pr` run there. With intents pending, `pr` opens or
-   updates the release PR; with none, it closes a release PR still open, or
-   stays vacant. The job's concurrency group (`release-pr-<repository>`) keeps
+   otherwise `bump` and `pr` run there. When `bump` changed the tree, `pr` opens
+   or updates the release PR; when it changed nothing, `pr` closes a release PR
+   still open, or stays vacant. The job's concurrency group
+   (`release-pr-<repository>`) keeps
    two runs from reconciling at once.
 
 Owed versions come first: while one member cannot be published or tagged, the

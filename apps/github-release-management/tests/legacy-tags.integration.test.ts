@@ -163,6 +163,7 @@ const plan = (repo: Repo, legacyTags: LegacyTags | undefined) =>
       Cell.run(Cell.provide(planCell, adaptersOf(repo.root, repo.member)), {
         changelogDir,
         legacyTags,
+        plannedByPnpm: false,
       }),
     ),
   )

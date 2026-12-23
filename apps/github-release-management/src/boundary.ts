@@ -7,6 +7,7 @@ import {
 } from '@systemfsoftware/github-release-engine'
 import {
   type ConfigRefusal,
+  ledgerPathOf,
   RelativePath,
   type ReleaseConfig,
   ReleaseConfigStore,
@@ -54,6 +55,7 @@ export const planRequestOf = (workspace: Workspace, flags: PlanFlags) =>
       remote: flags.remote,
       changelogDir: workspace.config.changelogDir,
       legacyTags: workspace.config.legacyTags,
+      plannedByPnpm: workspace.config.versioning.strategy === undefined,
     }),
   )
 
@@ -111,6 +113,12 @@ export interface PullRequestFlags {
 
 const rootChangelogOf = (versioning: ReleaseConfig['versioning']): RelativePath | undefined => {
   if (versioning.strategy === 'surfaces') return versioning.changelog
+  if (versioning.strategy === undefined) return RelativePath.make('CHANGELOG.md')
+  return undefined
+}
+
+const pnpmLedgerOf = (config: ReleaseConfig): RelativePath | undefined => {
+  if (config.versioning.strategy === undefined) return ledgerPathOf(config.changesetDir)
   return undefined
 }
 
@@ -141,6 +149,7 @@ export const pullRequestRequestOf = (workspace: Workspace, flags: PullRequestFla
         labels: ['release'],
         changelogDir: workspace.config.changelogDir,
         rootChangelog: rootChangelogOf(workspace.config.versioning),
+        pnpmLedger: pnpmLedgerOf(workspace.config),
       }),
     )
   })

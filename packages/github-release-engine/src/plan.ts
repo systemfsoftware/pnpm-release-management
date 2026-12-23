@@ -26,6 +26,7 @@ export const PlanRequest = Wire.wire({
   remote: Wire.mint(S.optional(RemoteName)),
   changelogDir: Wire.mint(RelativePath),
   legacyTags: Wire.mint(S.optional(LegacyTags)),
+  plannedByPnpm: Wire.mint(S.Boolean),
 })
 
 export type PlanReadRefusal =
@@ -61,6 +62,7 @@ const read = (
       unknownDeferred: [],
       members: members.map((member) => member.name),
       legacy: [...legacy],
+      plannedByPnpm: request.plannedByPnpm,
     })
   })
 

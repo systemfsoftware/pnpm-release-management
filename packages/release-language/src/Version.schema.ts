@@ -60,6 +60,49 @@ export const VersionRefusal = S.Union([
 ])
 export type VersionRefusal = S.Schema.Type<typeof VersionRefusal>
 
+export const VersionSurfacePackageMissing = S.TaggedStruct(
+  'VersionSurfacePackageMissing',
+  {
+    path: RelativePath,
+  },
+)
+export type VersionSurfacePackageMissing = S.Schema.Type<
+  typeof VersionSurfacePackageMissing
+>
+
+export const VersionPnpmTooOld = S.TaggedStruct('VersionPnpmTooOld', {
+  found: PackageVersion,
+  required: PackageVersion,
+})
+export type VersionPnpmTooOld = S.Schema.Type<typeof VersionPnpmTooOld>
+
+export const VersionChangelogStorageRequired = S.TaggedStruct('VersionChangelogStorageRequired', {
+  path: RelativePath,
+})
+export type VersionChangelogStorageRequired = S.Schema.Type<typeof VersionChangelogStorageRequired>
+
+export const VersionFirstVersionRequired = S.TaggedStruct('VersionFirstVersionRequired', {
+  package: PackageName,
+  path: RelativePath,
+})
+export type VersionFirstVersionRequired = S.Schema.Type<typeof VersionFirstVersionRequired>
+
+export const PnpmFailed = S.TaggedStruct('PnpmFailed', {
+  command: S.String,
+  reason: S.String,
+})
+export type PnpmFailed = S.Schema.Type<typeof PnpmFailed>
+
+// Why a pnpm version step stops, beyond what every version step can refuse.
+export const PnpmRefusal = S.Union([
+  VersionSurfacePackageMissing,
+  VersionPnpmTooOld,
+  VersionChangelogStorageRequired,
+  VersionFirstVersionRequired,
+  PnpmFailed,
+])
+export type PnpmRefusal = S.Schema.Type<typeof PnpmRefusal>
+
 export const ChangelogFile = S.Struct({
   path: RelativePath,
   text: S.String,

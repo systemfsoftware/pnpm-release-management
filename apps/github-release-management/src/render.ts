@@ -292,8 +292,11 @@ export const renderPlan = (
       `plan-release: pending_intents=${report.pendingIntents} this_cycle=${report.thisCycle} ` +
         `deferred=${report.deferred} -> phase=${report.phase}`,
     )
-    if (report.phase === 'none') {
+    if (report.phase === 'none' && report.pendingIntents === 0) {
       yield* note('plan-release: nothing pending and nothing owed; nothing to do')
+    }
+    if (report.phase === 'none' && report.pendingIntents > 0) {
+      yield* note('plan-release: nothing owed; the version step decides whether a release PR is due')
     }
     const block = [
       `phase=${report.phase}`,
@@ -349,8 +352,18 @@ const pullRequestLines = (decision: PullRequestDecision): Effect.Effect<void, ne
 const pullRequestOutputs = (decision: PullRequestDecision, branch: GitRef): ReadonlyArray<string> =>
   Match.value(decision).pipe(
     Match.tagsExhaustive({
-      PullRequestCreated: (created) => ['outcome=created', `number=${created.number}`, `branch=${branch}`],
-      PullRequestUpdated: (updated) => ['outcome=updated', `number=${updated.number}`, `branch=${branch}`],
+      PullRequestCreated: (created) => [
+        'outcome=created',
+        'phase=version',
+        `number=${created.number}`,
+        `branch=${branch}`,
+      ],
+      PullRequestUpdated: (updated) => [
+        'outcome=updated',
+        'phase=version',
+        `number=${updated.number}`,
+        `branch=${branch}`,
+      ],
       PullRequestClosed: (closed) => ['outcome=closed', `number=${closed.number}`, `branch=${closed.branch.branch}`],
       PullRequestVacant: (vacant) => ['outcome=vacant', `branch=${vacant.branch}`],
     }),

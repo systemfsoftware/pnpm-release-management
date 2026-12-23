@@ -1,6 +1,7 @@
 import {
   type CommitSha,
   isIntentPath,
+  ledgerPathOf,
   type Member,
   type RangeCommit,
   type RelativePath,
@@ -28,7 +29,9 @@ const releaseCandidateOf = (
   const intentChanges = commit.changes.filter((change) => isIntentFile(dirs, change.path))
   if (intentChanges.some((change) => change.status !== 'deleted')) return undefined
   const consumed = intentChanges.map((change) => change.path)
-  if (!consumed.some((path) => baseIntents.includes(path))) return undefined
+  // pnpm keeps a beta's changesets until it goes stable, so there the ledger marks the release.
+  const marksLedger = commit.changes.some((change) => change.path === ledgerPathOf(dirs.head))
+  if (!marksLedger && !consumed.some((path) => baseIntents.includes(path))) return undefined
   return {
     commit: commit.sha,
     parent,

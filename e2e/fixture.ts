@@ -166,14 +166,55 @@ export const setupFixture = async (world: World): Promise<void> => {
   await publishFixture(world)
 }
 
-// The workspace fixture, plus an npm account the publish job can upload with.
-export const setupPublishingFixture = async (world: World): Promise<void> => {
-  await setupFixture(world)
+const addRegistryAccount = async (world: World): Promise<void> => {
   await world.must(
     `token=$(curl -fsS -X PUT -H 'content-type: application/json' -d '{"name":"e2e","password":"e2e-password"}' ` +
       `${REGISTRY}/-/user/org.couchdb.user:e2e | jq -er .token) && ` +
       `printf '//registry.npmjs.org/:_authToken=%s\\n' "$token" > "$HOME/.npmrc"`,
   )
+}
+
+// The workspace fixture, plus an npm account the publish job can upload with.
+export const setupPublishingFixture = async (world: World): Promise<void> => {
+  await setupFixture(world)
+  await addRegistryAccount(world)
+}
+
+const PNPM_FILES: ReadonlyArray<readonly [string, string]> = [
+  [
+    'release.jsonc',
+    `{
+  "base": "main",
+  "branch": "changeset-release/main",
+  "versioning": { "surfaces": [{ "kind": "cargo", "path": "Cargo.toml", "package": "@e2e/alpha" }] },
+  "gate": { "strategy": "paths" }
+}
+`,
+  ],
+  ['package.json', '{\n  "name": "@e2e/root",\n  "private": true,\n  "version": "1.0.0"\n}\n'],
+  ['pnpm-workspace.yaml', `${WORKSPACE}versioning:\n  changelog:\n    storage: repository\n`],
+  ['.gitignore', GITIGNORE],
+  ['.changeset/README.md', CHANGESET_README],
+  ['packages/alpha/package.json', MEMBER_MANIFEST('@e2e/alpha')],
+  [
+    'packages/beta/package.json',
+    '{\n  "name": "@e2e/beta",\n  "version": "1.0.0",\n  "dependencies": { "@e2e/alpha": "workspace:^" }\n}\n',
+  ],
+  ['Cargo.toml', '[workspace]\nmembers = ["crates/*"]\nresolver = "2"\n\n[workspace.package]\nversion = "1.0.0"\n'],
+  ['crates/core/Cargo.toml', '[package]\nname = "core"\nversion.workspace = true\nedition = "2021"\n'],
+  ['crates/core/src/lib.rs', ''],
+]
+
+// A workspace versioned by pnpm whose 1.0.0 is on npm, which is what pnpm plans the next versions from.
+export const setupPnpmFixture = async (world: World): Promise<void> => {
+  await world.must(`rm -rf ${FIXTURE} ${ORIGIN} && mkdir -p ${FIXTURE}/packages/alpha ${FIXTURE}/packages/beta`)
+  await world.must(`mkdir -p ${FIXTURE}/.changeset ${FIXTURE}/crates/core/src`)
+  await createRemote(world)
+  for (const [file, content] of PNPM_FILES) await world.write(`${FIXTURE}/${file}`, content)
+  await world.must('cargo generate-lockfile --offline', { cwd: FIXTURE })
+  await publishFixture(world)
+  await addRegistryAccount(world)
+  await world.must('pnpm publish -r --access public --no-git-checks', { cwd: FIXTURE })
 }
 
 export const headSha = async (world: World): Promise<string> =>

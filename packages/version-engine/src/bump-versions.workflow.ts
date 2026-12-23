@@ -11,7 +11,7 @@ import {
 import * as Match from 'effect/Match'
 import * as Result from 'effect/Result'
 import * as S from 'effect/Schema'
-import { BumpCommand, type ChangesetsVersioning, type SurfacesVersioning } from './bump.schema.js'
+import { BumpCommand, type SurfacesVersioning } from './bump.schema.js'
 
 export class VersionBumped extends S.TaggedClass<VersionBumped>()(
   'VersionBumped',
@@ -96,10 +96,13 @@ const surfacesCase = (command: BumpCommand, versioning: SurfacesVersioning): Bum
   })
 }
 
-const changesetsCase = (command: BumpCommand, versioning: ChangesetsVersioning): BumpCase => {
+const releasedCase = (
+  command: BumpCommand,
+  released: ReadonlyArray<{ readonly newVersion: PackageVersion }>,
+): BumpCase => {
   if (command.intentCount === 0) return NoIntentsCase.make({ pending: command.intentCount })
-  if (versioning.planned.length === 0) return OnlyNoneCase.make({ count: command.intentCount })
-  const version = highestCoreOf(versioning.planned.map((release) => release.newVersion))
+  if (released.length === 0) return OnlyNoneCase.make({ count: command.intentCount })
+  const version = highestCoreOf(released.map((release) => release.newVersion))
   if (version === undefined) return OnlyNoneCase.make({ count: command.intentCount })
   return BumpedCase.make({
     version,
@@ -110,7 +113,8 @@ const changesetsCase = (command: BumpCommand, versioning: ChangesetsVersioning):
 
 const bumpCaseOf = (command: BumpCommand): BumpCase => {
   const { versioning } = command
-  if (versioning.strategy === 'changesets') return changesetsCase(command, versioning)
+  if (versioning.strategy === 'changesets') return releasedCase(command, versioning.planned)
+  if (versioning.strategy === 'pnpm') return releasedCase(command, versioning.released)
   return surfacesCase(command, versioning)
 }
 

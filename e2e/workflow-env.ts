@@ -106,21 +106,6 @@ export const jobOutputsOf = (
     ) => [name, resolveExpressions(value, lookup)]),
   )
 
-export const callOutputsOf = (
-  workflow: Workflow,
-  jobs: Readonly<Record<string, Readonly<Record<string, string>>>>,
-): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(workflow.on.workflow_call?.outputs ?? {}).map(([name, { value }]) => [
-      name,
-      resolveExpressions(value, (expression) => {
-        const output = expression.match(/^jobs\.([\w-]+)\.outputs\.([\w-]+)$/)
-        if (output?.[1] === undefined || output[2] === undefined) return undefined
-        return jobs[output[1]]?.[output[2]]
-      }),
-    ]),
-  )
-
 const truthy = (value: string): boolean => value !== '' && value !== 'false' && value !== '0'
 
 const operandOf = (text: string, lookup: (expression: string) => string | undefined): string => {
@@ -141,6 +126,40 @@ const termHolds = (term: string, lookup: (expression: string) => string | undefi
   if (term.startsWith('!')) return !truthy(operandOf(term.slice(1).trim(), lookup))
   return truthy(operandOf(term, lookup))
 }
+
+// GitHub's `&&` and `||` yield an operand, not a boolean.
+const valueOf = (expression: string, lookup: (expression: string) => string | undefined): string => {
+  let value = ''
+  for (const alternative of expression.split('||')) {
+    for (const term of alternative.split('&&')) {
+      value = termValueOf(term.trim(), lookup)
+      if (!truthy(value)) break
+    }
+    if (truthy(value)) return value
+  }
+  return value
+}
+
+const termValueOf = (term: string, lookup: (expression: string) => string | undefined): string => {
+  if (term.includes('==') || term.includes('!=')) return String(termHolds(term, lookup))
+  return operandOf(term, lookup)
+}
+
+export const callOutputsOf = (
+  workflow: Workflow,
+  jobs: Readonly<Record<string, Readonly<Record<string, string>>>>,
+): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(workflow.on.workflow_call?.outputs ?? {}).map(([name, { value }]) => [
+      name,
+      resolveExpressions(value, (expression) =>
+        valueOf(expression, (operand) => {
+          const output = operand.match(/^jobs\.([\w-]+)\.outputs\.([\w-]+)$/)
+          if (output?.[1] === undefined || output[2] === undefined) return undefined
+          return jobs[output[1]]?.[output[2]] ?? ''
+        })),
+    ]),
+  )
 
 const expressionOf = (condition: string): string => condition.trim().replace(/^\$\{\{\s*([\s\S]*?)\s*\}\}$/, '$1')
 
