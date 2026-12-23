@@ -107,7 +107,9 @@ updates:
         update-types: ["major"]
 
   - package-ecosystem: "nix"
-    directory: "/"
+    directories:
+      - "/"
+      - "/nix"
     schedule:
       interval: weekly
       day: monday

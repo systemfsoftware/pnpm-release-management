@@ -37,31 +37,7 @@
       iplFor = system: importPnpmLock.legacyPackages.${system};
     in
     {
-      # Every tarball is its own fixed-output fetch keyed by the lockfile's own
-      # `integrity`; callers pass no store hash.
-      lib.mkPnpmWorkspacePackages = args:
-        let
-          ipl = iplFor args.pkgs.stdenv.hostPlatform.system;
-        in
-        (import ./nix/lib/pnpm-workspace-packages.nix) (
-          { inherit (ipl) iplConfigHook; } // args
-        );
-
-      # The store a consumer's sandbox installs from: the lockfile's registry
-      # packages plus the workspace tarballs it names as `file:` dependencies,
-      # passed as `files` (directory relative to src -> derivation of *.tgz).
-      # `lockFile` and `workspaceFile` are read at evaluation; pass them apart
-      # from src when src is itself a derivation.
-      lib.mkPnpmConsumerStore = { pkgs, src, pname ? "consumer", pnpm ? pkgs.pnpm_12, files ? { }, lockFile ? src + "/pnpm-lock.yaml", workspaceFile ? if pkgs.lib.isDerivation src then null else src + "/pnpm-workspace.yaml" }:
-        (import ./nix/lib/pnpm-store.nix {
-          inherit pkgs src pname pnpm files lockFile workspaceFile;
-          inherit (iplFor pkgs.stdenv.hostPlatform.system) iplConfigHook;
-        }).store;
-
-      # The tarballs of producer flakes, whole, for a consumer's `files` and its
-      # host install. No package is named by hand: see README, "Take a
-      # producer's packages".
-      lib.mkProducerTarballs = args: import ./nix/lib/producer-tarballs.nix args;
+      lib = import ./nix/lib { inherit importPnpmLock; };
 
       packages = forEachSystem (pkgs:
         let
@@ -449,46 +425,19 @@
             };
         });
 
-      devShells = forEachSystem (pkgs: {
-        # Only tools that do not build this repository's source: holding the release apps, the sandbox or the pnpm
-        # store here rebuilt them before every command after any edit (see docs/solutions/build-errors/
-        # default-dev-shell-rebuilt-the-release-apps.md). They live in `apps`.
-        default = pkgs.mkShell {
-          packages = [
-            dprint.packages.${pkgs.stdenv.hostPlatform.system}.default
-            self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker
-            pkgs.nodejs_26
-            pkgs.pnpm_11
-            pkgs.deno
-            bend.packages.${pkgs.stdenv.hostPlatform.system}.default
-          ];
-        };
-
-        # The repository's own builds, for local use and for sandbox.yml. They compile this repository's source, so
-        # entering this shell after an edit rebuilds them; nothing that runs on every check belongs in it.
-        apps = pkgs.mkShell {
-          packages = [
-            self.packages.${pkgs.stdenv.hostPlatform.system}.sandbox
-            self.packages.${pkgs.stdenv.hostPlatform.system}.release-tools
-            pkgs.nodejs_26
-            pkgs.pnpm_11
-          ];
-          SANDBOX_PNPM_STORE = self.packages.${pkgs.stdenv.hostPlatform.system}.pnpm-store;
-        };
-
-        # The shell CI's checks run in: only the tools they spawn. The release apps, the sandbox's pnpm store and the
-        # Bend kernel are built from this repository's source or compiled, so a change would rebuild them on every
-        # run, and no check runs them.
-        ci = pkgs.mkShell {
-          packages = [
-            pkgs.git
-            dprint.packages.${pkgs.stdenv.hostPlatform.system}.default
-            self.packages.${pkgs.stdenv.hostPlatform.system}.comment-checker
-            pkgs.nodejs_26
-            pkgs.pnpm_11
-            pkgs.deno
-          ];
-        };
-      });
+      devShells = forEachSystem (pkgs:
+        import ./nix/shells.nix { inherit pkgs dprint comment-checker bend; } // {
+          # The repository's own builds, for local use and for sandbox.yml. They compile this repository's source, so
+          # entering this shell after an edit rebuilds them; nothing that runs on every check belongs in it.
+          apps = pkgs.mkShell {
+            packages = [
+              self.packages.${pkgs.stdenv.hostPlatform.system}.sandbox
+              self.packages.${pkgs.stdenv.hostPlatform.system}.release-tools
+              pkgs.nodejs_26
+              pkgs.pnpm_11
+            ];
+            SANDBOX_PNPM_STORE = self.packages.${pkgs.stdenv.hostPlatform.system}.pnpm-store;
+          };
+        });
     };
 }

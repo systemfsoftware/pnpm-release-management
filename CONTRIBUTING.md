@@ -5,12 +5,18 @@
 Enter the dev shell — it provides `node`, `pnpm`, `deno` and `dprint`:
 
 ```bash
-direnv allow      # or: nix develop
+direnv allow      # or: nix develop path:./nix
 pnpm install --frozen-lockfile
 ```
 
 `pnpm install` runs `prepare`, which installs the `.husky/` hooks, so the
 gates below run for you rather than only in CI.
+
+`path:./nix` is the dev shell's own flake: Nix re-reads it only when a file
+under `nix/` changes. A bare `nix develop` gives the same shell from the root
+flake, which re-evaluates after an edit anywhere in the repository. `nix/` has
+its own lock, so update both (`nix flake update` and
+`nix flake update --flake path:./nix`); Dependabot covers both directories.
 
 The shell keeps out everything built from this repository's source, so an edit
 never rebuilds it before a command. The release CLIs and the sandbox are such
@@ -126,8 +132,8 @@ workflow annotation and exit 1.
 
 ## Install, build, test and package
 
-Enter the dev shell (`direnv allow`, or `nix develop`) for node, pnpm and
-deno, then:
+Enter the dev shell (`direnv allow`, or `nix develop path:./nix`) for node, pnpm
+and deno, then:
 
 | Command             | What it runs                                             |
 | ------------------- | -------------------------------------------------------- |

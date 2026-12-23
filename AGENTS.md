@@ -18,7 +18,8 @@ Releases and npm publishes, driven by repository state on every push. Other repo
 
 ## Commands
 
-Run everything inside the dev shell (`direnv allow` or `nix develop`).
+Run everything inside the dev shell: `direnv allow` once per checkout, then `direnv exec . <command>`, or
+`nix develop path:./nix --command <command>`. A bare `nix develop` re-evaluates after every edit.
 
 | Command                                      | What it does                                          |
 | -------------------------------------------- | ----------------------------------------------------- |
