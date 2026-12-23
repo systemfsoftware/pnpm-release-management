@@ -16,10 +16,10 @@ and is not `private: true`, and its member directory is `.`.
 | `branch`                        | required                    | branch the release PR is opened from                                        |
 | `changesetDir`                  | `.changeset`                | where pending intents live                                                  |
 | `changelogDir`                  | `<changesetDir>/changelogs` | `registry` storage: where generated per-package changelogs are parked       |
-| `versioning.strategy`           | required                    | `surfaces` or `changesets`                                                  |
+| `versioning.strategy`           | pnpm                        | `surfaces` or `changesets`; omit it to let pnpm version                     |
 | `versioning.manifest`           | —                           | `surfaces`: the JSON manifest that owns the version                         |
 | `versioning.changelog`          | —                           | `surfaces`: the root changelog that receives the release summary            |
-| `versioning.surfaces[]`         | —                           | `surfaces`: additional files rewritten on every bump                        |
+| `versioning.surfaces[]`         | `[]`                        | additional files rewritten on every bump                                    |
 | `gate.strategy`                 | required                    | `turbo` (a task graph decides) or `paths` without a root Turbo config       |
 | `gate.task`                     | `build`                     | `turbo`: the task whose inputs decide the changed packages                  |
 | `distribution.launcherManifest` | —                           | required only for repositories that ship platform packages                  |
@@ -35,12 +35,12 @@ phase reads that file.
 
 A surface is one of:
 
-| `kind`  | Fields                                                          | Example           |
-| ------- | --------------------------------------------------------------- | ----------------- |
-| `json`  | `path`                                                          | `package.json`    |
-| `toml`  | `path` or `glob`, `header` (`[package]`, `[workspace.package]`) | `Cargo.toml`      |
-| `cargo` | `path`, optional `package`                                      | `Cargo.toml`      |
-| `nix`   | `path`                                                          | `nix/version.nix` |
+| `kind`  | Fields                                                                              | Example           |
+| ------- | ----------------------------------------------------------------------------------- | ----------------- |
+| `json`  | `path`, optional `package`                                                          | `package.json`    |
+| `toml`  | `path` or `glob`, `header` (`[package]`, `[workspace.package]`), optional `package` | `Cargo.toml`      |
+| `cargo` | `path`, optional `package`                                                          | `Cargo.toml`      |
+| `nix`   | `path`, optional `package`                                                          | `nix/version.nix` |
 
 `surfaces` versioning bumps the manifest, rewrites the version in every declared
 surface, and appends the release summary to the root changelog. `changesets`
@@ -55,6 +55,33 @@ workspace-member entry in the sibling `Cargo.lock` (registry and git
 dependencies carry a `source` line and are left alone). Its optional `package`
 names the workspace package whose bumped version the Cargo workspace follows;
 it is required under `changesets` versioning, where there is no single version.
+
+## Versioning with pnpm
+
+Leave out `versioning.strategy` and pnpm plans the versions, writes each
+package's `CHANGELOG.md`, records the consumed changesets in
+`.changeset/ledger.yaml` and deletes them.
+
+```jsonc
+"versioning": {
+  "surfaces": [{ "kind": "cargo", "path": "Cargo.toml", "package": "my-cli" }]
+}
+```
+
+The version step refuses, leaving the tree as it was, unless:
+
+- the `pnpm` on `PATH` is 12.9.0 or newer;
+- `pnpm-workspace.yaml` sets `versioning.changelog.storage: repository`;
+- every surface names the `package` whose version it follows;
+- no changeset bumps a public package still at `0.0.0`. Publish its first
+  version, then add changesets for it.
+
+pnpm reads published versions from the npm registry, so the step needs to reach
+it. The changeset check judges the release commit by its contents: each new
+version has a ledger entry or depends on a package that has one, and nothing but
+versions, changelogs, the ledger and the surfaces differs. It does not run pnpm
+again, so it takes the version numbers, changelog text and ledger entries as
+committed; review those in the release pull request.
 
 `paths` classifies a change by the member directory it touches, so it is for
 repositories without a root Turbo config. When the root holds `turbo.json` or

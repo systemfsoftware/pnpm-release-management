@@ -1,5 +1,6 @@
 import { ChangesetsPortLive } from '@systemfsoftware/changesets-adapter'
 import { resolveWorkspaceRoot } from '@systemfsoftware/cli-adapter'
+import { PnpmPortLive } from '@systemfsoftware/pnpm-adapter'
 import { RelativePath, type ReleaseConfig, ReleaseConfigStore, type RepoRoot } from '@systemfsoftware/release-language'
 import {
   type PinRootManifestInput,
@@ -63,6 +64,7 @@ export const storesOf = (workspace: Workspace) =>
     SurfaceStoreLive(workspace.root),
     ChangelogStoreLive(workspace.root),
     ChangesetsPortLive({ root: workspace.root, base: workspace.release.base }),
+    PnpmPortLive(workspace.root),
     ChangesetStoreLive({ root: workspace.root, changesetDir: workspace.release.changesetDir }),
   )
 
@@ -73,7 +75,7 @@ export const syncRequestOf = (
 ): SyncInput => {
   const targets = versionTargetsOf(release)
   return {
-    strategy: release.versioning.strategy,
+    strategy: release.versioning.strategy ?? 'pnpm',
     action,
     version,
     manifest: targets.manifest,

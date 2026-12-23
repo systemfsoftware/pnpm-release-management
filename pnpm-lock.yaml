@@ -239,6 +239,9 @@ importers:
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
         version: 6.0.1(effect@4.0.0-rc.112)
+      '@systemfsoftware/pnpm-adapter':
+        specifier: workspace:*
+        version: link:../../packages/pnpm-adapter
       '@systemfsoftware/release-language':
         specifier: workspace:*
         version: link:../../packages/release-language
@@ -571,6 +574,37 @@ importers:
       '@systemfsoftware/workspace-adapter':
         specifier: workspace:*
         version: link:../workspace-adapter
+      '@types/node':
+        specifier: ^26
+        version: 26.6.11
+      rimraf:
+        specifier: ^6.1.4
+        version: 6.1.4
+      tsdown:
+        specifier: ^0.23.7
+        version: 0.23.8(typescript@7.1.0-beta)
+      typescript:
+        specifier: 7.1.0-beta
+        version: 7.1.0-beta
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.2.2(@types/node@26.6.11)(jiti@2.6.1)(yaml@2.9.1))
+
+  packages/pnpm-adapter:
+    dependencies:
+      '@systemfsoftware/process-adapter':
+        specifier: workspace:*
+        version: link:../process-adapter
+      '@systemfsoftware/release-language':
+        specifier: workspace:*
+        version: link:../release-language
+      effect:
+        specifier: ^4.0.0-rc.112
+        version: 4.0.0-rc.112
+    devDependencies:
+      '@systemfsoftware/tsconfig':
+        specifier: ^2.3.0
+        version: 2.3.1
       '@types/node':
         specifier: ^26
         version: 26.6.11

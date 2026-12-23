@@ -53,8 +53,12 @@ on:
         default: false
     outputs:
       phase:
-        description: the phase the plan derived (release, version or none; empty when plan failed)
-        value: ${{ jobs.plan.outputs.phase }}
+        description: >-
+          release when the plan found a version to release, else version when reconcile opened or updated the release
+          PR, else what the plan derived (version or none); empty when plan failed
+        value: >-
+          ${{ jobs.plan.outputs.phase == 'release' && 'release' || jobs.reconcile.outputs.phase ||
+          jobs.plan.outputs.phase }}
       this_cycle:
         description: how many members carry a version with no tag yet (0 when nothing is to be released)
         value: ${{ jobs.plan.outputs.this_cycle }}
@@ -287,6 +291,8 @@ jobs:
       always() && needs.plan.outputs.phase != '' &&
       needs.publish.result != 'failure' && needs.publish.result != 'cancelled' &&
       needs.release.result != 'failure' && needs.release.result != 'cancelled'
+    outputs:
+      phase: ${{ steps.pr.outputs.phase }}
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 60
     concurrency:

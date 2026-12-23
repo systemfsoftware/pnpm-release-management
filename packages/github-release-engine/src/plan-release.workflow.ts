@@ -36,6 +36,7 @@ export class PlanCommand extends S.TaggedClass<PlanCommand>()('PlanCommand', {
   unknownDeferred: S.Array(PackageName),
   members: S.Array(PackageName),
   legacy: S.Array(LegacyRelease),
+  plannedByPnpm: S.Boolean,
 }) {}
 
 const UnknownDeferredCase = S.TaggedStruct('UnknownDeferred', {
@@ -56,7 +57,8 @@ const planCaseOf = (command: PlanCommand): PlanCase => {
   if (firstOwed !== undefined) {
     return OwedCase.make({ cycle: [firstOwed, ...restOwed] })
   }
-  if (command.pending > 0) {
+  // With pnpm, only its version step knows whether changesets still ask for a release.
+  if (command.pending > 0 && !command.plannedByPnpm) {
     return PendingCase.make({ pending: command.pending, cycle: [...command.cycle] })
   }
   return SettledCase.make({ pending: command.pending, cycle: command.cycle.length })

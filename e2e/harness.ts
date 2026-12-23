@@ -32,7 +32,7 @@ const WORKFLOW_REPOSITORY = 'systemfsoftware/pnpm-release-management'
 const WORKFLOW_SHA = 'feedfacefeedfacefeedfacefeedfacefeedface'
 const CALLER_LOCK_REV = '0449f15b2db9602a1dfe58bee2598adca2a726ed'
 
-const RUNNER_BIN = '/opt/runner-bin'
+export const RUNNER_BIN = '/opt/runner-bin'
 const STEP_DIR = '/tmp/steps'
 const WORKFLOW_RELEASE_TOOLS = '/tmp/workflow-release-tools'
 const CALLER_DEVSHELL_BIN = '/tmp/caller-devshell/bin'

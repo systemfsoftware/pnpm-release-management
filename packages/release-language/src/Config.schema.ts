@@ -57,6 +57,7 @@ export type ConfigField = S.Schema.Type<typeof ConfigField>
 export const JsonSurface = S.Struct({
   kind: S.Literal('json'),
   path: RelativePath,
+  package: S.optional(PackageName),
 })
 export type JsonSurface = S.Schema.Type<typeof JsonSurface>
 
@@ -65,6 +66,7 @@ export const TomlSurface = S.Struct({
   path: S.optional(RelativePath),
   glob: S.optional(GlobPattern),
   header: S.optional(TomlHeader),
+  package: S.optional(PackageName),
 })
 export type TomlSurface = S.Schema.Type<typeof TomlSurface>
 
@@ -78,6 +80,7 @@ export type CargoSurface = S.Schema.Type<typeof CargoSurface>
 export const NixSurface = S.Struct({
   kind: S.Literal('nix'),
   path: RelativePath,
+  package: S.optional(PackageName),
 })
 export type NixSurface = S.Schema.Type<typeof NixSurface>
 
@@ -100,7 +103,16 @@ export const ChangesetsVersioning = S.Struct({
 })
 export type ChangesetsVersioning = S.Schema.Type<typeof ChangesetsVersioning>
 
-export const Versioning = S.Union([SurfacesVersioning, ChangesetsVersioning])
+// pnpm plans and writes versions. It is chosen by naming no strategy, so a mistyped one is refused.
+export const PnpmVersioning = S.Struct({
+  strategy: S.optionalKey(S.Never),
+  surfaces: S.Array(VersionSurface).pipe(
+    S.withDecodingDefault(Effect.succeed([])),
+  ),
+})
+export type PnpmVersioning = S.Schema.Type<typeof PnpmVersioning>
+
+export const Versioning = S.Union([SurfacesVersioning, ChangesetsVersioning, PnpmVersioning])
 export type Versioning = S.Schema.Type<typeof Versioning>
 
 export const TurboGate = S.Struct({

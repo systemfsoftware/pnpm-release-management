@@ -1,3 +1,5 @@
 export { ChangeEvidenceLive } from './ChangeEvidenceLive.js'
+export { changesBetween, fileAt } from './history-io.js'
 export { ProcessLive } from './ProcessLive.js'
-export { inWorktreeAt, stagedDivergence } from './release-tree.js'
+export { type ProcessFault, type ProcessOutcome, type ProcessRequest, runProcess } from './ProcessRun.js'
+export { inWorktreeAt, stagedDivergence, takeFrom } from './release-tree.js'
