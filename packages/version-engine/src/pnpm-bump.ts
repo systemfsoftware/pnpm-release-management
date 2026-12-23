@@ -2,15 +2,11 @@ import { Cell } from '@systemfsoftware/effect-cell-types'
 import {
   ChangesetStore,
   Count,
-  type IntentRefusal,
   type Member,
   memberChangelogPathOf,
-  type MemberRefusal,
   PnpmPort,
-  type PnpmRefusal,
   RelativePath,
   SurfaceStore,
-  type VersionRefusal,
   WorkspaceStore,
 } from '@systemfsoftware/release-language'
 import { Effect } from 'effect'
@@ -105,5 +101,3 @@ const apply = (output: Result.Result<PnpmAdmission, PnpmRefused>, command: PnpmA
 const pnpmApplyCell = Cell.layer({ read: readAdmission, decide: admitPnpm, write: apply })
 
 export const pnpmBumpCell = Cell.andThen(pnpmApplyCell, pnpmRecordCell)
-
-export type PnpmBumpRefusal = IntentRefusal | MemberRefusal | VersionRefusal | PnpmRefusal | S.SchemaError
