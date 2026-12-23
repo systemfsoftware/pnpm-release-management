@@ -2,12 +2,20 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node'
 import { program, ReporterLive } from '@systemfsoftware/cli-adapter'
 import { Cell } from '@systemfsoftware/effect-cell-types'
 import { channelOf } from '@systemfsoftware/release-language'
-import { bumpCell, bumpInputOf, pinRootManifestCell, pnpmBumpCell, syncCell } from '@systemfsoftware/version-engine'
+import {
+  bumpCell,
+  bumpInputOf,
+  pinRootManifestCell,
+  pnpmBumpCell,
+  pnpmSurfaceCheckCell,
+  syncCell,
+} from '@systemfsoftware/version-engine'
 import { ReleaseConfigStoreLive } from '@systemfsoftware/workspace-adapter'
 import { Effect, Layer, Option, Result } from 'effect'
 import { Argument, Command, Flag } from 'effect/unstable/cli'
 import { pinRequestOf, storesOf, syncRequestOf, syncWorkspaceOf, workspaceOf } from './boundary.js'
 import {
+  renderPackageCheck,
   renderPinDecision,
   renderRefusal,
   renderSyncDecision,
@@ -40,10 +48,19 @@ const runSync = (flags: {
       workspace.action,
       Option.getOrUndefined(flags.version),
     )
+    if (request.strategy === 'pnpm' && request.action === 'check') {
+      return yield* Effect.flatMap(
+        Cell.run(Cell.provide(pnpmSurfaceCheckCell, storesOf(workspace)), request),
+        renderPackageCheck,
+      )
+    }
     const outcome = yield* Cell.run(Cell.provide(syncCell, storesOf(workspace)), request).pipe(
       Effect.result,
     )
-    return { manifest: request.manifest.file, outcome }
+    return yield* Result.match(outcome, {
+      onFailure: (refusal) => renderSyncRefusal(refusal, request.manifest.file),
+      onSuccess: renderSyncDecision,
+    })
   })
 
 const runPin = (flags: {
@@ -73,15 +90,7 @@ const sync = Command.make('sync', {
   subcommand: Argument.string('subcommand').pipe(Argument.optional),
   version: Argument.string('version').pipe(Argument.optional),
   config: configFlag,
-}, (flags) =>
-  Effect.matchEffect(runSync(flags), {
-    onFailure: renderRefusal,
-    onSuccess: ({ manifest, outcome }) =>
-      Result.match(outcome, {
-        onFailure: (refusal) => renderSyncRefusal(refusal, manifest),
-        onSuccess: renderSyncDecision,
-      }),
-  }))
+}, (flags) => runSync(flags).pipe(Effect.catch(renderRefusal)))
 
 const syncRoot = Command.make('sync-root', {
   manifest: Flag.string('manifest').pipe(Flag.optional),
