@@ -192,14 +192,12 @@ export interface GateRun {
   readonly strategy?: 'paths' | 'turbo'
   readonly skipLiveness?: boolean
   readonly deleted?: ReadonlyArray<string>
-  readonly refusePrereleases?: boolean
-  readonly rootManifest?: string
 }
 
 export const gateReport = (run: GateRun) =>
   Cell.run(
     Cell.provide(Layer.mergeAll(
-      fakeWorkspaceStore(run.members, run.rootManifest),
+      fakeWorkspaceStore(run.members),
       fakeChangesetStore({ intents: liveIntentsOf(treeAt(run.history, shaOf(headOf(run.history)))) }).layer,
       evidenceOf(run.history, run.turbo, run.deleted ?? []),
       replayOf(run.history),
@@ -212,7 +210,6 @@ export const gateReport = (run: GateRun) =>
       strategy: run.strategy ?? 'paths',
       task: undefined,
       skipLiveness: run.skipLiveness,
-      refusePrereleases: run.refusePrereleases,
     },
   )
 
