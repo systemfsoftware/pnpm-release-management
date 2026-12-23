@@ -13,6 +13,7 @@ import {
   type PathChange,
   type RangeCommit,
   RelativePath,
+  ReleaseComparisonPort,
   ReleaseConfig,
   ReleaseConfigStore,
   ReleaseReplayPort,
@@ -153,6 +154,12 @@ const replayOf = (history: FakeHistory) =>
     },
   })
 
+const comparisonOf = () =>
+  Layer.succeed(ReleaseComparisonPort, {
+    compare: () =>
+      Effect.succeed({ _tag: 'ReleaseUncheckable' as const, reason: 'the fake history has no release tags' }),
+  })
+
 const configStore = Layer.succeed(ReleaseConfigStore, {
   loadConfig: () => Effect.die(new Error('FakeHistory: loadConfig is not used by the gate')),
   parseConfig: (text) => {
@@ -201,6 +208,7 @@ export const gateReport = (run: GateRun) =>
       fakeChangesetStore({ intents: liveIntentsOf(treeAt(run.history, shaOf(headOf(run.history)))) }).layer,
       evidenceOf(run.history, run.turbo, run.deleted ?? []),
       replayOf(run.history),
+      comparisonOf(),
       configStore,
     ))(gateChangesCell),
     {

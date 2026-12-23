@@ -15,8 +15,10 @@ import {
   Intent,
   Member,
   PackageName,
+  PackageWaiverEvidence,
   RelativePath,
   ReleaseCheck,
+  type ReleaseDiffers,
   TurboComparison,
   type TurboRun,
   type TurboTask,
@@ -42,6 +44,7 @@ export class GateCommand extends S.TaggedClass<GateCommand>()('GateCommand', {
   turbo: S.optional(TurboComparison),
   skipLiveness: S.optional(S.Boolean),
   prereleasesOnBase: S.optional(S.Array(S.String)),
+  waivers: S.Array(PackageWaiverEvidence),
 }) {}
 
 export class ChangesVacant extends S.TaggedClass<ChangesVacant>()('ChangesVacant', {
@@ -110,8 +113,17 @@ const unreplayed = (check: ReleaseCheck): boolean =>
 const unreplayableOf = (command: GateCommand): Refused =>
   firstRefused(command.checks.filter((check) => !check.candidate.intentOnly && unreplayed(check)), replayRefusalOf)
 
-const divergedOf = (command: GateCommand): Refused =>
-  firstRefused(command.checks.filter((check) => !check.candidate.intentOnly), replayRefusalOf)
+const divergedOf = (command: GateCommand): Refused => {
+  const revertLike = (check: ReleaseCheck): boolean => {
+    if (check.candidate.intentOnly || check.releaseLike) return false
+    if (!divergentOutcomeOf(check)) return false
+    return packagesNamedBy(command.baseIntents, check.candidate.consumed).length > 0
+  }
+  return firstRefused(
+    command.checks.filter((check) => !check.candidate.intentOnly && !revertLike(check)),
+    replayRefusalOf,
+  )
+}
 
 const staleOf = (command: GateCommand): Refused =>
   firstRefused(command.checks.filter(verified), (check): Refused => {
@@ -144,17 +156,134 @@ const bumpsFor = (
 ): ReadonlyArray<Bump> =>
   intents.flatMap((intent) => (intent.packages ?? []).filter((entry) => entry.name === name).map((entry) => entry.bump))
 
-const droppedOf = (command: GateCommand): Refused => {
-  const consumed = command.checks.filter(verified).flatMap((check) => check.candidate.consumed)
-  const pending = command.baseIntents.filter((intent) => !consumed.includes(intent.path))
+const pendingBaseIntentsOf = (
+  checks: ReadonlyArray<ReleaseCheck>,
+  baseIntents: ReadonlyArray<BaseIntent>,
+): ReadonlyArray<BaseIntent> => {
+  const consumed = checks.filter(verified).flatMap((check) => check.candidate.consumed)
+  return baseIntents.filter((intent) => !consumed.includes(intent.path))
+}
+
+const droppedCandidatesOf = (
+  checks: ReadonlyArray<ReleaseCheck>,
+  baseIntents: ReadonlyArray<BaseIntent>,
+  intents: ReadonlyArray<Intent>,
+): ReadonlyArray<{
+  readonly package: PackageName
+  readonly pending: Bump
+  readonly remaining: Bump | undefined
+  readonly intents: ReadonlyArray<RelativePath>
+}> => {
+  const pending = pendingBaseIntentsOf(checks, baseIntents)
   const names = [...unique(pending.flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)))].sort()
-  const dropped = names.flatMap((name): ReadonlyArray<DroppedRelease> => {
+  return names.flatMap((name) => {
     const owed = highest(bumpsFor(name, pending)) ?? 'none'
-    const remaining = highest(bumpsFor(name, command.intents))
+    const remaining = highest(bumpsFor(name, intents))
     if (BUMP_RANK[remaining ?? 'none'] >= BUMP_RANK[owed]) return []
-    const intents = pending.filter((intent) => bumpsFor(name, [intent]).length > 0).map((intent) => intent.path)
-    return [{ package: name, pending: owed, remaining, intents }]
+    const carrying = pending.filter((intent) => bumpsFor(name, [intent]).length > 0).map((intent) => intent.path)
+    return [{ package: name, pending: owed, remaining, intents: carrying }]
   })
+}
+
+const packagesNamedBy = (
+  baseIntents: ReadonlyArray<BaseIntent>,
+  paths: ReadonlyArray<RelativePath>,
+): ReadonlyArray<PackageName> =>
+  [
+    ...unique(
+      baseIntents
+        .filter((intent) => paths.includes(intent.path))
+        .flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)),
+    ),
+  ].sort()
+
+const releaseTagOf = (name: PackageName, version: string): string => `${name}@v${version}`
+
+const divergentOutcomeOf = (check: ReleaseCheck): boolean =>
+  Match.value(check.outcome).pipe(
+    Match.tag('ReleaseReplayed', (outcome) => outcome.divergent.length > 0),
+    Match.tag('ReleaseUnreplayed', () => false),
+    Match.exhaustive,
+  )
+
+const waiverEvidenceOf = (command: GateCommand, name: PackageName): PackageWaiverEvidence | undefined =>
+  command.waivers.find((entry) => entry.package === name)
+
+const conditionFourFailureOf = (command: GateCommand, name: PackageName): string | undefined => {
+  const remaining = highest(bumpsFor(name, command.intents)) ?? 'none'
+  const pending = pendingBaseIntentsOf(command.checks, command.baseIntents)
+  const livePaths = command.intents.map((intent) => intent.path)
+  const highDropped: Array<string> = []
+  for (const intent of pending) {
+    const owed = highest(bumpsFor(name, [intent])) ?? 'none'
+    if (BUMP_RANK[owed] <= BUMP_RANK[remaining]) continue
+    if (livePaths.includes(intent.path)) {
+      return `changeset ${intent.path} survives and owes ${name} ${owed}, more than the live intents carry (${remaining})`
+    }
+    highDropped.push(`${intent.path} (${owed})`)
+  }
+  if (highDropped.length > 1) {
+    return `changesets dropped without a release owe ${name} more than the live intents carry (${remaining}): ${
+      highDropped.join(', ')
+    }`
+  }
+  return undefined
+}
+
+const differsText = (comparison: ReleaseDiffers): string => {
+  const parts: Array<string> = []
+  if (comparison.files.length > 0) parts.push(`files differ from the tag: ${comparison.files.join(', ')}`)
+  if (comparison.manifest.length > 0) {
+    parts.push(`runtime manifest differs from the tag: ${comparison.manifest.join('; ')}`)
+  }
+  if (comparison.outside.length > 0) {
+    parts.push(`outside files that reach the tarball differ from the tag: ${comparison.outside.join(', ')}`)
+  }
+  return parts.join('; ')
+}
+
+const waiverFailureOf = (command: GateCommand, name: PackageName): string | undefined => {
+  const evidence = waiverEvidenceOf(command, name)
+  if (evidence === undefined) return 'the package was not checked against its release tag'
+  if (evidence.prerelease) return `current version ${evidence.version} is a prerelease`
+  const comparison = evidence.comparison
+  if (comparison === undefined) {
+    return `published contents were not compared with tag ${releaseTagOf(name, evidence.version)}`
+  }
+  return Match.value(comparison).pipe(
+    Match.tag(
+      'ReleaseTagUnavailable',
+      (unavailable) => `tag ${unavailable.tag} is missing or unreachable: ${unavailable.reason}`,
+    ),
+    Match.tag(
+      'ReleaseUncheckable',
+      (uncheckable) =>
+        `published contents cannot be checked against tag ${
+          releaseTagOf(name, evidence.version)
+        }: ${uncheckable.reason}`,
+    ),
+    Match.tag('ReleaseDiffers', (differs) => differsText(differs)),
+    Match.tag('ReleaseIdentical', () => conditionFourFailureOf(command, name)),
+    Match.exhaustive,
+  )
+}
+
+const waivedSetOf = (command: GateCommand): ReadonlyArray<PackageName> =>
+  unique(
+    command.waivers
+      .filter((entry) => waiverFailureOf(command, entry.package) === undefined)
+      .map((entry) => entry.package),
+  )
+
+const droppedOf = (command: GateCommand): Refused => {
+  const waived = waivedSetOf(command)
+  const dropped = droppedCandidatesOf(command.checks, command.baseIntents, command.intents).flatMap(
+    (entry): ReadonlyArray<DroppedRelease> => {
+      if (waived.includes(entry.package)) return []
+      const reason = waiverFailureOf(command, entry.package) ?? 'the package was not checked against its release tag'
+      return [{ ...entry, reason }]
+    },
+  )
   const [first, ...rest] = dropped
   if (first === undefined) return undefined
   return Result.fail({ _tag: 'GateReleaseDropped', dropped: [first, ...rest] })
@@ -274,7 +403,11 @@ const turboViewOf = (
 
 const packageViewOf = (command: GateCommand): PackageView => {
   const facts = factsOf(command)
-  const publishable = command.members.filter((member) => member.publishable).map((member) => member.name).sort()
+  const waived = waivedSetOf(command)
+  const publishable = command.members
+    .filter((member) => member.publishable && !waived.includes(member.name))
+    .map((member) => member.name)
+    .sort()
   if (command.turbo === undefined) return pathsViewOf(publishable, facts)
   return turboViewOf(publishable, facts, command.turbo)
 }

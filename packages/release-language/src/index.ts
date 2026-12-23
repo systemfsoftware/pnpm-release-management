@@ -64,6 +64,7 @@ export {
   GateReleaseStale,
   GateReleaseUnreplayable,
   GateUnknownPackage,
+  PackageWaiverEvidence,
   PathChange,
   PathsGateUnderTurbo,
   ProcessUnobservable,
@@ -71,7 +72,12 @@ export {
   RangeCommit,
   ReleaseCandidate,
   ReleaseCheck,
+  ReleaseComparison,
+  ReleaseDiffers,
+  ReleaseIdentical,
   ReleaseReplayed,
+  ReleaseTagUnavailable,
+  ReleaseUncheckable,
   ReleaseUnreplayed,
   ReplayOutcome,
   TurboComparison,
@@ -143,6 +149,7 @@ export {
   PullRequestUnversioned,
   ReleaseLabel,
 } from './PullRequest.schema.js'
+export { ReleaseComparisonPort } from './ReleaseComparisonPort.js'
 export { ReleaseConfigStore } from './ReleaseConfigStore.js'
 export { ReleaseReplayPort } from './ReleaseReplayPort.js'
 export {
