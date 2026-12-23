@@ -16,6 +16,7 @@ import {
 } from '@systemfsoftware/release-language'
 import { Effect } from 'effect'
 import * as Match from 'effect/Match'
+import * as Option from 'effect/Option'
 import * as Result from 'effect/Result'
 import * as S from 'effect/Schema'
 import {
@@ -37,6 +38,7 @@ export const PullRequestRequest = Wire.wire({
   labels: Wire.mint(S.Array(ReleaseLabel)),
   changelogDir: Wire.mint(RelativePath),
   rootChangelog: Wire.mint(S.optional(RelativePath)),
+  pnpmLedger: Wire.mint(S.optional(RelativePath)),
 })
 
 interface BodyScan {
@@ -78,7 +80,8 @@ const read = (
     const changes = yield* git.trackedChanges()
     const storage = yield* workspace.changelogStorage()
     const members = yield* workspace.listMembers()
-    const created = releaseCreatedPaths(storage, request.changelogDir, members, request.rootChangelog)
+    const changelogs = releaseCreatedPaths(storage, request.changelogDir, members, request.rootChangelog)
+    const created = [...changelogs, ...Option.toArray(Option.fromNullishOr(request.pnpmLedger))]
     const slug = yield* git.repoSlug()
     const existing = yield* forge.openPullRequest(slug, request.branch)
     const body = yield* readBody(workspace, request.body, request.bodyFile)
@@ -95,6 +98,7 @@ const read = (
       slug,
       remote,
       labels: [...request.labels],
+      plannedByPnpm: request.pnpmLedger !== undefined,
     })
   })
 

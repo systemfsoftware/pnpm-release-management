@@ -22,6 +22,7 @@ export {
   Gate,
   LegacyTags,
   LegacyTagTemplate,
+  PnpmVersioning,
   PrTitle,
   ReleaseConfig,
   SurfacesVersioning,
@@ -94,6 +95,7 @@ export {
 } from './Intent.schema.js'
 export { isIntentFileName, isIntentPath, normalChangesetDir, parseIntentDocument } from './IntentDocument.js'
 export {
+  ledgerPathOf,
   memberChangelogPathOf,
   parkedChangelogOf,
   releaseCreatedPaths,
@@ -110,6 +112,7 @@ export {
 } from './NewIntent.schema.js'
 export { manifestVersionErrorOf } from './PackageManifest.js'
 export { CycleEntry, PlanCapturedMalformed, PlanDeferredUnknown, PlanRefusal } from './Plan.schema.js'
+export { PnpmPort } from './PnpmPort.js'
 export { ProcessPort } from './ProcessPort.js'
 export {
   BranchDeleted,
@@ -159,14 +162,18 @@ export {
   ChangelogUnreadable,
   ChangelogUnwritable,
   MemberChangelogEntry,
+  PnpmFailed,
   RootChangelogAppend,
   RootManifestUnwritable,
-  VersionCargoPackageMissing,
+  VersionChangelogStorageRequired,
+  VersionFirstVersionRequired,
   VersionIntentMalformed,
   VersionLockStale,
+  VersionPnpmTooOld,
   VersionPrivatePackage,
   VersionRefusal,
   VersionSurfaceMissing,
+  VersionSurfacePackageMissing,
   VersionUnknownPackage,
 } from './Version.schema.js'
 export {

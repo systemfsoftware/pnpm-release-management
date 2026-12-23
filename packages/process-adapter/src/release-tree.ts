@@ -49,6 +49,16 @@ export const inWorktreeAt = <A, E, R>(
 const nulPaths = (text: string): ReadonlyArray<RelativePath> =>
   text.split('\0').filter((path) => path.length > 0).map((path) => RelativePath.make(path))
 
+export const takeFrom = (
+  dir: RepoRoot,
+  commit: CommitSha,
+  paths: ReadonlyArray<RelativePath>,
+): Effect.Effect<void, EvidenceRefusal, ChildProcessSpawner> =>
+  Effect.gen(function*() {
+    if (paths.length === 0) return
+    yield* gitText(dir, [...LF_ONLY, '--literal-pathspecs', 'checkout', commit, '--', ...paths])
+  })
+
 export const stagedDivergence = (
   dir: RepoRoot,
   created: ReadonlyArray<RelativePath>,

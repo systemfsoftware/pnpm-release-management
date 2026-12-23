@@ -12,7 +12,7 @@ import {
 } from '@systemfsoftware/release-language'
 import * as S from 'effect/Schema'
 
-const VersionTarget = S.Struct({
+export const VersionTarget = S.Struct({
   file: RelativePath,
   surface: VersionSurface,
 })
@@ -52,7 +52,14 @@ const SurfacesVersioning = S.Struct({
 })
 export type SurfacesVersioning = S.Schema.Type<typeof SurfacesVersioning>
 
-const CommandVersioning = S.Union([ChangesetsVersioning, SurfacesVersioning])
+const PnpmVersioning = S.Struct({
+  strategy: S.Literal('pnpm'),
+  surfaces: S.Array(VersionTarget),
+  released: S.Array(S.Struct({ name: PackageName, newVersion: PackageVersion })),
+})
+export type PnpmVersioning = S.Schema.Type<typeof PnpmVersioning>
+
+const CommandVersioning = S.Union([ChangesetsVersioning, SurfacesVersioning, PnpmVersioning])
 
 export class BumpCommand extends S.TaggedClass<BumpCommand>()(
   'BumpCommand',

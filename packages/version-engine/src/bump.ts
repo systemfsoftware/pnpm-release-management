@@ -13,8 +13,8 @@ import {
   type PlannedRelease,
   type RelativePath,
   SurfaceStore,
-  VersionCargoPackageMissing,
   type VersionRefusal,
+  VersionSurfacePackageMissing,
   VersionUnknownPackage,
   WorkspaceStore,
 } from '@systemfsoftware/release-language'
@@ -24,7 +24,13 @@ import * as Result from 'effect/Result'
 import { deriveBump, rootBulletsOf, summaryForPackage } from './bump-derive.js'
 import type { VersionBumped, VersionDecision } from './bump-versions.workflow.js'
 import { bumpVersions } from './bump-versions.workflow.js'
-import { BumpCommand, type BumpInput, type ChangesetsVersioning, type SurfacesVersioning } from './bump.schema.js'
+import {
+  BumpCommand,
+  type BumpInput,
+  type ChangesetsVersioning,
+  type PnpmVersioning,
+  type SurfacesVersioning,
+} from './bump.schema.js'
 
 const read = (
   request: BumpInput,
@@ -44,7 +50,7 @@ const read = (
       if (target.surface.kind !== 'cargo') continue
       const named = target.surface.package
       if (request.strategy === 'changesets' && named === undefined) {
-        return yield* Effect.fail(VersionCargoPackageMissing.make({ path: target.file }))
+        return yield* Effect.fail(VersionSurfacePackageMissing.make({ path: target.file }))
       }
       if (named !== undefined && !HashSet.has(known, named)) {
         return yield* Effect.fail(VersionUnknownPackage.make({ package: named }))
@@ -212,6 +218,22 @@ const writeChangesets = (
     )
   })
 
+const writePnpmSurfaces = (
+  versioning: PnpmVersioning,
+): Effect.Effect<void, VersionRefusal, SurfaceStore> =>
+  Effect.gen(function*() {
+    const surfaces = yield* SurfaceStore
+    yield* Effect.forEach(
+      versioning.surfaces,
+      (target) => {
+        const release = versioning.released.find((candidate) => candidate.name === target.surface.package)
+        if (release === undefined) return Effect.void
+        return Effect.asVoid(surfaces.writeSurface(target.file, target.surface, release.newVersion))
+      },
+      { discard: true },
+    )
+  })
+
 const write = (
   output: Result.Result<VersionDecision, VersionRefusal>,
   command: BumpCommand,
@@ -223,6 +245,7 @@ const write = (
   if (Result.isFailure(output)) return Effect.fail(output.failure)
   const decision = output.success
   const { versioning } = command
+  if (versioning.strategy === 'pnpm') return Effect.as(writePnpmSurfaces(versioning), decision)
   if (versioning.strategy === 'changesets') {
     return Effect.gen(function*() {
       const port = yield* ChangesetsPort
@@ -256,6 +279,13 @@ export const bumpCell: Cell.Cell<
   ChangesetStore | WorkspaceStore | SurfaceStore | ChangelogStore | ChangesetsPort
 > = Cell.layer({
   read,
+  decide: bumpVersions,
+  write,
+})
+
+// The record half of a pnpm bump: the command already holds what pnpm wrote.
+export const pnpmRecordCell = Cell.layer({
+  read: (command: BumpCommand) => Effect.succeed(command),
   decide: bumpVersions,
   write,
 })

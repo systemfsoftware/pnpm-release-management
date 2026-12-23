@@ -146,7 +146,9 @@ const storesAt = (root: RepoRoot) =>
 const versionPending = (root: string) =>
   Effect.gen(function*() {
     const stores = yield* storesAt(RepoRoot.make(root))
-    yield* Cell.run(Cell.provide(bumpCell, stores.layer), bumpInputOf(stores.release))
+    const request = bumpInputOf(stores.release)
+    if (request.strategy === 'pnpm') return yield* Effect.die(new Error('this fixture versions with changesets'))
+    yield* Cell.run(Cell.provide(bumpCell, stores.layer), request)
   })
 
 const releaseBranch = (root: string, from: string) =>
@@ -214,6 +216,67 @@ const refuses =
       expect(s.report.ok).toBe(false)
       for (const fragment of fragments) expect(s.report.text).toContain(fragment)
     })
+
+const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`
+
+const member = (name: string, version: string, extra: Readonly<Record<string, unknown>> = {}) =>
+  json({ name, version, main: 'index.js', ...extra })
+
+const DEPENDS_ON_A = { dependencies: { '@t/a': 'workspace:*' } }
+
+const PNPM_BASE_FILES: ReadonlyArray<readonly [string, string]> = [
+  ['package.json', json({ name: '@t/root', private: true })],
+  ['pnpm-workspace.yaml', 'packages:\n  - packages/*\nversioning:\n  changelog:\n    storage: repository\n'],
+  [
+    'release.jsonc',
+    json({
+      base: 'main',
+      branch: 'changeset-release/main',
+      versioning: { surfaces: [{ kind: 'json', path: 'plugin.json', package: '@t/a' }] },
+      gate: { strategy: 'paths' },
+    }),
+  ],
+  ['plugin.json', json({ name: 'plugin', version: '1.0.0' })],
+  ['packages/a/package.json', member('@t/a', '1.0.0')],
+  ['packages/a/index.js', 'export const a = 1\n'],
+  ['packages/b/package.json', member('@t/b', '1.0.0', DEPENDS_ON_A)],
+  ['packages/b/index.js', 'export const b = 1\n'],
+  ['.changeset/README.md', '# Changesets\n'],
+]
+
+const ledger = (version: string) => `"@t/a@${version}":\n  dir: packages/a\n  intents:\n    - fix-a\n`
+
+// What `pnpm version -r` writes for a patch of @t/a, which @t/b depends on, plus the configured surface.
+const PNPM_RELEASE: ReadonlyArray<readonly [string, string]> = [
+  ['.changeset/ledger.yaml', ledger('1.0.1')],
+  ['plugin.json', json({ name: 'plugin', version: '1.0.1' })],
+  ['packages/a/package.json', member('@t/a', '1.0.1')],
+  ['packages/a/CHANGELOG.md', '# @t/a\n\n## 1.0.1\n\n### Patch Changes\n\n- Fixes a thing.\n'],
+  ['packages/b/package.json', member('@t/b', '1.0.1', DEPENDS_ON_A)],
+  ['packages/b/CHANGELOG.md', '# @t/b\n\n## 1.0.1\n'],
+]
+
+const CONSUMED = ['.changeset/fix-a.md'] as const
+
+const pnpmReleaseBranch = (
+  files: ReadonlyArray<readonly [string, string]>,
+  consumed: ReadonlyArray<string>,
+) =>
+  Effect.gen(function*() {
+    const fs = yield* FileSystem
+    const path = yield* Path
+    const root = yield* repositoryFrom(PNPM_BASE_FILES, PENDING)
+    yield* git(root, 'checkout', '-q', '-b', 'changeset-release/main', 'main')
+    yield* write(root, files)
+    yield* Effect.forEach(consumed, (file) => fs.remove(path.join(root, file)), { discard: true })
+    yield* commitAll(root, 'chore(release): version packages')
+    return root
+  })
+
+const replacing = (file: string, text: string): ReadonlyArray<readonly [string, string]> => [
+  ...PNPM_RELEASE.filter(([name]) => name !== file),
+  [file, text],
+]
 
 Feature('The changeset gate re-derives release commits in a real repository').body(({ scenario }) => {
   scenario(
@@ -284,6 +347,92 @@ Feature('The changeset gate re-derives release commits in a real repository').bo
       ),
       When('the gate checks the release branch against main')('report', (s) => gate(s.root, 'main')),
       Then('it passes naming the root package released')(passes('released by a verified release commit — @t/single')),
+    ),
+  )
+
+  scenario(
+    'A pnpm release commit passes, the dependent with no ledger entry included',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a pnpm repository with a release branch')('root', () => pnpmReleaseBranch(PNPM_RELEASE, CONSUMED)),
+      When('the gate checks the release branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate answers for what the commit holds')(passes('released by a verified release commit — @t/a, @t/b')),
+    ),
+  )
+
+  scenario(
+    'A pnpm beta release commit that keeps its changesets passes',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a pnpm repository with a release branch')(
+        'root',
+        () => pnpmReleaseBranch(replacing('.changeset/ledger.yaml', ledger('1.0.1')), []),
+      ),
+      When('the gate checks the release branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate answers for what the commit holds')(passes('released by a verified release commit — @t/a, @t/b')),
+    ),
+  )
+
+  scenario(
+    'A pnpm release commit that also changes source is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a pnpm repository with a release branch')(
+        'root',
+        () => pnpmReleaseBranch([...PNPM_RELEASE, ['packages/a/index.js', 'export const a = 2\n']], CONSUMED),
+      ),
+      When('the gate checks the release branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate answers for what the commit holds')(
+        refuses('differ from the replayed release', 'packages/a/index.js'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A version raised by hand, with no ledger entry and no released dependency, is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a pnpm repository with a release branch')(
+        'root',
+        () => pnpmReleaseBranch(replacing('.changeset/ledger.yaml', ledger('9.9.9')), CONSUMED),
+      ),
+      When('the gate checks the release branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate answers for what the commit holds')(refuses('packages/a/package.json', 'packages/b/package.json')),
+    ),
+  )
+
+  scenario(
+    'A manifest whose release also changes a dependency is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a pnpm repository with a release branch')(
+        'root',
+        () =>
+          pnpmReleaseBranch(
+            replacing(
+              'packages/b/package.json',
+              member('@t/b', '1.0.1', { dependencies: { '@t/a': 'workspace:*', left: '1.0.0' } }),
+            ),
+            CONSUMED,
+          ),
+      ),
+      When('the gate checks the release branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate answers for what the commit holds')(
+        refuses('differ from the replayed release', 'packages/b/package.json'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A pnpm release commit that leaves a surface behind is refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a pnpm repository with a release branch')(
+        'root',
+        () => pnpmReleaseBranch(replacing('plugin.json', json({ name: 'plugin', version: '1.0.0' })), CONSUMED),
+      ),
+      When('the gate checks the release branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate answers for what the commit holds')(refuses('differ from the replayed release', 'plugin.json')),
     ),
   )
 })

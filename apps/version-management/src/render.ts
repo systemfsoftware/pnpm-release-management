@@ -152,7 +152,19 @@ export const renderRefusal = (refusal: AppRefusal): Effect.Effect<void, never, R
         refuse(fields('VersionPrivatePackage', [['package', privatePackage.package], ['path', privatePackage.path]])),
       VersionSurfaceMissing: (missing) => refuse(fields('VersionSurfaceMissing', [['path', missing.path]])),
       VersionLockStale: (stale) => refuse(fields('VersionLockStale', [['path', stale.path]])),
-      VersionCargoPackageMissing: (missing) => refuse(fields('VersionCargoPackageMissing', [['path', missing.path]])),
+      VersionSurfacePackageMissing: (missing) =>
+        refuse(fields('VersionSurfacePackageMissing', [['path', missing.path]])),
+      VersionPnpmTooOld: (old) =>
+        refuse(fields('VersionPnpmTooOld', [['found', old.found], ['required', old.required]])),
+      VersionChangelogStorageRequired: (missing) =>
+        refuse(
+          `VersionChangelogStorageRequired: add versioning.changelog.storage: repository to ${missing.path}`,
+        ),
+      VersionFirstVersionRequired: (unstarted) =>
+        refuse(
+          `VersionFirstVersionRequired: set a first version for ${unstarted.package} in ${unstarted.path}/package.json; pnpm would consume its changeset and keep 0.0.0`,
+        ),
+      PnpmFailed: (failed) => refuse(fields('PnpmFailed', [['command', failed.command], ['reason', failed.reason]])),
       RootManifestUnwritable: (unwritable) => refuse(fields('RootManifestUnwritable', [['path', unwritable.path]])),
       ChangelogUnreadable: (unreadable) => refuse(fields('ChangelogUnreadable', [['path', unreadable.path]])),
       ChangelogUnwritable: (unwritable) =>
@@ -192,7 +204,19 @@ export const renderSyncRefusal = (
         refuse(fields('VersionPrivatePackage', [['package', privatePackage.package], ['path', privatePackage.path]])),
       VersionSurfaceMissing: (missing) => refuse(fields('VersionSurfaceMissing', [['path', missing.path]])),
       VersionLockStale: (stale) => refuse(fields('VersionLockStale', [['path', stale.path]])),
-      VersionCargoPackageMissing: (missing) => refuse(fields('VersionCargoPackageMissing', [['path', missing.path]])),
+      VersionSurfacePackageMissing: (missing) =>
+        refuse(fields('VersionSurfacePackageMissing', [['path', missing.path]])),
+      VersionPnpmTooOld: (old) =>
+        refuse(fields('VersionPnpmTooOld', [['found', old.found], ['required', old.required]])),
+      VersionChangelogStorageRequired: (missing) =>
+        refuse(
+          `VersionChangelogStorageRequired: add versioning.changelog.storage: repository to ${missing.path}`,
+        ),
+      VersionFirstVersionRequired: (unstarted) =>
+        refuse(
+          `VersionFirstVersionRequired: set a first version for ${unstarted.package} in ${unstarted.path}/package.json; pnpm would consume its changeset and keep 0.0.0`,
+        ),
+      PnpmFailed: (failed) => refuse(fields('PnpmFailed', [['command', failed.command], ['reason', failed.reason]])),
       RootManifestUnwritable: (unwritable) => refuse(fields('RootManifestUnwritable', [['path', unwritable.path]])),
       SchemaError: (schema) => refuse(fields('SchemaError', [['message', schema.message]])),
     }),

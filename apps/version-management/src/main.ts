@@ -1,7 +1,7 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node'
 import { program, ReporterLive } from '@systemfsoftware/cli-adapter'
 import { Cell } from '@systemfsoftware/effect-cell-types'
-import { bumpCell, bumpInputOf, pinRootManifestCell, syncCell } from '@systemfsoftware/version-engine'
+import { bumpCell, bumpInputOf, pinRootManifestCell, pnpmBumpCell, syncCell } from '@systemfsoftware/version-engine'
 import { ReleaseConfigStoreLive } from '@systemfsoftware/workspace-adapter'
 import { Effect, Layer, Option, Result } from 'effect'
 import { Argument, Command, Flag } from 'effect/unstable/cli'
@@ -20,6 +20,9 @@ const runBump = (config: Option.Option<string>) =>
   Effect.gen(function*() {
     const workspace = yield* workspaceOf(config)
     const request = bumpInputOf(workspace.release)
+    if (request.strategy === 'pnpm') {
+      return yield* Cell.run(Cell.provide(pnpmBumpCell, storesOf(workspace)), request)
+    }
     return yield* Cell.run(Cell.provide(bumpCell, storesOf(workspace)), request)
   })
 

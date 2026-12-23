@@ -101,7 +101,7 @@ const bump = (root: RepoRoot) =>
     yield* Cell.run(Cell.provide(bumpCell, bumpLayer), input)
   })
 
-const openReleasePullRequest = (root: RepoRoot) =>
+const openReleasePullRequest = (root: RepoRoot, pnpmLedger?: RelativePath) =>
   Effect.gen(function*() {
     const forge = makeFakeForge()
     const prLayer = Layer.mergeAll(
@@ -119,6 +119,7 @@ const openReleasePullRequest = (root: RepoRoot) =>
           branch,
           labels: [ReleaseLabel.make('release')],
           changelogDir,
+          pnpmLedger,
         }),
         {
           onFailure: (refusal) => ({ _tag: 'refused' as const, refusal }),
@@ -275,6 +276,45 @@ Feature('The release PR is opened from the tree the version step bumped').body((
           )
           expect(s.run.forge.calls.createdPullRequests).toEqual([])
           expect(yield* remoteBranches(s.repo.remote)).toEqual('')
+        })
+      ),
+    ),
+  )
+
+  scenario(
+    'With pnpm, a version step that keeps its changesets still opens the release PR',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a committed pnpm workspace with one pending intent')(
+        'repo',
+        () =>
+          committedRepo([
+            ...PENDING_FILES,
+            ['pnpm-workspace.yaml', 'packages:\n  - packages/*\nversioning:\n  changelog:\n    storage: repository\n'],
+          ]),
+      ),
+      When('pnpm has written the version, its changelog and the ledger, and pr runs')(
+        'run',
+        (s) =>
+          Effect.andThen(
+            writeFiles(s.repo.root, [
+              ['packages/alpha/package.json', `{\n  "name": "@e2e/alpha",\n  "version": "1.1.0"\n}\n`],
+              ['packages/alpha/CHANGELOG.md', '# @e2e/alpha\n\n## 1.1.0\n'],
+              ['.changeset/ledger.yaml', '"@e2e/alpha@1.1.0":\n  intents:\n    - alpha-minor\n'],
+            ]),
+            openReleasePullRequest(s.repo.root, RelativePath.make('.changeset/ledger.yaml')),
+          ),
+      ),
+      Then('the release commit holds what pnpm wrote beside the kept intent')((s) =>
+        Effect.gen(function*() {
+          Match.value(s.run.outcome).pipe(
+            Match.tag('decided', ({ decision }) => expect(decision._tag).toEqual('PullRequestCreated')),
+            Match.tag('refused', ({ refusal }) => expect.fail(`expected a created PR, got ${refusal._tag}`)),
+            Match.exhaustive,
+          )
+          expect(yield* git(s.repo.remote, 'show', '--name-only', '--format=', 'release')).toEqual(
+            ['.changeset/ledger.yaml', 'packages/alpha/CHANGELOG.md', 'packages/alpha/package.json'].join('\n'),
+          )
         })
       ),
     ),

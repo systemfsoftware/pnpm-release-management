@@ -12,6 +12,8 @@ export {
   WorkspaceVersionAlreadyCurrent,
   WorkspaceVersionRepinned,
 } from './pin-root-manifest.workflow.js'
+export { pnpmBumpCell } from './pnpm-bump.js'
+export { PnpmBumpInput } from './pnpm.schema.js'
 export { bumpInputOf, ROOT_MANIFEST, versionTargetsOf } from './release-requests.js'
 export {
   SyncActionUnknown,

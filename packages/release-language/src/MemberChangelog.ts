@@ -16,6 +16,10 @@ export const memberChangelogPathOf = (
   return RelativePath.make(`${changelogDir}/${member.name.replaceAll('/', '!')}@${version}.md`)
 }
 
+// pnpm's record of which changesets each released version consumed.
+export const ledgerPathOf = (changesetDir: RelativePath): RelativePath =>
+  RelativePath.make(`${changesetDir}/ledger.yaml`)
+
 export const releaseCreatedPaths = (
   storage: ChangelogStorage,
   changelogDir: RelativePath,

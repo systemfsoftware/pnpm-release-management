@@ -18,7 +18,8 @@ type Outcome is Data:
   Refused{}
 
 # pullRequestCaseOf, after its two configuration refusals (BodyBad, HeadBad), which no event changes:
-# - pending > 0: Unversioned, a refusal;
+# - pending > 0: Unversioned, a refusal. With pnpm versioning this case is skipped; bump leaves none pending here
+#   either way;
 # - a release PR found: Refreshing (write updates it) when the tree has changes, else Closing (write closes it);
 # - none found: Vacant, and openRequest creates one when the tree has changes, else stays vacant.
 def decide(pending: Nat, found: Bool, changes: Bool) -> Outcome:

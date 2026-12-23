@@ -75,8 +75,9 @@ it.prop(
     slugArb,
     remoteArb,
     labelsArb,
+    fc.boolean(),
   ],
-  ([pending, changes, created, refs, existing, title, body, bodyIssue, slug, remote, labels]) => {
+  ([pending, changes, created, refs, existing, title, body, bodyIssue, slug, remote, labels, plannedByPnpm]) => {
     const outcome = pullRequest(
       PullRequestCommand.make({
         pending,
@@ -91,6 +92,7 @@ it.prop(
         slug,
         remote,
         labels,
+        plannedByPnpm,
       }),
     )
     if (bodyIssue !== undefined) {
@@ -115,7 +117,7 @@ it.prop(
         Match.exhaustive,
       )
     }
-    if (pending > 0) {
+    if (pending > 0 && !plannedByPnpm) {
       if (Result.isFailure(outcome) === false) {
         return false
       }

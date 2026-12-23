@@ -81,6 +81,7 @@ export class PullRequestCommand extends S.TaggedClass<PullRequestCommand>()(
     slug: RepoSlug,
     remote: RemoteName,
     labels: S.Array(ReleaseLabel),
+    plannedByPnpm: S.Boolean,
   },
 ) {}
 
@@ -115,7 +116,8 @@ const pullRequestCaseOf = (command: PullRequestCommand): PullRequestCase => {
   if (branch === command.base) {
     return HeadBadCase.make({ branch })
   }
-  if (command.pending > 0) {
+  // pnpm may keep changesets it has already applied, so their presence does not mean the version step is missing.
+  if (command.pending > 0 && !command.plannedByPnpm) {
     return UnversionedCase.make({ pending: command.pending })
   }
   return Match.value(command.existing).pipe(

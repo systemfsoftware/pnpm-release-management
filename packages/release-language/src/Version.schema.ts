@@ -29,15 +29,38 @@ export const VersionLockStale = S.TaggedStruct('VersionLockStale', {
 })
 export type VersionLockStale = S.Schema.Type<typeof VersionLockStale>
 
-export const VersionCargoPackageMissing = S.TaggedStruct(
-  'VersionCargoPackageMissing',
+export const VersionSurfacePackageMissing = S.TaggedStruct(
+  'VersionSurfacePackageMissing',
   {
     path: RelativePath,
   },
 )
-export type VersionCargoPackageMissing = S.Schema.Type<
-  typeof VersionCargoPackageMissing
+export type VersionSurfacePackageMissing = S.Schema.Type<
+  typeof VersionSurfacePackageMissing
 >
+
+export const VersionPnpmTooOld = S.TaggedStruct('VersionPnpmTooOld', {
+  found: PackageVersion,
+  required: PackageVersion,
+})
+export type VersionPnpmTooOld = S.Schema.Type<typeof VersionPnpmTooOld>
+
+export const VersionChangelogStorageRequired = S.TaggedStruct('VersionChangelogStorageRequired', {
+  path: RelativePath,
+})
+export type VersionChangelogStorageRequired = S.Schema.Type<typeof VersionChangelogStorageRequired>
+
+export const VersionFirstVersionRequired = S.TaggedStruct('VersionFirstVersionRequired', {
+  package: PackageName,
+  path: RelativePath,
+})
+export type VersionFirstVersionRequired = S.Schema.Type<typeof VersionFirstVersionRequired>
+
+export const PnpmFailed = S.TaggedStruct('PnpmFailed', {
+  command: S.String,
+  reason: S.String,
+})
+export type PnpmFailed = S.Schema.Type<typeof PnpmFailed>
 
 export const RootManifestUnwritable = S.TaggedStruct(
   'RootManifestUnwritable',
@@ -55,7 +78,11 @@ export const VersionRefusal = S.Union([
   VersionPrivatePackage,
   VersionSurfaceMissing,
   VersionLockStale,
-  VersionCargoPackageMissing,
+  VersionSurfacePackageMissing,
+  VersionPnpmTooOld,
+  VersionChangelogStorageRequired,
+  VersionFirstVersionRequired,
+  PnpmFailed,
   RootManifestUnwritable,
 ])
 export type VersionRefusal = S.Schema.Type<typeof VersionRefusal>

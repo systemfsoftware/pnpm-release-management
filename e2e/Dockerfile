@@ -31,6 +31,12 @@ RUN npm install -g --no-fund --no-audit "verdaccio@${VERDACCIO_VERSION}" "emulat
 ARG PNPM_VERSION=11.27.0
 RUN corepack enable && corepack prepare "pnpm@${PNPM_VERSION}" --activate
 
+# pnpm versioning needs a newer pnpm than the repositories under test pin; it stays off PATH until a phase asks for it.
+ARG PNPM12_VERSION=12.21.0
+RUN npm install -g --no-fund --no-audit --prefix /opt/pnpm12 "pnpm@${PNPM12_VERSION}" \
+  && npm cache clean --force \
+  && /opt/pnpm12/bin/pnpm --version
+
 RUN mkdir -p /e2e /tmp/verdaccio \
   && printf 'subjectAltName=DNS:api.github.com,DNS:registry.npmjs.org\n' > /e2e/san.cnf \
   && openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes \
