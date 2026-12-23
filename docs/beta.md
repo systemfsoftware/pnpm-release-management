@@ -25,7 +25,34 @@ Then create `beta` from the base branch. A release run on any other branch is re
   keeps its version.
 - npm gets the dist-tag `beta`, and the GitHub Release is marked as a prerelease. `latest` does not move on either.
 
-Do not merge `beta` into the base branch: that would put prerelease versions on it.
+Do not merge `beta` into the base branch: that would put prerelease versions on it, and the changeset check refuses such
+a pull request. Use `beta land`.
+
+## Keeping beta level with the base branch
+
+Run on a clean checkout of `beta`, then push:
+
+```bash
+github-release-management beta sync
+```
+
+It takes the beta's version output back out, merges the base branch, and puts back the beta version and changelog of
+each package whose beta version is higher. The ledger keeps the releases of both branches. Nothing is pushed for you.
+
+## Landing the beta
+
+```bash
+GITHUB_TOKEN=... github-release-management beta land
+```
+
+It builds `changeset-release/land-beta`: one commit on the base branch holding the beta's source changes and
+changesets, without its versions, changelogs or ledger entries. Then it opens a pull request into the base branch, or
+updates the one already open. The base branch releases the changes as stable versions once that merges.
+
+## When a merge conflicts
+
+Both commands stop, name the conflicting paths and leave the merge in progress. Resolve them, commit the merge and run
+the same command again.
 
 ## A version that is already tagged
 

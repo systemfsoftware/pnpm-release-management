@@ -129,7 +129,13 @@ export const GateReleaseDropped = S.TaggedStruct('GateReleaseDropped', {
 })
 export type GateReleaseDropped = S.Schema.Type<typeof GateReleaseDropped>
 
+export const GatePrereleaseOnBase = S.TaggedStruct('GatePrereleaseOnBase', {
+  packages: S.NonEmptyArray(S.String),
+})
+export type GatePrereleaseOnBase = S.Schema.Type<typeof GatePrereleaseOnBase>
+
 export const GateRefusal = S.Union([
+  GatePrereleaseOnBase,
   GateUnknownPackage,
   GateIntentMissing,
   GateReleaseDiverged,
