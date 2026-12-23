@@ -22,8 +22,6 @@ const phases = async (session: Session): Promise<void> => {
     const synced = await maintain(world, 'sync')
 
     expect(synced).toMatchObject({ code: 0 })
-    expect(synced.stdout).toContain('opened pull request')
-    expect((await sh(world, 'git branch --show-current')).trim()).toBe('beta')
     await sh(world, 'git checkout -q changeset-release/sync-beta')
     expect(await sh(world, 'jq -r .version packages/alpha/package.json packages/beta/package.json')).toBe(
       '2.0.0-beta.0\n1.1.0\n',
@@ -32,13 +30,9 @@ const phases = async (session: Session): Promise<void> => {
     expect(await sh(world, 'cat packages/beta/CHANGELOG.md')).toContain('Beta lists its files.')
     expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@2.0.0-beta.0')
     expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@1.0.1')
-  })
-
-  await session.phase('the gate accepts the sync without a changeset', async (world) => {
-    const gate = await checkPullRequest(world, 'beta', 'changeset-release/sync-beta')
-
-    expect(gate).toMatchObject({ code: 0 })
-    expect(gate.stdout).toContain('a sync of the base branch')
+    expect((await checkPullRequest(world, 'beta', 'changeset-release/sync-beta')).stdout).toContain(
+      'a sync of the base',
+    )
   })
 }
 

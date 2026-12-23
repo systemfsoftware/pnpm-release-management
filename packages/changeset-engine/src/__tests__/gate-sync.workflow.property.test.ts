@@ -97,7 +97,9 @@ const otherSideOf = (file: SyncedFile): string | undefined =>
     Match.exhaustive,
   )
 
-const faithfulArb = drawnArb.map((drawn) => SyncCommand.make({ merged: 'main-tip', files: faithfulFiles(drawn) }))
+const faithfulArb = fc
+  .tuple(drawnArb, fc.stringMatching(/^[0-9a-f]{40}$/), fc.nat({ max: FILES }))
+  .map(([drawn, merged, count]) => SyncCommand.make({ merged, files: faithfulFiles(drawn).slice(0, count) }))
 
 const alteredArb = drawnArb.map((drawn) => {
   const faithful = faithfulFiles(drawn)
@@ -112,9 +114,18 @@ const alteredArb = drawnArb.map((drawn) => {
 const unmergedArb = drawnArb.map((drawn) => SyncCommand.make({ files: faithfulFiles(drawn) }))
 
 it.prop(
-  '∀sync_HoldingTheMergeAndTheHigherVersion_=Held',
+  '∀sync_HoldingTheMergeAndTheHigherVersion_=HeldAtThatCommitAndPathCount',
   [faithfulArb],
-  ([command]) => Result.isSuccess(gateSync(command)),
+  ([command]) =>
+    Result.match(gateSync(command), {
+      onFailure: () => false,
+      onSuccess: (decision) =>
+        Match.value(decision).pipe(
+          Match.tag('NotSync', () => false),
+          Match.tag('SyncHeld', (held) => held.merged === command.merged && held.paths === command.files.length),
+          Match.exhaustive,
+        ),
+    }),
 )
 
 it.prop(
