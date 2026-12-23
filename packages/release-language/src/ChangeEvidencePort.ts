@@ -28,6 +28,11 @@ export interface ChangeEvidencePort {
     rev: CommitSha,
     path: RelativePath,
   ) => Effect.Effect<string | undefined, ChangeEvidenceRefusal>
+  readonly mergeBase: (
+    root: RepoRoot,
+    left: string,
+    right: string,
+  ) => Effect.Effect<CommitSha, ChangeEvidenceRefusal>
   readonly deletedMembers: (
     root: RepoRoot,
     range: ChangeRange,

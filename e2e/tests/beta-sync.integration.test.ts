@@ -1,7 +1,8 @@
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
 import { Effect } from 'effect'
 import { expect } from 'vitest'
-import { changeset, maintain, pushChangeset, releaseBetaMajor, releaseLocally, sh } from '../beta.js'
+import { changeset, checkout, github, maintain, pushChangeset, releaseBetaMajor, releaseLocally, sh } from '../beta.js'
+import { BINS_DIR, FIXTURE } from '../harness.js'
 import { Session } from '../session.js'
 
 const Feature = makeFeature({ it, layer })
@@ -16,12 +17,17 @@ const phases = async (session: Session): Promise<void> => {
     await releaseLocally(world, 'main')
   })
 
-  await session.phase('sync keeps the higher of each version', async (world) => {
-    await sh(world, 'git checkout -q beta')
+  await session.phase('sync opens a pull request into beta keeping the higher of each version', async (world) => {
+    await checkout(world, 'beta')
 
     const synced = await maintain(world, 'sync')
 
     expect(synced).toMatchObject({ code: 0 })
+    expect((await sh(world, 'git branch --show-current')).trim()).toBe('beta')
+    expect(await github(world, '/pulls?state=open', '[.[] | [.head.ref, .base.ref]]')).toContain(
+      '["changeset-release/sync-beta","beta"]',
+    )
+    await checkout(world, 'changeset-release/sync-beta')
     expect(await sh(world, 'jq -r .version packages/alpha/package.json packages/beta/package.json')).toBe(
       '2.0.0-beta.0\n1.1.0\n',
     )
@@ -29,6 +35,17 @@ const phases = async (session: Session): Promise<void> => {
     expect(await sh(world, 'cat packages/beta/CHANGELOG.md')).toContain('Beta lists its files.')
     expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@2.0.0-beta.0')
     expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@1.0.1')
+  })
+
+  await session.phase('the gate accepts the sync without a changeset', async (world) => {
+    const gate = await world.exec(
+      `${BINS_DIR}/changeset-management check origin/beta --target-branch beta ` +
+        '--head-branch changeset-release/sync-beta',
+      { cwd: FIXTURE },
+    )
+
+    expect(gate).toMatchObject({ code: 0 })
+    expect(gate.stdout).toContain('a sync of the base branch')
   })
 }
 

@@ -1,6 +1,5 @@
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
-import { compareVersions } from '@systemfsoftware/github-release-engine'
-import { PackageVersion } from '@systemfsoftware/release-language'
+import { compareVersions, PackageVersion } from '@systemfsoftware/release-language'
 import { Effect, Layer } from 'effect'
 import { expect } from 'vitest'
 

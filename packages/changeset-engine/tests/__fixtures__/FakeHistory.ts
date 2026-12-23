@@ -1,4 +1,4 @@
-import { gateChangesCell } from '@systemfsoftware/changeset-engine'
+import { gateChangesCell, gateSyncCell } from '@systemfsoftware/changeset-engine'
 import { Cell } from '@systemfsoftware/effect-cell-types'
 import {
   type Bump,
@@ -37,6 +37,7 @@ export interface FakeHistory {
   readonly mergeBase: string
   readonly commits: ReadonlyArray<FakeCommit>
   readonly range: ReadonlyArray<string>
+  readonly refs?: Readonly<Record<string, string>>
 }
 
 const INTENT_DIR = '.changeset'
@@ -91,6 +92,24 @@ const treeAt = (history: FakeHistory, sha: string): Tree => {
   return commit.tree
 }
 
+const ancestorsOf = (history: FakeHistory, name: string): ReadonlyArray<string> => {
+  const found = [name]
+  for (const current of found) {
+    const parents = history.commits.find((candidate) => candidate.sha === current)?.parents ?? []
+    found.push(...parents.filter((parent) => !found.includes(parent)))
+  }
+  return found
+}
+
+const commitNamed = (history: FakeHistory, rev: string): string => history.refs?.[rev] ?? nameOf(rev)
+
+const mergeBaseIn = (history: FakeHistory, left: string, right: string): CommitSha => {
+  const reachable = ancestorsOf(history, commitNamed(history, left))
+  const shared = ancestorsOf(history, commitNamed(history, right)).find((name) => reachable.includes(name))
+  if (shared === undefined) throw new Error(`FakeHistory: ${left} and ${right} share no commit`)
+  return shaOf(shared)
+}
+
 const diff = (before: Tree, after: Tree): ReadonlyArray<PathChange> =>
   [...new Set([...Object.keys(before), ...Object.keys(after)])].sort().flatMap((path): ReadonlyArray<PathChange> => {
     const was = before[path]
@@ -137,6 +156,7 @@ const evidenceOf = (history: FakeHistory, turbo: TurboComparison | undefined, de
         ).sort().map((path) => RelativePath.make(path)),
       ),
     fileAt: (_, rev, path) => Effect.succeed(treeAt(history, rev)[path]),
+    mergeBase: (_, left, right) => Effect.succeed(mergeBaseIn(history, left, right)),
     deletedMembers: () => Effect.succeed(deleted.map((name) => PackageName.make(name))),
     turbo: () => {
       if (turbo === undefined) return Effect.die(new Error('FakeHistory: no turbo comparison was given'))
@@ -212,6 +232,14 @@ export const gateReport = (run: GateRun) =>
       skipLiveness: run.skipLiveness,
     },
   )
+
+export const syncReport = (history: FakeHistory) =>
+  Cell.run(Cell.provide(evidenceOf(history, undefined, []))(gateSyncCell), {
+    root: RepoRoot.make('/repo'),
+    ref: GitRef.make('beta'),
+    base: GitRef.make('main'),
+    changesetDir: RelativePath.make(INTENT_DIR),
+  })
 
 export const linear = (base: Tree, ...steps: ReadonlyArray<(tree: Tree) => Tree>): FakeHistory => {
   const commits: Array<FakeCommit> = [{ sha: 'm0', parents: [], tree: base }]

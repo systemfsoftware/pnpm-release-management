@@ -1,5 +1,7 @@
 import { resolveWorkspaceRoot } from '@systemfsoftware/cli-adapter'
 import {
+  BETA_BRANCH,
+  BETA_SYNC_BRANCH,
   type Gate,
   GitRef,
   type ReleaseConfig,
@@ -31,11 +33,18 @@ export const storesOf = (workspace: Workspace) =>
     ChangesetStoreLive({ root: workspace.root, changesetDir: workspace.release.changesetDir }),
   )
 
+const hasBetaChannel = (release: ReleaseConfig): boolean => release.versioning.strategy === undefined
+
 export const refusesPrereleases = (release: ReleaseConfig, targetBranch: string | undefined): boolean => {
-  const hasBetaChannel = release.versioning.strategy === undefined
-  if (!hasBetaChannel) return false
+  if (!hasBetaChannel(release)) return false
   return targetBranch === undefined || targetBranch === '' || targetBranch === release.base
 }
+
+export const isBetaSync = (
+  release: ReleaseConfig,
+  targetBranch: string | undefined,
+  headBranch: string | undefined,
+): boolean => hasBetaChannel(release) && targetBranch === BETA_BRANCH && headBranch === BETA_SYNC_BRANCH
 
 export const taskOf = (gate: Gate): TaskName | undefined => {
   if (gate.strategy === 'turbo') return gate.task

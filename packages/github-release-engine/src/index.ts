@@ -11,7 +11,6 @@ export {
   ReleaseChangelogEmpty,
   ReleaseChangelogMissing,
 } from './github-release.workflow.js'
-export { compareVersions } from './legacy.js'
 export { PlanDeferredUnknown, PlanRelease, PlanSettled, PlanVersion } from './plan-release.workflow.js'
 export { planCell, PlanRequest } from './plan.js'
 export { PlanDecision, PlanReport } from './plan.schema.js'

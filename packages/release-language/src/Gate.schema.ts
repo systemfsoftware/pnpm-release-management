@@ -134,8 +134,15 @@ export const GatePrereleaseOnBase = S.TaggedStruct('GatePrereleaseOnBase', {
 })
 export type GatePrereleaseOnBase = S.Schema.Type<typeof GatePrereleaseOnBase>
 
+export const GateSyncDiverged = S.TaggedStruct('GateSyncDiverged', {
+  merged: S.String,
+  paths: S.NonEmptyArray(S.String),
+})
+export type GateSyncDiverged = S.Schema.Type<typeof GateSyncDiverged>
+
 export const GateRefusal = S.Union([
   GatePrereleaseOnBase,
+  GateSyncDiverged,
   GateUnknownPackage,
   GateIntentMissing,
   GateReleaseDiverged,

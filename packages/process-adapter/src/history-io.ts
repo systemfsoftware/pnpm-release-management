@@ -68,6 +68,13 @@ const statusChanges = (text: string): ReadonlyArray<PathChange> => {
   return changes
 }
 
+export const mergeBaseOf = (
+  root: RepoRoot,
+  left: string,
+  right: string,
+): Effect.Effect<CommitSha, GitFault, ChildProcessSpawner> =>
+  Effect.map(gitText(root, ['merge-base', left, right]), (stdout) => CommitSha.make(stdout.trim()))
+
 export const changesBetween = (
   root: RepoRoot,
   from: string,
