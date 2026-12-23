@@ -19,6 +19,7 @@ Then create `beta` from the base branch. A release run on any other branch is re
 
 - The release pull request lives on `changeset-release/beta` and merges into `beta`. The base branch keeps its own, so
   both can be open at once.
+- The release pull request and its release commit append a space and `(beta)` to the configured title, unless a `--title` is given.
 - Versions are `-beta.N`. The version step puts every package on pnpm's `beta` lane while it runs and then restores
   `pnpm-workspace.yaml`, so the lane is never committed.
 - Changesets stay in `.changeset/` until the beta lands. A later change raises `N`, and a package with no new change

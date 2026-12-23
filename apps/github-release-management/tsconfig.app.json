@@ -8,6 +8,9 @@
     "paths": {
       "@systemfsoftware/github-release-management/render": [
         "./src/render.ts"
+      ],
+      "@systemfsoftware/github-release-management/boundary": [
+        "./src/boundary.ts"
       ]
     },
     "types": [
