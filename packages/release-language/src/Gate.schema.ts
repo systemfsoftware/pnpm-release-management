@@ -16,6 +16,12 @@ export const PathChange = S.Struct({
 })
 export type PathChange = S.Schema.Type<typeof PathChange>
 
+export const AutoMerge = S.Struct({
+  tree: CommitSha,
+  conflicted: S.Array(RelativePath),
+})
+export type AutoMerge = S.Schema.Type<typeof AutoMerge>
+
 export const RangeCommit = S.Struct({
   sha: CommitSha,
   parents: S.Array(CommitSha),
@@ -196,8 +202,15 @@ export const GatePrereleaseOnBase = S.TaggedStruct('GatePrereleaseOnBase', {
 })
 export type GatePrereleaseOnBase = S.Schema.Type<typeof GatePrereleaseOnBase>
 
+export const GateSyncDiverged = S.TaggedStruct('GateSyncDiverged', {
+  merged: S.String,
+  paths: S.NonEmptyArray(S.String),
+})
+export type GateSyncDiverged = S.Schema.Type<typeof GateSyncDiverged>
+
 export const GateRefusal = S.Union([
   GatePrereleaseOnBase,
+  GateSyncDiverged,
   GateUnknownPackage,
   GateIntentMissing,
   GateReleaseDiverged,

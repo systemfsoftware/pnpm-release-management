@@ -479,6 +479,9 @@ importers:
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
         version: 6.0.1(effect@4.0.0-rc.112)
+      '@systemfsoftware/github-release-engine':
+        specifier: workspace:*
+        version: link:../github-release-engine
       '@systemfsoftware/release-language':
         specifier: workspace:*
         version: link:../release-language
