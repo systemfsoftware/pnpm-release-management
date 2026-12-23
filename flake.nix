@@ -51,12 +51,10 @@
             inherit pkgs;
             src = self;
             pname = "pnpm-release-management";
-            pnpm = pkgs.pnpm_11;
-
           };
           cliApp = appName:
             pkgs.callPackage ./nix/cli-app.nix {
-              inherit (pkgs) pnpm_11 nodejs_26 deno;
+              inherit (pkgs) pnpm_12 nodejs_26 deno;
               inherit (workspace) mitmCache;
               inherit (ipl) iplConfigHook;
               inherit denort;
@@ -442,7 +440,7 @@
               self.packages.${pkgs.stdenv.hostPlatform.system}.sandbox
               self.packages.${pkgs.stdenv.hostPlatform.system}.release-tools
               pkgs.nodejs_26
-              pkgs.pnpm_11
+              pkgs.pnpm_12
             ];
             SANDBOX_PNPM_STORE = self.packages.${pkgs.stdenv.hostPlatform.system}.pnpm-store;
           };
