@@ -570,10 +570,6 @@ export const makeWorld = (container: StartedTestContainer, listener: Listener): 
 }
 
 export const startWorld = async (repoRoot: string, listener: Listener): Promise<World> => {
-  await GenericContainer.fromDockerfile(repoRoot, 'e2e/Dockerfile').build(IMAGE, {
-    deleteOnExit: false,
-  })
-
   const container = await new GenericContainer(IMAGE)
     .withBindMounts([{ source: repoRoot, target: '/prm', mode: 'ro' }])
     .withExtraHosts([...REDIRECTED_HOSTS])
