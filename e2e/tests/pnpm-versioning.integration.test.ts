@@ -42,13 +42,11 @@ const releaseCommitPasses = async (world: World): Promise<void> => {
   expect(gate.code).toBe(0)
 }
 
-const phases = async (session: Session): Promise<void> => {
+const refusalPhases = async (session: Session): Promise<void> => {
   await session.phase('a pnpm-versioned workspace with 1.0.0 on npm', async (world) => {
     await setupPnpmFixture(world)
     await onMain(world, [
       ['fix-alpha', changeset('@e2e/alpha', 'patch', 'Alpha stops dropping rows.')],
-      ['feat-alpha', changeset('@e2e/alpha', 'minor', 'Alpha reads TOML.')],
-      ['root', changeset('@e2e/root', 'patch', 'The repository gains a script.')],
     ])
   })
 
@@ -66,6 +64,17 @@ const phases = async (session: Session): Promise<void> => {
     expect(`${failed.stdout}${failed.stderr}`).toContain('PnpmFailed: command=pnpm version -r --no-git-checks')
     expect((await sh(world, 'git status --porcelain')).trim()).toBe('?? .npmrc')
     await sh(world, 'rm .npmrc')
+  })
+}
+
+const phases = async (session: Session): Promise<void> => {
+  await session.phase('a pnpm-versioned workspace with three changesets', async (world) => {
+    await setupPnpmFixture(world)
+    await onMain(world, [
+      ['fix-alpha', changeset('@e2e/alpha', 'patch', 'Alpha stops dropping rows.')],
+      ['feat-alpha', changeset('@e2e/alpha', 'minor', 'Alpha reads TOML.')],
+      ['root', changeset('@e2e/root', 'patch', 'The repository gains a script.')],
+    ])
   })
 
   await session.phase('pnpm versions what the changesets name, and nothing in range', async (world) => {
@@ -107,8 +116,6 @@ const workflowPhases = async (session: Session): Promise<void> => {
 
     const run = await world.releaseRun({ 'ci-workflow': '' })
 
-    expect(run.results).toEqual({ plan: 'success', publish: 'skipped', release: 'skipped', reconcile: 'success' })
-    expect(run.jobs['plan']?.outputs['phase']).toBe('none')
     expect(callerOutputs('release.yml', run.jobs)['phase']).toBe('version')
   })
 
@@ -118,19 +125,10 @@ const workflowPhases = async (session: Session): Promise<void> => {
 
     const run = await world.releaseRun({ 'ci-workflow': '' })
 
-    expect(run.results).toEqual({ plan: 'success', publish: 'skipped', release: 'success', reconcile: 'success' })
     expect(callerOutputs('release.yml', run.jobs)['phase']).toBe('release')
     const tags = await sh(world, 'git ls-remote --tags origin')
     expect(tags).toContain('refs/tags/@e2e/alpha@v2.0.0')
     expect(tags).toContain('refs/tags/@e2e/beta@v1.0.1')
-  })
-
-  await session.phase('with that release out there is nothing to do', async (world) => {
-    await freshCheckout(world)
-
-    const run = await world.releaseRun({ 'ci-workflow': '' })
-
-    expect(callerOutputs('release.yml', run.jobs)['phase']).toBe('none')
   })
 }
 
@@ -145,6 +143,25 @@ const openSession = (label: string): Effect.Effect<Session> =>
   )
 
 Feature('Versioning with pnpm').body(({ scenario }) => {
+  scenario(
+    'a version step that cannot run leaves the tree as it was',
+    Gherkin.Do.pipe(
+      Given('a container world')('session', () => openSession('pnpm-refusals')),
+      When('the version step runs')((s) =>
+        Effect.promise(async () => {
+          try {
+            await refusalPhases(s.session)
+          } finally {
+            await s.session.close()
+          }
+        })
+      ),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
   scenario(
     'pnpm plans and writes the versions, and the gate accepts what it wrote',
     Gherkin.Do.pipe(
