@@ -26,7 +26,7 @@ const ROOT_DIR = RelativePath.make('.')
 const ROOT_MANIFEST = RelativePath.make('package.json')
 
 // A workspace's member listing leaves out the root, which pnpm still versions when a changeset names it.
-const releasable = Effect.gen(function*() {
+export const releasable = Effect.gen(function*() {
   const workspace = yield* WorkspaceStore
   const members = yield* workspace.listMembers()
   if (members.some((member) => member.dir === ROOT_DIR)) return members
