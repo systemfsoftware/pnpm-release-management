@@ -23,7 +23,7 @@ planned:
 
 1. `plan` derives the phase from the commit that started the run.
 2. `publish` (with `npm-publish: true`) uploads every version npm lacks, on every
-   run. It skips `0.0.0`.
+   run. It skips `0.0.0`. One `publish` job runs at a time per repository.
 3. `release` tags the cycle and creates its GitHub Releases. It does not run when
    `publish` failed, so nothing npm rejected is tagged and the next run retries.
 4. `reconcile` updates the release PR, when neither job before it failed. It
