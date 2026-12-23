@@ -267,7 +267,7 @@ jobs:
                 ;;
               *) echo "::error::npm answered $status for $name@$version"; exit 1 ;;
             esac
-          done < <(jq -r '.[] | "\(.name) \(.file)"' "$out/index.json")
+          done < <(jq -r '.[] | select(.private != true) | "\(.name) \(.file)"' "$out/index.json")
           echo "PUBLISHED=${published[*]}" >> "$GITHUB_ENV"
 
       - name: Wait until every published version installs

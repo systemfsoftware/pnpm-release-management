@@ -11,8 +11,6 @@
   # src, as for mkPnpmConsumerStore. Both the store and the tarball build
   # install from the lockfile, so both get them.
   files ? { },
-  # The public members to build and pack, by package name. Null packs every
-  # public member.
   members ? null,
   # A lockfile for the tarball build in place of src's pnpm-lock.yaml: one
   # whose importers are a subset of the workspace, such as `pnpm install
@@ -29,24 +27,28 @@ let
 
   manifestOf = dir: lib.importJSON (src + "/${dir}/package.json");
 
-  public = lib.filter (dir: !((manifestOf dir).private or false)) projects;
+  isPrivate = dir: (manifestOf dir).private or false;
+
+  isWanted = dir:
+    if members == null then !(isPrivate dir) else builtins.elem ((manifestOf dir).name or null) members;
 
   attrOf = name: lib.last (lib.splitString "/" name);
 
-  publicEntries = map (dir: rec {
+  wantedEntries = map (dir: rec {
     inherit dir;
     name = (manifestOf dir).name;
     version = (manifestOf dir).version;
+    private = isPrivate dir;
     attr = attrOf name;
     tarball = "${attr}-${version}.tgz";
-  }) public;
+  }) (lib.filter isWanted projects);
 
-  unknownMembers = lib.filter (name: !(lib.any (e: e.name == name) publicEntries)) (if members == null then [ ] else members);
+  unknownMembers = lib.filter (name: !(lib.any (e: e.name == name) wantedEntries)) (if members == null then [ ] else members);
 
   entries =
     assert unknownMembers == [ ]
-      || throw "mkPnpmWorkspacePackages: members ${lib.concatStringsSep ", " unknownMembers} are not public packages of the workspace";
-    if members == null then publicEntries else lib.filter (e: builtins.elem e.name members) publicEntries;
+      || throw "mkPnpmWorkspacePackages: members ${lib.concatStringsSep ", " unknownMembers} are not packages of the workspace";
+    wantedEntries;
 
   duplicateAttrs = lib.filter (attr: lib.count (e: e.attr == attr) entries > 1) (map (e: e.attr) entries);
 
@@ -135,7 +137,9 @@ let
         ${lib.concatMapStringsSep "\n" (e: ''
           (cd ${lib.escapeShellArg e.dir} && pnpm pack --out "$out"/${lib.escapeShellArg e.tarball})
         '') entries}
-        jq -n '$ARGS.positional | map(split("=") | {name: .[0], file: .[1]})' --args \
+        jq -n --argjson private ${lib.escapeShellArg (builtins.toJSON (map (e: e.name) (lib.filter (e: e.private) entries)))} \
+          '$ARGS.positional | map(split("=") | {name: .[0], file: .[1]}
+            + (if .[0] as $name | $private | index($name) then {private: true} else {} end))' --args \
           ${lib.concatMapStringsSep " " (e: lib.escapeShellArg "${e.name}=${e.tarball}") entries} > "$out/index.json"
         runHook postInstall
       '';

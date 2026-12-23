@@ -129,5 +129,10 @@ export const CommandUnstartable = S.TaggedStruct('CommandUnstartable', {
 })
 export type CommandUnstartable = S.Schema.Type<typeof CommandUnstartable>
 
-export const MemberRefusal = S.Union([ManifestUnreadable, ManifestInvalid, CommandUnstartable])
+export const PrivatePackageUnknown = S.TaggedStruct('PrivatePackageUnknown', {
+  package: PackageName,
+})
+export type PrivatePackageUnknown = S.Schema.Type<typeof PrivatePackageUnknown>
+
+export const MemberRefusal = S.Union([ManifestUnreadable, ManifestInvalid, CommandUnstartable, PrivatePackageUnknown])
 export type MemberRefusal = S.Schema.Type<typeof MemberRefusal>

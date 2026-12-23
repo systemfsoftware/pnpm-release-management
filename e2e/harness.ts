@@ -85,15 +85,16 @@ echo "nix stub: only develop and build are modelled, got: nix $*" >&2
 exit 2
 `
 
-// Stands in for the caller's .#workspace-tarballs: every public member packed, and the index the publish job reads.
 const TARBALLS_STUB = `#!/usr/bin/env bash
 set -euo pipefail
 out=$(mktemp -d)
-pnpm ls -r --json --depth -1 | jq -r '.[] | select(.private != true) | "\\(.name) \\(.version) \\(.path)"' |
-while read -r name version path; do
+listed=$(jq -c '.privatePackages // []' release.jsonc 2>/dev/null || echo '[]')
+pnpm ls -r --json --depth -1 |
+jq -r --argjson listed "$listed" '.[] | select(.private != true or (.name as $name | $listed | index($name))) | "\\(.name) \\(.version) \\(.path) \\(.private == true)"' |
+while read -r name version path private; do
   (cd "$path" && pnpm pack --pack-destination "$out" >&2) || exit 1
   file="$(printf '%s' "$name" | sed 's/^@//;s#/#-#g')-$version.tgz"
-  jq -n --arg name "$name" --arg file "$file" '{name: $name, file: $file}'
+  jq -n --arg name "$name" --arg file "$file" --argjson private "$private" '{name: $name, file: $file, private: $private}'
 done | jq -s . > "$out/index.json"
 echo "$out"
 `

@@ -2,7 +2,16 @@ import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoft
 import { Effect } from 'effect'
 import { expect } from 'vitest'
 import { setupPnpmFixture } from '../fixture.js'
-import { BINS_DIR, callerOutputs, FIXTURE, RUNNER_BIN, type World } from '../harness.js'
+import {
+  BINS_DIR,
+  callerOutputs,
+  FIXTURE,
+  GITHUB_API_URL,
+  GITHUB_TOKEN,
+  REGISTRY,
+  RUNNER_BIN,
+  type World,
+} from '../harness.js'
 import { Session } from '../session.js'
 
 const Feature = makeFeature({ it, layer })
@@ -104,10 +113,34 @@ const phases = async (session: Session): Promise<void> => {
   })
 }
 
+const releaseConfig = (listed: string): string =>
+  `{ "base": "main", "branch": "changeset-release/main", "versioning": {}, "gate": { "strategy": "paths" }, "privatePackages": ["${listed}"] }\n`
+
+const privateManifest = (name: string): string => `{ "name": "${name}", "version": "0.0.0", "private": true }\n`
+
+const statusOf = async (world: World, url: string): Promise<string> =>
+  (await sh(world, `curl -s -o /dev/null -w '%{http_code}' -H 'authorization: Bearer ${GITHUB_TOKEN}' '${url}'`)).trim()
+
 const workflowPhases = async (session: Session): Promise<void> => {
   await session.phase('a pnpm-versioned workspace with a breaking changeset on main', async (world) => {
     await setupPnpmFixture(world)
-    await onMain(world, [['break-alpha', changeset('@e2e/alpha', 'major', 'Alpha drops the old flag.')]])
+    await world.write(`${FIXTURE}/release.jsonc`, releaseConfig('@e2e/tool'))
+    await world.write(`${FIXTURE}/packages/tool/package.json`, privateManifest('@e2e/tool'))
+    await world.write(`${FIXTURE}/packages/internal/package.json`, privateManifest('@e2e/internal'))
+    await sh(world, 'git add -A && git commit -q -m "chore: two private packages" && git push -q origin main')
+    await onMain(world, [
+      ['break-alpha', changeset('@e2e/alpha', 'major', 'Alpha drops the old flag.')],
+      ['tool', changeset('@e2e/tool', 'minor', 'The tool gains a command.')],
+      ['internal', changeset('@e2e/internal', 'minor', 'The internal helper changes.')],
+    ])
+  })
+
+  await session.phase('a listed name that is not a private package is refused by name', async (world) => {
+    await world.write(`${FIXTURE}/release.jsonc`, releaseConfig('@e2e/alpha'))
+    const refused = await world.exec(`${BINS_DIR}/github-release-management plan`, { cwd: FIXTURE })
+    expect(refused.code).not.toBe(0)
+    expect(`${refused.stdout}${refused.stderr}`).toContain('private-package-unknown, package: @e2e/alpha')
+    await sh(world, 'git checkout -q release.jsonc')
   })
 
   await session.phase('the release workflow opens the release PR and reports the version phase', async (world) => {
@@ -119,16 +152,23 @@ const workflowPhases = async (session: Session): Promise<void> => {
     expect(callerOutputs('release.yml', run.jobs)['phase']).toBe('version')
   })
 
-  await session.phase('merging it releases what pnpm versioned', async (world) => {
+  await session.phase('merging it releases what pnpm versioned, and uploads no private package', async (world) => {
     await freshCheckout(world)
     await sh(world, 'git merge -q --no-edit origin/changeset-release/main && git push -q origin HEAD:main')
 
-    const run = await world.releaseRun({ 'ci-workflow': '' })
+    const run = await world.releaseRun({ 'npm-publish': 'true', 'ci-workflow': '' })
 
+    expect(run.results).toEqual({ plan: 'success', publish: 'success', release: 'success', reconcile: 'success' })
     expect(callerOutputs('release.yml', run.jobs)['phase']).toBe('release')
     const tags = await sh(world, 'git ls-remote --tags origin')
     expect(tags).toContain('refs/tags/@e2e/alpha@v2.0.0')
     expect(tags).toContain('refs/tags/@e2e/beta@v1.0.1')
+    expect(tags).toContain('refs/tags/@e2e/tool@v0.1.0')
+    expect(tags).not.toContain('@e2e/internal@')
+    const releaseOfTool = `${GITHUB_API_URL}/repos/admin/fixture/releases/tags/%40e2e%2Ftool%40v0.1.0`
+    expect(await statusOf(world, releaseOfTool)).toBe('200')
+    expect(await statusOf(world, `${REGISTRY}/@e2e%2falpha/2.0.0`)).toBe('200')
+    expect(await statusOf(world, `${REGISTRY}/@e2e%2ftool/0.1.0`)).toBe('404')
   })
 }
 
