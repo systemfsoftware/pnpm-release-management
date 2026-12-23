@@ -2,6 +2,7 @@ import { Cell } from '@systemfsoftware/effect-cell-types'
 import {
   BETA_BRANCH,
   BETA_LAND_BRANCH,
+  BETA_SYNC_BRANCH,
   type BetaRefusal,
   BranchPort,
   ForgePort,
@@ -41,14 +42,14 @@ export interface BetaRequest {
   readonly surfaces: ReadonlyArray<VersionSurface>
 }
 
-export interface BetaSynced {
-  readonly base: GitRef
-  readonly kept: ReadonlyArray<string>
-}
-
 export interface BetaLanded {
   readonly number: PullRequestNumber
   readonly opened: boolean
+}
+
+export interface BetaSynced extends BetaLanded {
+  readonly base: GitRef
+  readonly kept: ReadonlyArray<string>
 }
 
 export type BetaError = BetaRefusal | MemberRefusal | VersionRefusal
@@ -65,6 +66,8 @@ const inDir = (dir: string, file: string): RelativePath => {
 }
 
 const upstreamOf = (request: BetaRequest): string => `${request.remote}/${request.base}`
+
+const WORK_BRANCHES = { sync: BETA_SYNC_BRANCH, land: BETA_LAND_BRANCH } as const
 
 const manifestVersionOf = (text: string | undefined) =>
   Effect.gen(function*() {
@@ -173,7 +176,7 @@ const readStep = (input: { readonly action: 'sync' | 'land'; readonly request: B
       action: input.action,
       branch: yield* branch.currentBranch(),
       betaBranch: BETA_BRANCH,
-      landBranch: BETA_LAND_BRANCH,
+      workBranch: WORK_BRANCHES[input.action],
       dirty: yield* branch.dirtyPaths(),
       mergeUnfinished: yield* branch.mergeUnfinished(),
       latest: latestTrailerOf(messages),
@@ -187,7 +190,7 @@ const prepare = (request: BetaRequest, action: 'sync' | 'land', decision: BetaSt
       Match.tag('BetaStart', () =>
         Effect.gen(function*() {
           const original = yield* branch.revision('HEAD')
-          if (action === 'land') yield* branch.startBranch(BETA_LAND_BRANCH)
+          yield* branch.startBranch(WORK_BRANCHES[action])
           yield* restoreVersionOutput(request, original)
           yield* mergeBaseBranch(request)
           return { original, republish: false }
@@ -233,49 +236,81 @@ const keepHigherBetaVersions = (request: BetaRequest, original: string) =>
     return kept
   })
 
-export const betaSync = (request: BetaRequest) =>
-  Effect.gen(function*() {
-    const branch = yield* BranchPort
-    const { original } = yield* stepped('sync', request)
-    const kept = yield* keepHigherBetaVersions(request, original)
-    const ledger = ledgerPathOf(request.changesetDir)
-    const union = ledgerUnionOf(
-      yield* branch.fileAt(upstreamOf(request), ledger),
-      yield* branch.fileAt(original, ledger),
-    )
-    if (union !== undefined) yield* branch.writeFile(ledger, union)
-    yield* branch.commitAll(`chore(beta): sync with ${request.base}\n\n${trailerOf('Synced', original)}`)
-    return { base: request.base, kept } satisfies BetaSynced
-  })
+interface Proposal {
+  readonly head: GitRef
+  readonly into: GitRef
+  readonly title: PrTitle
+  readonly body: string
+}
 
-const LAND_TITLE = PrTitle.make('chore(release): land beta')
-
-const landBody = (base: GitRef): string =>
-  `The beta branch's source changes and change intents, without its prerelease version output, merged with \`${base}\`.`
-
-const publishLanding = (request: BetaRequest) =>
+const propose = (request: BetaRequest, proposal: Proposal) =>
   Effect.gen(function*() {
     const branch = yield* BranchPort
     const git = yield* GitPort
     const forge = yield* ForgePort
-    yield* branch.pushBranch(request.remote, BETA_LAND_BRANCH)
+    const { head, into, title, body } = proposal
+    yield* branch.pushBranch(request.remote, head)
     const slug = yield* git.repoSlug()
-    const existing = yield* forge.openPullRequest(slug, BETA_LAND_BRANCH)
-    const body = landBody(request.base)
+    const existing = yield* forge.openPullRequest(slug, head)
     return yield* Match.value(existing).pipe(
       Match.tag('PullRequestFound', (found) =>
         Effect.as(
-          forge.updatePullRequest(slug, found.number, LAND_TITLE, body, []),
+          forge.updatePullRequest(slug, found.number, title, body, []),
           { number: found.number, opened: false } satisfies BetaLanded,
         )),
       Match.orElse(() =>
         Effect.map(
-          forge.createPullRequest(slug, request.base, BETA_LAND_BRANCH, LAND_TITLE, body, []),
+          forge.createPullRequest(slug, into, head, title, body, []),
           (number): BetaLanded => ({ number, opened: true }),
         )
       ),
     )
   })
+
+const syncProposal = (base: GitRef): Proposal => ({
+  head: BETA_SYNC_BRANCH,
+  into: BETA_BRANCH,
+  title: PrTitle.make(`chore(release): sync beta with ${base}`),
+  body:
+    `Merges \`${base}\` into \`${BETA_BRANCH}\` and keeps the higher version of each package. Merge it with a merge ` +
+    `commit: a squash drops \`${base}\` from the beta branch's history.`,
+})
+
+export const betaSync = (
+  request: BetaRequest,
+): Effect.Effect<
+  BetaSynced,
+  BetaError | PullRequestRefusal | TagRefusal,
+  BranchPort | WorkspaceStore | SurfaceStore | GitPort | ForgePort
+> =>
+  Effect.gen(function*() {
+    const branch = yield* BranchPort
+    const { original, republish } = yield* stepped('sync', request)
+    let kept: ReadonlyArray<string> = []
+    if (!republish) {
+      kept = yield* keepHigherBetaVersions(request, original)
+      const ledger = ledgerPathOf(request.changesetDir)
+      const union = ledgerUnionOf(
+        yield* branch.fileAt(upstreamOf(request), ledger),
+        yield* branch.fileAt(original, ledger),
+      )
+      if (union !== undefined) yield* branch.writeFile(ledger, union)
+      yield* branch.commitAll(`chore(beta): sync with ${request.base}\n\n${trailerOf('Synced', original)}`)
+    }
+    const proposed = yield* propose(request, syncProposal(request.base))
+    yield* branch.switchTo(BETA_BRANCH)
+    return { ...proposed, base: request.base, kept }
+  })
+
+const LAND_TITLE = PrTitle.make('chore(release): land beta')
+
+const landProposal = (base: GitRef): Proposal => ({
+  head: BETA_LAND_BRANCH,
+  into: base,
+  title: LAND_TITLE,
+  body:
+    `The beta branch's source changes and change intents, without its prerelease version output, merged with \`${base}\`.`,
+})
 
 export const betaLand = (
   request: BetaRequest,
@@ -290,7 +325,7 @@ export const betaLand = (
     if (!republish) {
       yield* branch.squashOnto(upstreamOf(request), `${LAND_TITLE}\n\n${trailerOf('Landed', original)}`)
     }
-    const landed = yield* publishLanding(request)
+    const landed = yield* propose(request, landProposal(request.base))
     yield* branch.switchTo(BETA_BRANCH)
     return landed
   })

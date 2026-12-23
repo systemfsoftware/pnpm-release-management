@@ -5,6 +5,7 @@ import { GitRef } from './Workspace.schema.js'
 
 export const BETA_BRANCH = GitRef.make('beta')
 export const BETA_LAND_BRANCH = GitRef.make('changeset-release/land-beta')
+export const BETA_SYNC_BRANCH = GitRef.make('changeset-release/sync-beta')
 const BETA_RELEASE_BRANCH = GitRef.make('changeset-release/beta')
 
 export const channelOf = (

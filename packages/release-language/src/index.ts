@@ -4,7 +4,6 @@ export {
   BetaMergeConflict,
   BetaMergeUnfinished,
   BetaRefusal,
-  BetaSyncUnfinished,
   BetaWrongBranch,
 } from './Beta.schema.js'
 export { BranchPort } from './BranchPort.js'
@@ -15,7 +14,7 @@ export { ChangesetsPort } from './ChangesetsPort.js'
 export type { ChangesetsRefusal } from './ChangesetsPort.js'
 export { PlannedBump, PlannedRelease } from './ChangesetsPort.schema.js'
 export { ChangesetStore } from './ChangesetStore.js'
-export { BETA_BRANCH, BETA_LAND_BRANCH, channelOf, isPrerelease, releaseRefsOf } from './Channel.js'
+export { BETA_BRANCH, BETA_LAND_BRANCH, BETA_SYNC_BRANCH, channelOf, isPrerelease, releaseRefsOf } from './Channel.js'
 export { BetaNeedsPnpm, Channel, ChannelRefusal, ReleaseBranchUnknown } from './Channel.schema.js'
 export {
   CommandArg,
@@ -48,6 +47,7 @@ export { CycleStore } from './CycleStore.js'
 export { DecisionTypeId } from './decision.js'
 export { ForgePort } from './ForgePort.js'
 export {
+  AutoMerge,
   BaseIntent,
   ChangeRange,
   DroppedRelease,
@@ -63,6 +63,7 @@ export {
   GateReleaseDropped,
   GateReleaseStale,
   GateReleaseUnreplayable,
+  GateSyncDiverged,
   GateUnknownPackage,
   PathChange,
   PathsGateUnderTurbo,

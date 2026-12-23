@@ -9,9 +9,6 @@ export type BetaDirtyTree = S.Schema.Type<typeof BetaDirtyTree>
 export const BetaMergeUnfinished = S.TaggedStruct('BetaMergeUnfinished', {})
 export type BetaMergeUnfinished = S.Schema.Type<typeof BetaMergeUnfinished>
 
-export const BetaSyncUnfinished = S.TaggedStruct('BetaSyncUnfinished', {})
-export type BetaSyncUnfinished = S.Schema.Type<typeof BetaSyncUnfinished>
-
 export const BetaMergeConflict = S.TaggedStruct('BetaMergeConflict', { paths: S.NonEmptyArray(S.String) })
 export type BetaMergeConflict = S.Schema.Type<typeof BetaMergeConflict>
 
@@ -22,7 +19,6 @@ export const BetaRefusal = S.Union([
   BetaWrongBranch,
   BetaDirtyTree,
   BetaMergeUnfinished,
-  BetaSyncUnfinished,
   BetaMergeConflict,
   BetaGitFailed,
 ])
