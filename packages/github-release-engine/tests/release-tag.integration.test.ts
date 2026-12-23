@@ -1,82 +1,21 @@
 import { NodeServices } from '@effect/platform-node'
-import { Cell } from '@systemfsoftware/effect-cell-types'
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
-import { GitLive } from '@systemfsoftware/git-adapter'
-import { tagCell, type TagDecision } from '@systemfsoftware/github-release-engine'
-import { FsPath, RelativePath, RepoRoot } from '@systemfsoftware/release-language'
-import { CycleStoreLive, WorkspaceStoreLive } from '@systemfsoftware/workspace-adapter'
-import { Effect, Layer, Result } from 'effect'
+import type { TagDecision } from '@systemfsoftware/github-release-engine'
+import { Effect, Result } from 'effect'
 import { FileSystem } from 'effect/FileSystem'
-import { Path } from 'effect/Path'
 import * as S from 'effect/Schema'
 import { expect, vi } from 'vitest'
 import { CapturedFile } from './__fixtures__/CapturedFile.schema.js'
-import { git, insideRepo, SEED_IDENTITY, withoutGitIdentity, writeFiles } from './__fixtures__/RealGit.js'
+import { git, SEED_IDENTITY } from './__fixtures__/RealGit.js'
+import { ALPHA, BETA, releasedRepo, type Repo, runTag } from './__fixtures__/ReleasedRepo.js'
 
 const Feature = makeFeature({ it, layer })
 
 const SPAWNS_REAL_PNPM_AND_GIT_TIMEOUT_MS = 30_000
 vi.setConfig({ testTimeout: SPAWNS_REAL_PNPM_AND_GIT_TIMEOUT_MS })
 
-const changelogDir = RelativePath.make('.changeset/changelogs')
-const ALPHA = '@e2e/alpha@v1.0.0'
-const BETA = '@e2e/beta@v2.0.0'
 const BOT = 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
 const SEED = 'seed <seed@example.invalid>'
-
-const FILES: ReadonlyArray<readonly [string, string]> = [
-  ['package.json', `{\n  "name": "@e2e/root",\n  "private": true,\n  "version": "0.0.0"\n}\n`],
-  ['pnpm-workspace.yaml', 'packages:\n  - packages/*\n'],
-  ['packages/alpha/package.json', `{\n  "name": "@e2e/alpha",\n  "version": "1.0.0"\n}\n`],
-  ['packages/beta/package.json', `{\n  "name": "@e2e/beta",\n  "version": "2.0.0"\n}\n`],
-  ['.changeset/changelogs/.gitkeep', ''],
-]
-
-interface Repo {
-  readonly root: RepoRoot
-  readonly remote: string
-  readonly captured: FsPath
-}
-
-const releasedRepo = Effect.gen(function*() {
-  const fs = yield* FileSystem
-  const path = yield* Path
-  const scratch = yield* fs.makeTempDirectory({ prefix: 'release-tag-' })
-  const root = path.join(scratch, 'work')
-  const remote = path.join(scratch, 'origin.git')
-  yield* writeFiles(root, FILES)
-  yield* git(scratch, 'init', '-q', '--bare', remote)
-  yield* git(root, 'init', '-q', '-b', 'main')
-  yield* git(root, 'config', 'commit.gpgsign', 'false')
-  yield* git(root, 'config', 'tag.gpgsign', 'false')
-  yield* git(root, 'remote', 'add', 'origin', remote)
-  yield* git(root, 'add', '-A')
-  yield* git(root, ...SEED_IDENTITY, 'commit', '-q', '-m', 'chore(release): version packages')
-  const repo: Repo = {
-    root: RepoRoot.make(root),
-    remote,
-    captured: FsPath.make(path.join(scratch, 'captured.json')),
-  }
-  return repo
-})
-
-const runTag = (repo: Repo, step: { readonly output?: FsPath; readonly captured?: FsPath }) =>
-  Effect.gen(function*() {
-    const live = Layer.mergeAll(
-      WorkspaceStoreLive(repo.root),
-      GitLive,
-      CycleStoreLive,
-    ).pipe(Layer.provide(NodeServices.layer))
-    return yield* withoutGitIdentity(insideRepo(
-      repo.root,
-      Effect.result(Cell.run(Cell.provide(tagCell, live), {
-        dryRun: false,
-        json: false,
-        changelogDir,
-        ...step,
-      })),
-    ))
-  })
 
 const captureCycle = (repo: Repo) =>
   Effect.tap(
@@ -91,7 +30,7 @@ const releaseTags = (repo: Repo) => Effect.andThen(captureCycle(repo), tagCaptur
 const readCapturedFile = (repo: Repo) =>
   Effect.gen(function*() {
     const fs = yield* FileSystem
-    return S.decodeUnknownSync(CapturedFile)(yield* fs.readFileString(repo.captured))
+    return yield* S.decodeUnknownEffect(CapturedFile)(yield* fs.readFileString(repo.captured))
   })
 
 const keepOnlyCaptured = (repo: Repo, tag: string) =>
