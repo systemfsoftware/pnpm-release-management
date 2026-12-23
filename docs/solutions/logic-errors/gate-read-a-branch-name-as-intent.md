@@ -1,6 +1,7 @@
 ---
 title: The intent gate read a branch name instead of the change, so a queued release PR failed
 date: 2026-11-22
+last_updated: 2026-12-23
 category: logic-errors
 module: gateChanges, ChangeEvidenceLive, ReleaseReplayLive
 problem_type: logic_error
@@ -60,3 +61,4 @@ The gate re-derives each release commit instead of recognising its shape.
 - An exemption keyed on an identifier the environment rewrites (a branch name, a label, a workflow name) is a symptom patch. Find the fact the decision lacks and put it in the evidence.
 - Exercise a gate on the artifact a real release produces: the integration tests commit the output of the real bump and run the built CLI on a `mergify/merge-queue/<id>` branch, and the same fixture minus one fact (a smuggled `bin`, a missing feature intent) must refuse.
 - The release workflow and the check build their tools at their own revisions. A bump that changes its output between those revisions makes the replay diverge, which refuses rather than passes.
+- Wrong assumption: a verdict that compares contents may take the branch name as its selector. Spot it in any branch-name input to the check, even one that only picks which comparison runs; a queue draft then silently gets the other comparison. Running the check on a `mergify/merge-queue/<id>` branch catches it. Take the selector from something the commits carry.
