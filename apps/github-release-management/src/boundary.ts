@@ -6,11 +6,14 @@ import {
   TagRequest,
 } from '@systemfsoftware/github-release-engine'
 import {
+  type Channel,
+  channelOf,
   type ConfigRefusal,
   ledgerPathOf,
   RelativePath,
   type ReleaseConfig,
   ReleaseConfigStore,
+  releaseRefsOf,
   type RepoRoot,
 } from '@systemfsoftware/release-language'
 import { Effect, type FileSystem, Option, Path } from 'effect'
@@ -43,21 +46,28 @@ const decodeFlags = <A, E extends { readonly message: string }>(
 ): Effect.Effect<A, InvalidFlags> =>
   decode.pipe(Effect.mapError((issue) => InvalidFlags.make({ reason: issue.message })))
 
+const channelAt = (workspace: Workspace, runningBranch: string | undefined) =>
+  Effect.fromResult(channelOf(workspace.config, runningBranch))
+
 export interface PlanFlags {
   readonly deferred: string | undefined
   readonly remote: string | undefined
+  readonly runningBranch: string | undefined
 }
 
 export const planRequestOf = (workspace: Workspace, flags: PlanFlags) =>
-  decodeFlags(
-    S.decodeUnknownEffect(PlanRequest)({
-      deferred: flags.deferred,
-      remote: flags.remote,
-      changelogDir: workspace.config.changelogDir,
-      legacyTags: workspace.config.legacyTags,
-      privatePackages: workspace.config.privatePackages,
-      plannedByPnpm: workspace.config.versioning.strategy === undefined,
-    }),
+  Effect.andThen(
+    channelAt(workspace, flags.runningBranch),
+    decodeFlags(
+      S.decodeUnknownEffect(PlanRequest)({
+        deferred: flags.deferred,
+        remote: flags.remote,
+        changelogDir: workspace.config.changelogDir,
+        legacyTags: workspace.config.legacyTags,
+        privatePackages: workspace.config.privatePackages,
+        plannedByPnpm: workspace.config.versioning.strategy === undefined,
+      }),
+    ),
   )
 
 export interface TagFlags {
@@ -112,6 +122,7 @@ export interface PullRequestFlags {
   readonly bodyFile: string | undefined
   readonly base: string | undefined
   readonly branch: string | undefined
+  readonly runningBranch: string | undefined
 }
 
 const rootChangelogOf = (versioning: ReleaseConfig['versioning']): RelativePath | undefined => {
@@ -127,6 +138,8 @@ const pnpmLedgerOf = (config: ReleaseConfig): RelativePath | undefined => {
 
 export const pullRequestRequestOf = (workspace: Workspace, flags: PullRequestFlags) =>
   Effect.gen(function*() {
+    const channel: Channel = yield* channelAt(workspace, flags.runningBranch)
+    const refs = releaseRefsOf(workspace.config, channel)
     const path = yield* Path.Path
     const cwd = yield* Effect.sync(() => process.cwd())
     const bodyFile = Option.map(
@@ -146,8 +159,8 @@ export const pullRequestRequestOf = (workspace: Workspace, flags: PullRequestFla
         title: flags.title ?? workspace.config.pr.title,
         body,
         bodyFile: Option.getOrUndefined(bodyFile),
-        base: flags.base ?? workspace.config.base,
-        branch: flags.branch ?? workspace.config.branch,
+        base: flags.base ?? refs.base,
+        branch: flags.branch ?? refs.branch,
         remote: undefined,
         labels: ['release'],
         changelogDir: workspace.config.changelogDir,

@@ -1,5 +1,5 @@
 import * as S from 'effect/Schema'
-import { ChangelogStorage, PackageName, PackageVersion, RelativePath } from './Workspace.schema.js'
+import { ChangelogStorage, PackageName, PackageVersion, RelativePath, ReleaseTag } from './Workspace.schema.js'
 
 export const VersionIntentMalformed = S.TaggedStruct('VersionIntentMalformed', {
   path: RelativePath,
@@ -93,12 +93,16 @@ export const PnpmFailed = S.TaggedStruct('PnpmFailed', {
 })
 export type PnpmFailed = S.Schema.Type<typeof PnpmFailed>
 
+export const VersionTagTaken = S.TaggedStruct('VersionTagTaken', { tag: ReleaseTag })
+export type VersionTagTaken = S.Schema.Type<typeof VersionTagTaken>
+
 // Why a pnpm version step stops, beyond what every version step can refuse.
 export const PnpmRefusal = S.Union([
   VersionSurfacePackageMissing,
   VersionPnpmTooOld,
   VersionChangelogStorageRequired,
   VersionFirstVersionRequired,
+  VersionTagTaken,
   PnpmFailed,
 ])
 export type PnpmRefusal = S.Schema.Type<typeof PnpmRefusal>

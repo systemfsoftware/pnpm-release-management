@@ -239,6 +239,9 @@ importers:
       '@systemfsoftware/effect-cell-types':
         specifier: ^6.0.1
         version: 6.0.1(effect@4.0.0-rc.112)
+      '@systemfsoftware/git-adapter':
+        specifier: workspace:*
+        version: link:../../packages/git-adapter
       '@systemfsoftware/pnpm-adapter':
         specifier: workspace:*
         version: link:../../packages/pnpm-adapter

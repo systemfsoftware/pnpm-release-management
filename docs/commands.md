@@ -25,11 +25,16 @@ Flags worth knowing:
 | App subcommand      | Flags                                                                                         |
 | ------------------- | --------------------------------------------------------------------------------------------- |
 | `changeset check`   | `<base-sha-or-ref>`, `--base`, `--skip-liveness`                                              |
-| `release plan`      | `--output <file>`, `--deferred <file>`, `--remote <name>`                                     |
+| `release plan`      | `--output <file>`, `--deferred <file>`, `--remote <name>`, `--running-branch <name>`          |
+| `release pr`        | `--base`, `--branch`, `--running-branch <name>`                                               |
+| `version bump`      | `--running-branch <name>`                                                                     |
 | `release tag`       | `--captured <file>`, `--output <file>`, `--exclude`, `--json`, `--dry-run`, `--remote <name>` |
 | `release release`   | `--captured <file>`, `--assert`, `--dry-run`                                                  |
 | `version sync`      | `check \| bump <version>`                                                                     |
 | `version sync-root` | `--manifest <path>`, `--version <version>`, `--dry-run`                                       |
+
+`--running-branch` names the branch a release run is for: the configured base releases stable versions, `beta` releases
+prereleases ([beta.md](beta.md)), and any other name is refused. Without it the command acts for the base.
 
 `--output` on `release tag` captures the cycle _and_ skips pushing: the workflow
 captures once, then hands the same file to tagging and the release step so both

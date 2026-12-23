@@ -7,6 +7,7 @@
     "@systemfsoftware/changesets-adapter": "workspace:*",
     "@systemfsoftware/cli-adapter": "workspace:*",
     "@systemfsoftware/effect-cell-types": "^6.0.1",
+    "@systemfsoftware/git-adapter": "workspace:*",
     "@systemfsoftware/pnpm-adapter": "workspace:*",
     "@systemfsoftware/release-language": "workspace:*",
     "@systemfsoftware/version-engine": "workspace:*",

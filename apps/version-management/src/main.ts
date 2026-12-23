@@ -1,6 +1,7 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node'
 import { program, ReporterLive } from '@systemfsoftware/cli-adapter'
 import { Cell } from '@systemfsoftware/effect-cell-types'
+import { channelOf } from '@systemfsoftware/release-language'
 import { bumpCell, bumpInputOf, pinRootManifestCell, pnpmBumpCell, syncCell } from '@systemfsoftware/version-engine'
 import { ReleaseConfigStoreLive } from '@systemfsoftware/workspace-adapter'
 import { Effect, Layer, Option, Result } from 'effect'
@@ -16,10 +17,11 @@ import {
 
 const configFlag = Flag.string('config').pipe(Flag.optional)
 
-const runBump = (config: Option.Option<string>) =>
+const runBump = (config: Option.Option<string>, runningBranch: Option.Option<string>) =>
   Effect.gen(function*() {
     const workspace = yield* workspaceOf(config)
-    const request = bumpInputOf(workspace.release)
+    const channel = yield* Effect.fromResult(channelOf(workspace.release, Option.getOrUndefined(runningBranch)))
+    const request = bumpInputOf(workspace.release, channel)
     if (request.strategy === 'pnpm') {
       return yield* Cell.run(Cell.provide(pnpmBumpCell, storesOf(workspace)), request)
     }
@@ -58,8 +60,11 @@ const runPin = (flags: {
     return { request, outcome }
   })
 
-const bump = Command.make('bump', { config: configFlag }, (flags) =>
-  Effect.matchEffect(runBump(flags.config), {
+const bump = Command.make('bump', {
+  config: configFlag,
+  runningBranch: Flag.string('running-branch').pipe(Flag.optional),
+}, (flags) =>
+  Effect.matchEffect(runBump(flags.config, flags.runningBranch), {
     onFailure: renderRefusal,
     onSuccess: renderVersionDecision,
   }))

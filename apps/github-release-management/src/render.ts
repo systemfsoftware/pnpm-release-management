@@ -6,6 +6,8 @@ import {
   type TagDecision,
 } from '@systemfsoftware/github-release-engine'
 import {
+  type BetaNeedsPnpm,
+  type ChannelRefusal,
   type ConfigRefusal,
   FsPath,
   type GithubReleaseRefusal,
@@ -16,6 +18,7 @@ import {
   type PlanDeferredUnknown,
   type PlanRefusal,
   type PullRequestRefusal,
+  type ReleaseBranchUnknown,
   type ReleaseTag,
   type TagAtOtherCommit,
   type TagRefusal,
@@ -28,6 +31,7 @@ type PlatformRefusal = ConfigRefusal | BoundaryRefusal | WorkspaceRootNotAbsolut
 
 export type PlanFailure =
   | PlatformRefusal
+  | ChannelRefusal
   | IntentRefusal
   | MemberRefusal
   | PlanRefusal
@@ -52,6 +56,7 @@ export type ReleaseFailure =
 
 export type PullRequestFailure =
   | PlatformRefusal
+  | ChannelRefusal
   | IntentRefusal
   | MemberRefusal
   | TagRefusal
@@ -91,10 +96,18 @@ const appendFile = (
 const legacyTagUnverifiedText = (unverified: LegacyTagUnverified): string =>
   `refused: legacy-tag-unverified, tag: ${unverified.tag}, package: ${unverified.package}@${unverified.version}, reason: ${unverified.reason}`
 
+const releaseBranchUnknownText = (unknown: ReleaseBranchUnknown): string =>
+  `refused: release-branch-unknown, branch: ${unknown.branch}; releases run on ${unknown.base} or beta`
+
+const betaNeedsPnpmText = (unsupported: BetaNeedsPnpm): string =>
+  `refused: beta-needs-pnpm, beta releases need pnpm versioning, not versioning.strategy ${unsupported.strategy}`
+
 export const renderPlanRefusal = (refusal: PlanFailure): Effect.Effect<void, never, Reporter> =>
   refuse(
     Match.value(refusal).pipe(
       Match.tagsExhaustive({
+        ReleaseBranchUnknown: releaseBranchUnknownText,
+        BetaNeedsPnpm: betaNeedsPnpmText,
         ConfigUnreadable: (unreadable) => `${unreadable.path}: cannot be read`,
         ConfigMalformed: (malformed) => `${malformed.path}: ${malformed.reason}`,
         ConfigFieldMissing: (missing) => `${missing.path}: missing field ${missing.field}`,
@@ -183,6 +196,8 @@ export const renderPullRequestRefusal = (
   refuse(
     Match.value(refusal).pipe(
       Match.tagsExhaustive({
+        ReleaseBranchUnknown: releaseBranchUnknownText,
+        BetaNeedsPnpm: betaNeedsPnpmText,
         ConfigUnreadable: (unreadable) => `${unreadable.path}: cannot be read`,
         ConfigMalformed: (malformed) => `${malformed.path}: ${malformed.reason}`,
         ConfigFieldMissing: (missing) => `${missing.path}: missing field ${missing.field}`,

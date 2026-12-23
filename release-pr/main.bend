@@ -1,4 +1,5 @@
 # The release PR: a model of version reconciliation in the reconcile job of .github/workflows/release.yml and of `github-release-management pr`.
+# One World is one branch: the base branch and beta each have their own release PR and concurrency group.
 # LAWS.bend states its laws about step and run. This file is a model, not the code that runs: the job is YAML and the
 # decision is TypeScript, and each def below names the source it mirrors.
 # The model covers a run whose publish and release jobs succeed or are not needed. It leaves out two skips the workflow
@@ -43,7 +44,7 @@ def decide(pending: Nat, found: Bool, changes: Bool) -> Outcome:
 
 # `version-management bump` (packages/version-engine/src/bump.ts): with intents it writes the versions and
 # changelogs and deletes the intents, so the tree has changes and none pending; with none it writes nothing
-# (VersionIdle).
+# (VersionIdle). On beta pnpm keeps the changesets it applied, so p counts only those not yet applied.
 def bumped_pending(p: Nat) -> Nat:
   0n
 
@@ -104,7 +105,7 @@ def on_checkout(run: S.Run, tip: Nat, pend: Nat, pr: +Maybe<Nat>, owed: Bool) ->
     case S.Ref{t, p}:
       S.W{tip, pend, pr, S.Ref{t, p}, owed}
 
-# The refetch right before bump: `git fetch origin refs/heads/<default>` and a reset onto it.
+# The refetch right before bump: `git fetch origin refs/heads/<running branch>` and a reset onto it.
 def on_refetch(run: S.Run, +tip: Nat, +pend: Nat, pr: +Maybe<Nat>, owed: Bool) -> S.World:
   match run:
     case S.Idle{}:
