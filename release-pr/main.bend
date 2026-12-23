@@ -1,6 +1,9 @@
-# The release PR: a model of version reconciliation in the plan job of .github/workflows/release.yml and of `github-release-management pr`.
+# The release PR: a model of version reconciliation in the reconcile job of .github/workflows/release.yml and of `github-release-management pr`.
 # LAWS.bend states its laws about step and run. This file is a model, not the code that runs: the job is YAML and the
 # decision is TypeScript, and each def below names the source it mirrors.
+# The model covers a run whose publish and release jobs succeed or are not needed. It leaves out two skips the workflow
+# has: the job does not run after either of them fails, and it leaves the release PR alone when the refetched head still
+# owes a release.
 
 import Base
 import ./SPEC.bend as S

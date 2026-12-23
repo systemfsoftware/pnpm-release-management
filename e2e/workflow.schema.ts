@@ -17,6 +17,8 @@ export const Workflow = S.Struct({
   jobs: S.Record(
     S.String,
     S.Struct({
+      needs: S.optional(S.Union([S.String, S.Array(S.String)])),
+      if: S.optional(S.String),
       outputs: S.optional(S.Record(S.String, S.String)),
       steps: S.optional(S.Array(WorkflowStep)),
     }),

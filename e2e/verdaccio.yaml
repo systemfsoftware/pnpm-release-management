@@ -1,4 +1,3 @@
-url_prefix: https://registry.npmjs.org/
 storage: /tmp/verdaccio/storage
 auth:
   htpasswd:

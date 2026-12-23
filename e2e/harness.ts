@@ -3,6 +3,7 @@ import {
   callOutputsOf,
   conditionHolds,
   jobOutputsOf,
+  jobsOf,
   readWorkflow,
   resolveExpressions,
   runsAfterFailure,
@@ -35,6 +36,8 @@ const RUNNER_BIN = '/opt/runner-bin'
 const STEP_DIR = '/tmp/steps'
 const WORKFLOW_RELEASE_TOOLS = '/tmp/workflow-release-tools'
 const CALLER_DEVSHELL_BIN = '/tmp/caller-devshell/bin'
+const WORKFLOW_PUBLISH_TOOLS = '/tmp/workflow-publish-tools'
+const RUNNER_TEMP = '/tmp/runner-temp'
 const RELEASE_APPS = ['changeset-management', 'version-management', 'github-release-management'] as const
 
 const GH_STUB = `#!/bin/sh
@@ -68,6 +71,8 @@ case "$1" in
     fi
     case "$3" in
       "github:${WORKFLOW_REPOSITORY}/${WORKFLOW_SHA}#release-tools") echo ${WORKFLOW_RELEASE_TOOLS} ;;
+      "github:${WORKFLOW_REPOSITORY}/${WORKFLOW_SHA}#publish-tools") echo ${WORKFLOW_PUBLISH_TOOLS} ;;
+      ".#workspace-tarballs") exec ${RUNNER_BIN}/workspace-tarballs ;;
       *)
         echo "nix stub: no flake output for $3" >&2
         exit 1
@@ -78,6 +83,19 @@ case "$1" in
 esac
 echo "nix stub: only develop and build are modelled, got: nix $*" >&2
 exit 2
+`
+
+// Stands in for the caller's .#workspace-tarballs: every public member packed, and the index the publish job reads.
+const TARBALLS_STUB = `#!/usr/bin/env bash
+set -euo pipefail
+out=$(mktemp -d)
+pnpm ls -r --json --depth -1 | jq -r '.[] | select(.private != true) | "\\(.name) \\(.version) \\(.path)"' |
+while read -r name version path; do
+  (cd "$path" && pnpm pack --pack-destination "$out" >&2) || exit 1
+  file="$(printf '%s' "$name" | sed 's/^@//;s#/#-#g')-$version.tgz"
+  jq -n --arg name "$name" --arg file "$file" '{name: $name, file: $file}'
+done | jq -s . > "$out/index.json"
+echo "$out"
 `
 
 const callerLockTool = (app: string): string =>
@@ -158,6 +176,13 @@ export interface JobOptions {
   readonly inputs?: Readonly<Record<string, string>>
 }
 
+export type JobResult = 'success' | 'failure' | 'skipped'
+
+export interface WorkflowRun {
+  readonly results: Readonly<Record<string, JobResult>>
+  readonly jobs: Readonly<Record<string, JobRun>>
+}
+
 export interface Listener {
   command(record: CommandRecord): void
 }
@@ -185,6 +210,7 @@ export interface World {
     name: string,
     options?: JobOptions,
   ): Promise<JobRun>
+  releaseRun(inputs?: Readonly<Record<string, string>>): Promise<WorkflowRun>
   write(path: string, content: string): Promise<void>
   read(path: string): Promise<string>
   github<T>(path: string, decode: (input: unknown) => T): Promise<GitHubResponse<T>>
@@ -213,6 +239,9 @@ const WORKFLOW_EXPRESSIONS: Readonly<Record<string, string>> = {
   'inputs.ci-workflow': CI_WORKFLOW,
   'inputs.artifacts-dir': ARTIFACTS_DIR,
   'inputs.dev-shell': '.',
+  'inputs.npm-publish': 'false',
+  'inputs.publish-command': '',
+  'toJSON(secrets)': '{}',
   'job.workflow_repository': WORKFLOW_REPOSITORY,
   'job.workflow_sha': WORKFLOW_SHA,
   'runner.environment': 'self-hosted',
@@ -257,6 +286,8 @@ const installScript = (path: string, content: string): string =>
 const RUNNER_SETUP = [
   `mkdir -p ${RUNNER_BIN} ${STEP_DIR} ${CALLER_DEVSHELL_BIN} ${WORKFLOW_RELEASE_TOOLS} && touch ${GH_DISPATCHES}`,
   `ln -sfn ${BINS_DIR} ${WORKFLOW_RELEASE_TOOLS}/bin`,
+  `mkdir -p ${WORKFLOW_PUBLISH_TOOLS}/bin ${RUNNER_TEMP} && ln -sfn "$(command -v pnpm)" ${WORKFLOW_PUBLISH_TOOLS}/bin/pnpm`,
+  installScript(`${RUNNER_BIN}/workspace-tarballs`, TARBALLS_STUB),
   installScript(`${RUNNER_BIN}/gh`, GH_STUB),
   installScript(`${RUNNER_BIN}/nix`, NIX_STUB),
   ...RELEASE_APPS.map((app) => installScript(`${CALLER_DEVSHELL_BIN}/${app}`, callerLockTool(app))),
@@ -327,7 +358,9 @@ export const makeWorld = (container: StartedTestContainer, listener: Listener): 
     await must(RUNNER_SETUP)
     const githubEnv = `${STEP_DIR}/${name}.env`
     const summary = `${STEP_DIR}/${name}.summary`
-    await must(`: > ${quote(githubEnv)}`)
+    const githubPath = `${STEP_DIR}/${name}.path`
+    await must(`: > ${quote(githubEnv)} && : > ${quote(githubPath)}`)
+    let addedPath = ''
     let jobEnv: Record<string, string> = {}
     const outputs: Record<string, Record<string, string>> = {}
     const operand = (expression: string): string | undefined => {
@@ -358,19 +391,62 @@ export const makeWorld = (container: StartedTestContainer, listener: Listener): 
         Object.entries(step.env).map(([variable, value]) => [variable, resolveExpressions(value, lookup)]),
       )
       const result = await run(
-        `PATH=${RUNNER_BIN}:$PATH bash --noprofile --norc -eo pipefail ${quote(script)}`,
+        `PATH=${addedPath}${RUNNER_BIN}:$PATH bash --noprofile --norc -eo pipefail ${quote(script)}`,
         {
           cwd: FIXTURE,
-          env: { ...jobEnv, ...env, GITHUB_OUTPUT: output, GITHUB_ENV: githubEnv, GITHUB_STEP_SUMMARY: summary },
+          env: {
+            ...jobEnv,
+            ...env,
+            GITHUB_OUTPUT: output,
+            GITHUB_ENV: githubEnv,
+            GITHUB_PATH: githubPath,
+            GITHUB_STEP_SUMMARY: summary,
+            RUNNER_TEMP,
+          },
         },
       )
       const stepOutputs = outputsOf((await must(`cat ${quote(output)}`)).stdout)
       results.push({ step: step.label, outputs: stepOutputs, ...result })
       if (step.id !== undefined) outputs[step.id] = stepOutputs
       jobEnv = outputsOf((await must(`cat ${quote(githubEnv)}`)).stdout)
+      addedPath = (await must(`cat ${quote(githubPath)}`)).stdout.split('\n').filter(Boolean).map((dir) => `${dir}:`)
+        .join('')
       if (result.code !== 0) failed = true
     }
     return { steps: results, outputs: jobOutputsOf(WORKFLOWS[workflow], name, lookup) }
+  }
+
+  // Runs release.yml's jobs in `needs` order, skipping those their `if:` refuses, as the runner would.
+  const releaseRun = async (inputs: Readonly<Record<string, string>> = {}): Promise<WorkflowRun> => {
+    const results: Record<string, JobResult> = {}
+    const jobs: Record<string, JobRun> = {}
+    let waiting = jobsOf(WORKFLOWS['release.yml'])
+    while (waiting.length > 0) {
+      const next = waiting.find(({ needs }) => needs.every((need) => results[need] !== undefined))
+      if (next === undefined) throw new Error('release.yml needs a job it does not define')
+      waiting = waiting.filter((other) => other !== next)
+      const lookup = (expression: string): string | undefined => {
+        const need = expression.match(/^needs\.([\w-]+)\.(result|outputs\.([\w-]+))$/)
+        if (need?.[1] !== undefined) {
+          if (need[3] === undefined) return results[need[1]]
+          return jobs[need[1]]?.outputs[need[3]] ?? ''
+        }
+        const input = expression.match(/^inputs\.([\w-]+)$/)
+        if (input?.[1] !== undefined && inputs[input[1]] !== undefined) return inputs[input[1]]
+        return WORKFLOW_EXPRESSIONS[expression]
+      }
+      const needsMet = next.condition?.includes('always()') === true ||
+        next.needs.every((need) => results[need] === 'success')
+      if (!needsMet || !conditionHolds(next.condition, lookup)) {
+        results[next.name] = 'skipped'
+        continue
+      }
+      const ran = await job(next.name, { inputs })
+      jobs[next.name] = ran
+      results[next.name] = 'success'
+      if (ran.steps.some((step) => step.code !== 0)) results[next.name] = 'failure'
+    }
+    return { results, jobs }
   }
 
   const curlJson = async (
@@ -469,6 +545,7 @@ export const makeWorld = (container: StartedTestContainer, listener: Listener): 
     fails,
     tool,
     job,
+    releaseRun,
     write: writeFile,
     read: async (path: string): Promise<string> => (await must(`cat ${quote(path)}`)).stdout,
     github,
