@@ -7,6 +7,7 @@ import {
   memberChangelogPathOf,
   type MemberRefusal,
   PnpmPort,
+  type PnpmRefusal,
   RelativePath,
   SurfaceStore,
   type VersionRefusal,
@@ -105,4 +106,4 @@ const pnpmApplyCell = Cell.layer({ read: readAdmission, decide: admitPnpm, write
 
 export const pnpmBumpCell = Cell.andThen(pnpmApplyCell, pnpmRecordCell)
 
-export type PnpmBumpRefusal = IntentRefusal | MemberRefusal | VersionRefusal | S.SchemaError
+export type PnpmBumpRefusal = IntentRefusal | MemberRefusal | VersionRefusal | PnpmRefusal | S.SchemaError

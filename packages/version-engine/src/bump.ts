@@ -13,8 +13,8 @@ import {
   type PlannedRelease,
   type RelativePath,
   SurfaceStore,
+  VersionCargoPackageMissing,
   type VersionRefusal,
-  VersionSurfacePackageMissing,
   VersionUnknownPackage,
   WorkspaceStore,
 } from '@systemfsoftware/release-language'
@@ -50,7 +50,7 @@ const read = (
       if (target.surface.kind !== 'cargo') continue
       const named = target.surface.package
       if (request.strategy === 'changesets' && named === undefined) {
-        return yield* Effect.fail(VersionSurfacePackageMissing.make({ path: target.file }))
+        return yield* Effect.fail(VersionCargoPackageMissing.make({ path: target.file }))
       }
       if (named !== undefined && !HashSet.has(known, named)) {
         return yield* Effect.fail(VersionUnknownPackage.make({ package: named }))

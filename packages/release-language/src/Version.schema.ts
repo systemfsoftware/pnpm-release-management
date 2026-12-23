@@ -29,6 +29,37 @@ export const VersionLockStale = S.TaggedStruct('VersionLockStale', {
 })
 export type VersionLockStale = S.Schema.Type<typeof VersionLockStale>
 
+export const VersionCargoPackageMissing = S.TaggedStruct(
+  'VersionCargoPackageMissing',
+  {
+    path: RelativePath,
+  },
+)
+export type VersionCargoPackageMissing = S.Schema.Type<
+  typeof VersionCargoPackageMissing
+>
+
+export const RootManifestUnwritable = S.TaggedStruct(
+  'RootManifestUnwritable',
+  {
+    path: RelativePath,
+  },
+)
+export type RootManifestUnwritable = S.Schema.Type<
+  typeof RootManifestUnwritable
+>
+
+export const VersionRefusal = S.Union([
+  VersionIntentMalformed,
+  VersionUnknownPackage,
+  VersionPrivatePackage,
+  VersionSurfaceMissing,
+  VersionLockStale,
+  VersionCargoPackageMissing,
+  RootManifestUnwritable,
+])
+export type VersionRefusal = S.Schema.Type<typeof VersionRefusal>
+
 export const VersionSurfacePackageMissing = S.TaggedStruct(
   'VersionSurfacePackageMissing',
   {
@@ -62,30 +93,15 @@ export const PnpmFailed = S.TaggedStruct('PnpmFailed', {
 })
 export type PnpmFailed = S.Schema.Type<typeof PnpmFailed>
 
-export const RootManifestUnwritable = S.TaggedStruct(
-  'RootManifestUnwritable',
-  {
-    path: RelativePath,
-  },
-)
-export type RootManifestUnwritable = S.Schema.Type<
-  typeof RootManifestUnwritable
->
-
-export const VersionRefusal = S.Union([
-  VersionIntentMalformed,
-  VersionUnknownPackage,
-  VersionPrivatePackage,
-  VersionSurfaceMissing,
-  VersionLockStale,
+// Why a pnpm version step stops, beyond what every version step can refuse.
+export const PnpmRefusal = S.Union([
   VersionSurfacePackageMissing,
   VersionPnpmTooOld,
   VersionChangelogStorageRequired,
   VersionFirstVersionRequired,
   PnpmFailed,
-  RootManifestUnwritable,
 ])
-export type VersionRefusal = S.Schema.Type<typeof VersionRefusal>
+export type PnpmRefusal = S.Schema.Type<typeof PnpmRefusal>
 
 export const ChangelogFile = S.Struct({
   path: RelativePath,
