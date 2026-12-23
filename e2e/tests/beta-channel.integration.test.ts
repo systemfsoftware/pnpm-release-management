@@ -87,6 +87,16 @@ const betaPhases = async (session: Session): Promise<void> => {
     expect(`${gate.stdout}${gate.stderr}`).toContain('released by a verified release commit')
     expect(gate.code).toBe(0)
   })
+}
+
+const prereleasePhases = async (session: Session): Promise<void> => {
+  await session.phase('a release PR for a breaking change on beta', async (world) => {
+    await setupPnpmFixture(world)
+    await world.must(`mkdir -p ${RUNNER_BIN} && ln -sfn /opt/pnpm12/bin/pnpm ${RUNNER_BIN}/pnpm`)
+    await startBeta(world)
+    await pushChangeset(world, 'beta', 'break-alpha', changeset('@e2e/alpha', 'major', 'Alpha drops the old flag.'))
+    await run(world, 'beta')
+  })
 
   await session.phase('merging it publishes a prerelease that latest does not point at', async (world) => {
     await checkout(world, 'beta')
@@ -182,7 +192,26 @@ Feature('Releasing betas from the beta branch').body(({ scenario }) => {
   )
 
   scenario(
-    'beta releases prereleases beside the stable releases on main',
+    'a merged beta release is a prerelease',
+    Gherkin.Do.pipe(
+      Given('a container world')('session', () => openSession('beta-prerelease')),
+      When('beta releases')((s) =>
+        Effect.promise(async () => {
+          try {
+            await prereleasePhases(s.session)
+          } finally {
+            await s.session.close()
+          }
+        })
+      ),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
+  scenario(
+    'beta keeps its own release PR beside the one on main',
     Gherkin.Do.pipe(
       Given('a container world')('session', () => openSession('beta')),
       When('both branches release')((s) =>
