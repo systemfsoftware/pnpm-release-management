@@ -48,9 +48,22 @@ specifiers (`catalog:` and `workspace:`) at both commits, ignore the
 release-written `CHANGELOG.md` and `devDependencies`, and include outside files
 that enter the tarball (a root license when the package has none). Require the
 version to be non-prerelease, the tag reachable, and all surviving or other
-dropped intents to owe no more than the live intents carry; then prove each
-condition with a refusal case where removing only that condition turns the
-case into a pass.
+dropped intents to owe no more than the live intents carry.
+
+## Shared build inputs
+
+A further wrong assumption treated the package's own files, resolved runtime
+ranges and outside licence as the whole published identity. A shared build
+config, a bundled devDependency, or a private workspace package that ends up in
+`dist` can change published output without changing any of those. How to spot
+it: a commit changes a path outside the package and adds an intent that owes a
+bump, while a later commit deletes only that intent and leaves the shared
+change. The rule is to require the adding change itself to be undone: find the
+first-parent commits that added or modified the dropped intent, then compare
+`HEAD` with the parent of the earliest such commit on every path those commits
+changed (absence matches absence). Missing history refuses. That needs no build
+and no knowledge of which files feed a bundle; a path edited later makes it
+refuse, which is the safe direction.
 
 ## Deleted packages
 
@@ -75,3 +88,7 @@ naming a deleted package remains a non-member refusal.
 3. **A waiver is narrower than a pass.** Every condition is fail-closed and
    names itself when it cannot be decided; real release commits still take the
    replay path.
+4. **A dropped intent was added by a change that is undone.** Comparing the
+   package against its tag cannot see every build input; checking the commits
+   that introduced the dropped intent against their earliest parent covers
+   paths outside the package without building anything.

@@ -587,6 +587,45 @@ Feature('The changeset gate re-derives release commits in a real repository').bo
   )
 
   scenario(
+    'A dropped intent passes only when the change that added it is undone',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that deletes only the intent, leaving its shared build change in place')(
+        'fixture',
+        () =>
+          Effect.gen(function*() {
+            const fs = yield* FileSystem
+            const path = yield* Path
+            const root = yield* fs.makeTempDirectoryScoped({ prefix: 'changeset-management-f1-' })
+            yield* git(root, 'init', '-q', '-b', 'main')
+            yield* write(root, REVERT_BASE_FILES)
+            yield* commitAll(root, 'base')
+            yield* git(root, 'tag', '@t/a@v1.0.0')
+            yield* write(root, [
+              ['packages/toolchain/tsdown-config/src/quiet-build.js', 'export const quiet = true\n'],
+              ['.changeset/planted-owed.md', intent({ '@t/a': 'patch' })],
+            ])
+            const added = yield* commitAll(root, 'unreleased shared change')
+            yield* git(root, 'checkout', '-q', '-b', 'topic', 'main')
+            yield* fs.remove(path.join(root, '.changeset/planted-owed.md'))
+            yield* commitAll(root, 'drop intent only')
+            return { root, added }
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.fixture.root, 'main')),
+      Then('the gate names the changeset, its commit and the changed path')((s) =>
+        Effect.sync(() => {
+          expect(s.report.ok).toBe(false)
+          expect(s.report.text).toContain('drops releases')
+          expect(s.report.text).toContain('.changeset/planted-owed.md')
+          expect(s.report.text).toContain(s.fixture.added)
+          expect(s.report.text).toContain('packages/toolchain/tsdown-config/src/quiet-build.js')
+        })
+      ),
+    ),
+  )
+
+  scenario(
     'A revert whose release tag is missing is refused',
     { scenarioLayer: NodeServices.layer },
     Gherkin.Do.pipe(

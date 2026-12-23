@@ -6,6 +6,7 @@ import {
   CommitSha,
   GitRef,
   type Intent,
+  type IntentRestore,
   IntentSummary,
   type Member,
   PackageName,
@@ -154,10 +155,58 @@ const replayOf = (history: FakeHistory) =>
     },
   })
 
-const comparisonOf = () =>
+const comparisonOf = (history: FakeHistory) =>
   Layer.succeed(ReleaseComparisonPort, {
     compare: () =>
       Effect.succeed({ _tag: 'ReleaseUncheckable' as const, reason: 'the fake history has no release tags' }),
+    restore: (_, mergeBase, head, path): Effect.Effect<IntentRestore> => {
+      const beforeOf = (commit: FakeCommit): Tree => {
+        const parent = commit.parents[0]
+        if (parent === undefined) return {}
+        return treeAt(history, parent)
+      }
+      const chain: Array<FakeCommit> = []
+      let current: string | undefined = nameOf(mergeBase)
+      while (current !== undefined) {
+        const commit = history.commits.find((candidate) => candidate.sha === current)
+        if (commit === undefined) {
+          return Effect.succeed({ _tag: 'IntentRestoreUncheckable', reason: `no commit ${current}` })
+        }
+        chain.push(commit)
+        current = commit.parents[0]
+      }
+      const touched = chain.filter((commit) => beforeOf(commit)[path] !== commit.tree[path])
+      const earliest = touched[touched.length - 1]
+      if (earliest === undefined) {
+        return Effect.succeed({
+          _tag: 'IntentRestoreUncheckable',
+          reason: 'no first-parent commit reachable from the merge base touched this changeset',
+        })
+      }
+      const baseline = beforeOf(earliest)
+      const headTree = treeAt(history, head)
+      const changed: Array<string> = []
+      for (const commit of touched) {
+        const before = beforeOf(commit)
+        const files: Array<string> = []
+        for (const file of [...Object.keys(before), ...Object.keys(commit.tree)]) {
+          if (!files.includes(file)) files.push(file)
+        }
+        for (const file of files) {
+          if (before[file] !== commit.tree[file] && !changed.includes(file)) changed.push(file)
+        }
+      }
+      const differing = [...changed].sort().filter((file) => baseline[file] !== headTree[file]).map((file) =>
+        RelativePath.make(file)
+      )
+      const [first, ...rest] = differing
+      if (first === undefined) return Effect.succeed({ _tag: 'IntentRestoreUndone' })
+      return Effect.succeed({
+        _tag: 'IntentRestoreDiffers',
+        commit: shaOf(earliest.sha),
+        paths: [first, ...rest],
+      })
+    },
   })
 
 const configStore = Layer.succeed(ReleaseConfigStore, {
@@ -208,7 +257,7 @@ export const gateReport = (run: GateRun) =>
       fakeChangesetStore({ intents: liveIntentsOf(treeAt(run.history, shaOf(headOf(run.history)))) }).layer,
       evidenceOf(run.history, run.turbo, run.deleted ?? []),
       replayOf(run.history),
-      comparisonOf(),
+      comparisonOf(run.history),
       configStore,
     ))(gateChangesCell),
     {

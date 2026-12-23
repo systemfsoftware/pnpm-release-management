@@ -50,6 +50,7 @@ export { ForgePort } from './ForgePort.js'
 export {
   BaseIntent,
   ChangeRange,
+  DroppedIntentEvidence,
   DroppedRelease,
   EvidenceCommandFailed,
   EvidenceFileUnreadable,
@@ -64,6 +65,10 @@ export {
   GateReleaseStale,
   GateReleaseUnreplayable,
   GateUnknownPackage,
+  IntentRestore,
+  IntentRestoreDiffers,
+  IntentRestoreUncheckable,
+  IntentRestoreUndone,
   PackageWaiverEvidence,
   PathChange,
   PathsGateUnderTurbo,

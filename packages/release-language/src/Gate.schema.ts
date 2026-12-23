@@ -114,6 +114,29 @@ export const PackageWaiverEvidence = S.Struct({
 })
 export type PackageWaiverEvidence = S.Schema.Type<typeof PackageWaiverEvidence>
 
+export const IntentRestoreUndone = S.TaggedStruct('IntentRestoreUndone', {})
+export type IntentRestoreUndone = S.Schema.Type<typeof IntentRestoreUndone>
+
+export const IntentRestoreDiffers = S.TaggedStruct('IntentRestoreDiffers', {
+  commit: CommitSha,
+  paths: S.NonEmptyArray(RelativePath),
+})
+export type IntentRestoreDiffers = S.Schema.Type<typeof IntentRestoreDiffers>
+
+export const IntentRestoreUncheckable = S.TaggedStruct('IntentRestoreUncheckable', {
+  reason: S.String,
+})
+export type IntentRestoreUncheckable = S.Schema.Type<typeof IntentRestoreUncheckable>
+
+export const IntentRestore = S.Union([IntentRestoreUndone, IntentRestoreDiffers, IntentRestoreUncheckable])
+export type IntentRestore = S.Schema.Type<typeof IntentRestore>
+
+export const DroppedIntentEvidence = S.Struct({
+  path: RelativePath,
+  restore: IntentRestore,
+})
+export type DroppedIntentEvidence = S.Schema.Type<typeof DroppedIntentEvidence>
+
 export const BaseIntent = S.Struct({
   path: RelativePath,
   packages: S.optional(S.Array(S.Struct({ name: PackageName, bump: Bump }))),

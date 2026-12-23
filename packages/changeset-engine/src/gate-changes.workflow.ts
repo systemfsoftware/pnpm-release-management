@@ -3,6 +3,7 @@ import {
   BaseIntent,
   type Bump,
   DecisionTypeId,
+  DroppedIntentEvidence,
   type DroppedRelease,
   type GateBaseIntentMalformed,
   type GateIntentMissing,
@@ -45,6 +46,7 @@ export class GateCommand extends S.TaggedClass<GateCommand>()('GateCommand', {
   skipLiveness: S.optional(S.Boolean),
   prereleasesOnBase: S.optional(S.Array(S.String)),
   waivers: S.Array(PackageWaiverEvidence),
+  restores: S.Array(DroppedIntentEvidence),
 }) {}
 
 export class ChangesVacant extends S.TaggedClass<ChangesVacant>()('ChangesVacant', {
@@ -82,6 +84,80 @@ const BUMP_RANK: Record<Bump, number> = { none: 0, patch: 1, minor: 2, major: 3 
 const verified = (check: ReleaseCheck): boolean =>
   Match.value(check.outcome).pipe(
     Match.tag('ReleaseReplayed', (replayed) => replayed.divergent.length === 0),
+    Match.tag('ReleaseUnreplayed', () => false),
+    Match.exhaustive,
+  )
+
+const higherBump = (top: Bump | undefined, bump: Bump): Bump => {
+  if (top === undefined || BUMP_RANK[bump] > BUMP_RANK[top]) return bump
+  return top
+}
+
+const highestBump = (bumps: ReadonlyArray<Bump>): Bump | undefined =>
+  bumps.reduce<Bump | undefined>(higherBump, undefined)
+
+const uniqueStrings = <A>(items: ReadonlyArray<A>): ReadonlyArray<A> =>
+  items.filter((item, index) => items.indexOf(item) === index)
+
+const bumpsForPackage = (
+  name: PackageName,
+  intents: ReadonlyArray<
+    { readonly packages?: ReadonlyArray<{ readonly name: PackageName; readonly bump: Bump }> | undefined }
+  >,
+): ReadonlyArray<Bump> =>
+  intents.flatMap((intent) => (intent.packages ?? []).filter((entry) => entry.name === name).map((entry) => entry.bump))
+
+const pendingBaseIntentsOf = (
+  checks: ReadonlyArray<ReleaseCheck>,
+  baseIntents: ReadonlyArray<BaseIntent>,
+): ReadonlyArray<BaseIntent> => {
+  const consumed = checks.filter(verified).flatMap((check) => check.candidate.consumed)
+  return baseIntents.filter((intent) => !consumed.includes(intent.path))
+}
+
+interface DroppedCandidate {
+  readonly package: PackageName
+  readonly pending: Bump
+  readonly remaining: Bump | undefined
+  readonly intents: ReadonlyArray<RelativePath>
+}
+
+const droppedCandidatesOf = (
+  checks: ReadonlyArray<ReleaseCheck>,
+  baseIntents: ReadonlyArray<BaseIntent>,
+  intents: ReadonlyArray<Intent>,
+  deleted: ReadonlyArray<PackageName>,
+): ReadonlyArray<DroppedCandidate> => {
+  const pending = pendingBaseIntentsOf(checks, baseIntents)
+  const names = [
+    ...uniqueStrings(pending.flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name))),
+  ]
+    .filter((name) => !deleted.includes(name))
+    .sort()
+  return names.flatMap((name) => {
+    const owed = highestBump(bumpsForPackage(name, pending)) ?? 'none'
+    const remaining = highestBump(bumpsForPackage(name, intents))
+    if (BUMP_RANK[remaining ?? 'none'] >= BUMP_RANK[owed]) return []
+    const carrying = pending.filter((intent) => bumpsForPackage(name, [intent]).length > 0).map((intent) => intent.path)
+    return [{ package: name, pending: owed, remaining, intents: carrying }]
+  })
+}
+
+const packagesNamedBy = (
+  baseIntents: ReadonlyArray<BaseIntent>,
+  paths: ReadonlyArray<RelativePath>,
+): ReadonlyArray<PackageName> =>
+  [
+    ...uniqueStrings(
+      baseIntents
+        .filter((intent) => paths.includes(intent.path))
+        .flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)),
+    ),
+  ].sort()
+
+const divergentOutcomeOf = (check: ReleaseCheck): boolean =>
+  Match.value(check.outcome).pipe(
+    Match.tag('ReleaseReplayed', (outcome) => outcome.divergent.length > 0),
     Match.tag('ReleaseUnreplayed', () => false),
     Match.exhaustive,
   )
@@ -138,87 +214,18 @@ const malformedOf = (command: GateCommand): Refused => {
   return Result.fail({ _tag: 'GateBaseIntentMalformed', path: malformed.path })
 }
 
-const higher = (top: Bump | undefined, bump: Bump): Bump => {
-  if (top === undefined || BUMP_RANK[bump] > BUMP_RANK[top]) return bump
-  return top
-}
-
-const highest = (bumps: ReadonlyArray<Bump>): Bump | undefined => bumps.reduce<Bump | undefined>(higher, undefined)
-
-const unique = <A>(items: ReadonlyArray<A>): ReadonlyArray<A> =>
-  items.filter((item, index) => items.indexOf(item) === index)
-
-const bumpsFor = (
-  name: PackageName,
-  intents: ReadonlyArray<
-    { readonly packages?: ReadonlyArray<{ readonly name: PackageName; readonly bump: Bump }> | undefined }
-  >,
-): ReadonlyArray<Bump> =>
-  intents.flatMap((intent) => (intent.packages ?? []).filter((entry) => entry.name === name).map((entry) => entry.bump))
-
-const pendingBaseIntentsOf = (
-  checks: ReadonlyArray<ReleaseCheck>,
-  baseIntents: ReadonlyArray<BaseIntent>,
-): ReadonlyArray<BaseIntent> => {
-  const consumed = checks.filter(verified).flatMap((check) => check.candidate.consumed)
-  return baseIntents.filter((intent) => !consumed.includes(intent.path))
-}
-
-const droppedCandidatesOf = (
-  checks: ReadonlyArray<ReleaseCheck>,
-  baseIntents: ReadonlyArray<BaseIntent>,
-  intents: ReadonlyArray<Intent>,
-  deleted: ReadonlyArray<PackageName>,
-): ReadonlyArray<{
-  readonly package: PackageName
-  readonly pending: Bump
-  readonly remaining: Bump | undefined
-  readonly intents: ReadonlyArray<RelativePath>
-}> => {
-  const pending = pendingBaseIntentsOf(checks, baseIntents)
-  const names = [...unique(pending.flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)))]
-    .filter((name) => !deleted.includes(name))
-    .sort()
-  return names.flatMap((name) => {
-    const owed = highest(bumpsFor(name, pending)) ?? 'none'
-    const remaining = highest(bumpsFor(name, intents))
-    if (BUMP_RANK[remaining ?? 'none'] >= BUMP_RANK[owed]) return []
-    const carrying = pending.filter((intent) => bumpsFor(name, [intent]).length > 0).map((intent) => intent.path)
-    return [{ package: name, pending: owed, remaining, intents: carrying }]
-  })
-}
-
-const packagesNamedBy = (
-  baseIntents: ReadonlyArray<BaseIntent>,
-  paths: ReadonlyArray<RelativePath>,
-): ReadonlyArray<PackageName> =>
-  [
-    ...unique(
-      baseIntents
-        .filter((intent) => paths.includes(intent.path))
-        .flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)),
-    ),
-  ].sort()
-
 const releaseTagOf = (name: PackageName, version: string): string => `${name}@v${version}`
-
-const divergentOutcomeOf = (check: ReleaseCheck): boolean =>
-  Match.value(check.outcome).pipe(
-    Match.tag('ReleaseReplayed', (outcome) => outcome.divergent.length > 0),
-    Match.tag('ReleaseUnreplayed', () => false),
-    Match.exhaustive,
-  )
 
 const waiverEvidenceOf = (command: GateCommand, name: PackageName): PackageWaiverEvidence | undefined =>
   command.waivers.find((entry) => entry.package === name)
 
 const conditionFourFailureOf = (command: GateCommand, name: PackageName): string | undefined => {
-  const remaining = highest(bumpsFor(name, command.intents)) ?? 'none'
+  const remaining = highestBump(bumpsForPackage(name, command.intents)) ?? 'none'
   const pending = pendingBaseIntentsOf(command.checks, command.baseIntents)
   const livePaths = command.intents.map((intent) => intent.path)
   const highDropped: Array<string> = []
   for (const intent of pending) {
-    const owed = highest(bumpsFor(name, [intent])) ?? 'none'
+    const owed = highestBump(bumpsForPackage(name, [intent])) ?? 'none'
     if (BUMP_RANK[owed] <= BUMP_RANK[remaining]) continue
     if (livePaths.includes(intent.path)) {
       return `changeset ${intent.path} survives and owes ${name} ${owed}, more than the live intents carry (${remaining})`
@@ -229,6 +236,35 @@ const conditionFourFailureOf = (command: GateCommand, name: PackageName): string
     return `changesets dropped without a release owe ${name} more than the live intents carry (${remaining}): ${
       highDropped.join(', ')
     }`
+  }
+  return undefined
+}
+
+const conditionFiveFailureOf = (command: GateCommand, name: PackageName): string | undefined => {
+  const remaining = highestBump(bumpsForPackage(name, command.intents)) ?? 'none'
+  const pending = pendingBaseIntentsOf(command.checks, command.baseIntents)
+  for (const intent of pending) {
+    const owed = highestBump(bumpsForPackage(name, [intent])) ?? 'none'
+    if (BUMP_RANK[owed] <= BUMP_RANK[remaining]) continue
+    const evidence = command.restores.find((entry) => entry.path === intent.path)
+    if (evidence === undefined) return `changeset ${intent.path} was not checked for the change that added it`
+    const failure = Match.value(evidence.restore).pipe(
+      Match.tag('IntentRestoreUndone', () => undefined),
+      Match.tag(
+        'IntentRestoreDiffers',
+        (differs) =>
+          `changeset ${intent.path} was not undone: commit ${differs.commit} changed ${
+            differs.paths.join(', ')
+          }, which differs from its parent at the head`,
+      ),
+      Match.tag(
+        'IntentRestoreUncheckable',
+        (uncheckable) =>
+          `changeset ${intent.path} was not checked because the commits that added or modified it cannot be found: ${uncheckable.reason}`,
+      ),
+      Match.exhaustive,
+    )
+    if (failure !== undefined) return failure
   }
   return undefined
 }
@@ -266,17 +302,30 @@ const waiverFailureOf = (command: GateCommand, name: PackageName): string | unde
         }: ${uncheckable.reason}`,
     ),
     Match.tag('ReleaseDiffers', (differs) => differsText(differs)),
-    Match.tag('ReleaseIdentical', () => conditionFourFailureOf(command, name)),
+    Match.tag(
+      'ReleaseIdentical',
+      () => conditionFourFailureOf(command, name) ?? conditionFiveFailureOf(command, name),
+    ),
     Match.exhaustive,
   )
 }
 
-const waivedSetOf = (command: GateCommand): ReadonlyArray<PackageName> =>
-  unique(
+const relevantWaiverPackagesOf = (command: GateCommand): ReadonlyArray<PackageName> => {
+  const dropped = droppedCandidatesOf(command.checks, command.baseIntents, command.intents, command.deleted)
+  const revert = command.checks
+    .filter((check) => !check.releaseLike && !check.candidate.intentOnly && divergentOutcomeOf(check))
+    .flatMap((check) => packagesNamedBy(command.baseIntents, check.candidate.consumed))
+  return [...uniqueStrings([...dropped.map((entry) => entry.package), ...revert])].sort()
+}
+
+const waivedSetOf = (command: GateCommand): ReadonlyArray<PackageName> => {
+  const relevant = relevantWaiverPackagesOf(command)
+  return uniqueStrings(
     command.waivers
-      .filter((entry) => waiverFailureOf(command, entry.package) === undefined)
+      .filter((entry) => relevant.includes(entry.package) && waiverFailureOf(command, entry.package) === undefined)
       .map((entry) => entry.package),
   )
+}
 
 const droppedOf = (command: GateCommand): Refused => {
   const waived = waivedSetOf(command)
@@ -327,7 +376,7 @@ const factsOf = (command: GateCommand): PackageFacts => {
 const taskIn = (run: TurboRun, id: string): TurboTask | undefined => run.tasks.find((task) => task.taskId === id)
 
 const changedKeys = (base: Record<string, string>, head: Record<string, string>): ReadonlyArray<string> =>
-  unique([...Object.keys(base), ...Object.keys(head)]).filter((key) => base[key] !== head[key])
+  uniqueStrings([...Object.keys(base), ...Object.keys(head)]).filter((key) => base[key] !== head[key])
 
 interface TurboAccounting {
   readonly moved: (name: string) => boolean

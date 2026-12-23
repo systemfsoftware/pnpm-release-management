@@ -1,7 +1,7 @@
 import { Context, type Effect } from 'effect'
-import type { EvidenceRefusal, ReleaseComparison } from './Gate.schema.js'
+import type { EvidenceRefusal, IntentRestore, ReleaseComparison } from './Gate.schema.js'
 import type { CommitSha } from './Tag.schema.js'
-import type { Member, RepoRoot } from './Workspace.schema.js'
+import type { Member, RelativePath, RepoRoot } from './Workspace.schema.js'
 
 export interface ReleaseComparisonPort {
   readonly compare: (
@@ -10,6 +10,12 @@ export interface ReleaseComparisonPort {
     member: Member,
     members: ReadonlyArray<Member>,
   ) => Effect.Effect<ReleaseComparison, EvidenceRefusal>
+  readonly restore: (
+    root: RepoRoot,
+    mergeBase: CommitSha,
+    head: CommitSha,
+    path: RelativePath,
+  ) => Effect.Effect<IntentRestore, EvidenceRefusal>
 }
 
 export const ReleaseComparisonPort: Context.Service<

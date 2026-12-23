@@ -3,6 +3,7 @@ import {
   CommitSha,
   EvidenceCommandFailed,
   type EvidenceRefusal,
+  type IntentRestore,
   type Member,
   type RelativePath,
   RelativePath as RelativePathSchema,
@@ -381,6 +382,82 @@ const tagUnavailable = (tag: ReleaseTag, reason: string): ReleaseComparison => (
   reason,
 })
 
+const restoreUncheckable = (reason: string): IntentRestore => ({ _tag: 'IntentRestoreUncheckable', reason })
+
+const blobAt = (
+  root: RepoRoot,
+  rev: string,
+  path: RelativePath,
+): Effect.Effect<string | undefined, EvidenceRefusal, ChildProcessSpawner> =>
+  Effect.map(git(root, ['rev-parse', '--verify', '--quiet', `${rev}:${path}`]), (out) => {
+    if (out.code === 0) return out.stdout.trim()
+    return undefined
+  })
+
+const changedPathsOfCommit = (
+  root: RepoRoot,
+  commit: string,
+): Effect.Effect<ReadonlyArray<string>, EvidenceRefusal, ChildProcessSpawner> =>
+  Effect.gen(function*() {
+    const parent = yield* git(root, ['rev-parse', '--verify', '--quiet', `${commit}^1^{commit}`])
+    if (parent.code === 0) {
+      const diff = yield* git(root, ['diff', '--name-only', '-z', '--no-renames', parent.stdout.trim(), commit])
+      if (diff.code !== 0) return []
+      return diff.stdout.split('\0').filter((path) => path.length > 0)
+    }
+    const diff = yield* git(root, [
+      'diff-tree',
+      '--root',
+      '-r',
+      '-z',
+      '--no-renames',
+      '--name-only',
+      '--no-commit-id',
+      commit,
+    ])
+    if (diff.code !== 0) return []
+    return diff.stdout.split('\0').filter((path) => path.length > 0)
+  })
+
+const restoreOf = (
+  root: RepoRoot,
+  mergeBase: CommitSha,
+  head: CommitSha,
+  path: RelativePath,
+): Effect.Effect<IntentRestore, EvidenceRefusal, ChildProcessSpawner> =>
+  Effect.gen(function*() {
+    const shallow = yield* git(root, ['rev-parse', '--is-shallow-repository'])
+    if (shallow.code !== 0) return restoreUncheckable(`cannot check repository depth: ${shallow.stderr.trim()}`)
+    if (shallow.stdout.trim() === 'true') return restoreUncheckable('the repository is a shallow clone')
+    const log = yield* git(root, ['log', '--first-parent', '--full-history', '--format=%H', mergeBase, '--', path])
+    if (log.code !== 0) return restoreUncheckable(log.stderr.trim())
+    const commits = log.stdout.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
+    if (commits.length === 0) {
+      return restoreUncheckable('no first-parent commit reachable from the merge base touched this changeset')
+    }
+    const earliest = commits[commits.length - 1]
+    if (earliest === undefined) return restoreUncheckable('no changeset commit was found')
+    const parent = yield* git(root, ['rev-parse', '--verify', '--quiet', `${earliest}^1^{commit}`])
+    let baseline: string | undefined
+    if (parent.code === 0) baseline = parent.stdout.trim()
+    const changed: Array<string> = []
+    for (const commit of commits) {
+      for (const file of yield* changedPathsOfCommit(root, commit)) {
+        if (!changed.includes(file)) changed.push(file)
+      }
+    }
+    const differing: Array<RelativePath> = []
+    for (const file of [...changed].sort()) {
+      const headHash = yield* blobAt(root, head, RelativePathSchema.make(file))
+      let baseHash: string | undefined
+      if (baseline !== undefined) baseHash = yield* blobAt(root, baseline, RelativePathSchema.make(file))
+      if (headHash !== baseHash) differing.push(RelativePathSchema.make(file))
+    }
+    const [first, ...rest] = differing
+    if (first === undefined) return { _tag: 'IntentRestoreUndone' }
+    return { _tag: 'IntentRestoreDiffers', commit: CommitSha.make(earliest), paths: [first, ...rest] }
+  })
+
 export const ReleaseComparisonLive: Layer.Layer<ReleaseComparisonPort, never, ChildProcessSpawner> = Layer.effect(
   ReleaseComparisonPort,
   Effect.gen(function*() {
@@ -398,6 +475,8 @@ export const ReleaseComparisonLive: Layer.Layer<ReleaseComparisonPort, never, Ch
           }
           return yield* compareAt(root, head, member, members, tagCommit, tag)
         }).pipe(Effect.provide(services)),
+      restore: (root, mergeBase, head, path): Effect.Effect<IntentRestore, EvidenceRefusal, never> =>
+        restoreOf(root, mergeBase, head, path).pipe(Effect.provide(services)),
     }
   }),
 )

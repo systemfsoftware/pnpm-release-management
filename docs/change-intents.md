@@ -68,13 +68,17 @@ merge base and `HEAD` one at a time.
   directory still owes its bump.
 - A dropped bump is waived for a package only when its current version is not a
   prerelease, the git tag for that version exists and is reachable, the package
-  at `HEAD` publishes what that tag published, and no surviving or other
-  dropped intent owes it more than the live intents carry. Published identity
-  compares the package's own files, its resolved runtime dependency ranges
-  (`catalog:` and `workspace:` resolved at both commits, `devDependencies`
-  excluded), and any file outside its directory that reaches the tarball. The
-  release-written `CHANGELOG.md` is excluded. When any condition fails or cannot
-  be checked, the refusal names the condition that failed.
+  at `HEAD` publishes what that tag published, no surviving or other dropped
+  intent owes it more than the live intents carry, and the change that added
+  each dropped intent is undone. Published identity compares the package's own
+  files, its resolved runtime dependency ranges (`catalog:` and `workspace:`
+  resolved at both commits, `devDependencies` excluded), and any file outside
+  its directory that reaches the tarball. The release-written `CHANGELOG.md` is
+  excluded. Undone means every path changed by the first-parent commits that
+  added or modified the dropped intent has the same content at `HEAD` as at the
+  parent of the earliest such commit, with absence matching absence. Missing
+  commit history, such as a shallow clone, refuses. When any condition fails or
+  cannot be checked, the refusal names the condition that failed.
 - A package deleted from the workspace owes nothing; the check lists it as
   deleted. A merge-base intent naming a deleted package and a living package
   still owes the living one, and a live intent naming a deleted package is

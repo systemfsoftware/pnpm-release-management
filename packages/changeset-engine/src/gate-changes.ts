@@ -1,7 +1,6 @@
 import { Cell, Wire } from '@systemfsoftware/effect-cell-types'
 import {
   type BaseIntent,
-  type Bump,
   ChangeEvidencePort,
   type ChangeEvidenceRefusal,
   type ChangeRange,
@@ -75,84 +74,6 @@ type GateReadError =
 type GateVerdict = Result.Result<ChangesVacant | ChangesGated, GateDecisionRefusal>
 
 const CONFIG_FILE = RelativePath.make('release.jsonc')
-
-const uniqueStrings = <A>(items: ReadonlyArray<A>): ReadonlyArray<A> =>
-  items.filter((item, index) => items.indexOf(item) === index)
-
-const BUMP_RANK: Record<Bump, number> = { none: 0, patch: 1, minor: 2, major: 3 }
-
-const higherBump = (top: Bump | undefined, bump: Bump): Bump => {
-  if (top === undefined || BUMP_RANK[bump] > BUMP_RANK[top]) return bump
-  return top
-}
-
-const highestBump = (bumps: ReadonlyArray<Bump>): Bump | undefined =>
-  bumps.reduce<Bump | undefined>(higherBump, undefined)
-
-const bumpsForPackage = (
-  name: PackageName,
-  intents: ReadonlyArray<
-    { readonly packages?: ReadonlyArray<{ readonly name: PackageName; readonly bump: Bump }> | undefined }
-  >,
-): ReadonlyArray<Bump> =>
-  intents.flatMap((intent) => (intent.packages ?? []).filter((entry) => entry.name === name).map((entry) => entry.bump))
-
-const isVerifiedOutcome = (outcome: ReleaseCheck['outcome']): boolean =>
-  Match.value(outcome).pipe(
-    Match.tag('ReleaseReplayed', (replayed) => replayed.divergent.length === 0),
-    Match.tag('ReleaseUnreplayed', () => false),
-    Match.exhaustive,
-  )
-
-const pendingBaseIntentsOf = (
-  checks: ReadonlyArray<ReleaseCheck>,
-  baseIntents: ReadonlyArray<BaseIntent>,
-): ReadonlyArray<BaseIntent> => {
-  const consumed = checks.filter((check) => isVerifiedOutcome(check.outcome)).flatMap((check) =>
-    check.candidate.consumed
-  )
-  return baseIntents.filter((intent) => !consumed.includes(intent.path))
-}
-
-const droppedCandidatesOf = (
-  checks: ReadonlyArray<ReleaseCheck>,
-  baseIntents: ReadonlyArray<BaseIntent>,
-  intents: ReadonlyArray<Intent>,
-  deleted: ReadonlyArray<PackageName>,
-) => {
-  const pending = pendingBaseIntentsOf(checks, baseIntents)
-  const names = [
-    ...uniqueStrings(pending.flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name))),
-  ]
-    .filter((name) => !deleted.includes(name))
-    .sort()
-  return names.flatMap((name) => {
-    const owed = highestBump(bumpsForPackage(name, pending)) ?? 'none'
-    const remaining = highestBump(bumpsForPackage(name, intents))
-    if (BUMP_RANK[remaining ?? 'none'] >= BUMP_RANK[owed]) return []
-    const carrying = pending.filter((intent) => bumpsForPackage(name, [intent]).length > 0).map((intent) => intent.path)
-    return [{ package: name, pending: owed, remaining, intents: carrying }]
-  })
-}
-
-const packagesNamedBy = (
-  baseIntents: ReadonlyArray<BaseIntent>,
-  paths: ReadonlyArray<RelativePath>,
-): ReadonlyArray<PackageName> =>
-  [
-    ...uniqueStrings(
-      baseIntents
-        .filter((intent) => paths.includes(intent.path))
-        .flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)),
-    ),
-  ].sort()
-
-const isDivergedOutcome = (outcome: ReleaseCheck['outcome']): boolean =>
-  Match.value(outcome).pipe(
-    Match.tag('ReleaseReplayed', (replayed) => replayed.divergent.length > 0),
-    Match.tag('ReleaseUnreplayed', () => false),
-    Match.exhaustive,
-  )
 
 const versionAt = (text: string | undefined): string | undefined => {
   if (text === undefined) return undefined
@@ -341,17 +262,17 @@ const read = (request: GateRequestInput): Effect.Effect<GateCommand, GateReadErr
     const changed = changedPathsOf(commits, checks, net.map((change) => change.path), members)
     const turbo = yield* turboWhenNeeded(request, range, changed.some((change) => !change.released))
     const deleted = yield* port.deletedMembers(request.root, range)
-    const dropped = droppedCandidatesOf(checks, baseIntents, intents, deleted)
-    const revertConsumers = checks.filter((check) =>
-      !check.releaseLike && !check.candidate.intentOnly && isDivergedOutcome(check.outcome)
-    )
-    const waiverPackages = [
-      ...uniqueStrings([
-        ...dropped.map((entry) => entry.package),
-        ...revertConsumers.flatMap((check) => packagesNamedBy(baseIntents, check.candidate.consumed)),
-      ]),
-    ].sort()
+    const waiverPackages = baseIntents
+      .flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name))
+      .filter((name, index, names) => names.indexOf(name) === index)
+      .sort()
     const comparison = yield* ReleaseComparisonPort
+    const restorePaths = baseIntents.map((intent) => intent.path).sort()
+    const restores = yield* Effect.forEach(restorePaths, (path) =>
+      Effect.map(
+        comparison.restore(request.root, range.mergeBase, range.head, path),
+        (restore) => ({ path, restore }),
+      ))
     const waivers = yield* Effect.forEach(waiverPackages, (name): Effect.Effect<
       PackageWaiverEvidence | undefined,
       GateReadError,
@@ -378,6 +299,7 @@ const read = (request: GateRequestInput): Effect.Effect<GateCommand, GateReadErr
       skipLiveness: request.skipLiveness,
       prereleasesOnBase: yield* prereleasesOnBaseOf(request, workspace, members),
       waivers,
+      restores,
     })
   })
 
