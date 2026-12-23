@@ -147,7 +147,9 @@ const bumpsFor = (
 const droppedOf = (command: GateCommand): Refused => {
   const consumed = command.checks.filter(verified).flatMap((check) => check.candidate.consumed)
   const pending = command.baseIntents.filter((intent) => !consumed.includes(intent.path))
-  const names = [...unique(pending.flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)))].sort()
+  const names = [...unique(pending.flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)))]
+    .filter((name) => !command.deleted.includes(name))
+    .sort()
   const dropped = names.flatMap((name): ReadonlyArray<DroppedRelease> => {
     const owed = highest(bumpsFor(name, pending)) ?? 'none'
     const remaining = highest(bumpsFor(name, command.intents))
