@@ -11,9 +11,11 @@ import type {
   VersionRefusal,
 } from '@systemfsoftware/release-language'
 import type {
+  PackageCheck,
   PinDecision,
   PinRefusal,
   SyncDecision,
+  SyncPackagesDrifted,
   SyncRefusal,
   SyncSurfacesDrifted,
   VersionDecision,
@@ -67,6 +69,30 @@ const driftRefusal = (
       `${drifted.diffs.length} surface(s) drifted from ${manifest} at ${drifted.expected}`,
     )
     yield* reporter.exitCode(1)
+  })
+
+const packageDriftRefusal = (drifted: SyncPackagesDrifted): Effect.Effect<void, never, Reporter> =>
+  Effect.gen(function*() {
+    const reporter = yield* Reporter
+    yield* Effect.forEach(
+      drifted.diffs,
+      (diff) => reporter.annotateError(`${diff.path} ${diff.found} != ${diff.package} ${diff.expected}`),
+      { discard: true },
+    )
+    yield* reporter.annotateError(`${drifted.diffs.length} surface(s) drifted from the packages they name`)
+    yield* reporter.exitCode(1)
+  })
+
+export const renderPackageCheck = (check: PackageCheck): Effect.Effect<void, never, Reporter> =>
+  Effect.gen(function*() {
+    const reporter = yield* Reporter
+    yield* Match.value(check).pipe(
+      Match.tagsExhaustive({
+        SyncPackagesAligned: (aligned) =>
+          reporter.emit(`sync-versions: ok — ${aligned.surfaces} surface(s) match the packages they name`),
+        SyncPackagesDrifted: packageDriftRefusal,
+      }),
+    )
   })
 
 export const renderVersionDecision = (

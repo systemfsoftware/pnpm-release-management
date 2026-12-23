@@ -1,6 +1,13 @@
 export { VersionBumped, VersionConsumed, type VersionDecision, VersionIdle } from './bump-versions.workflow.js'
 export { bumpCell } from './bump.js'
 export { BumpInput } from './bump.schema.js'
+export {
+  type PackageCheck,
+  type PackageDrift,
+  type PnpmSurfaceRefused,
+  SyncPackagesAligned,
+  SyncPackagesDrifted,
+} from './check-pnpm-surfaces.workflow.js'
 export { pinRootManifestCell } from './pin-root-manifest.js'
 export { PinRootManifestInput } from './pin-root-manifest.schema.js'
 export {
@@ -25,5 +32,5 @@ export {
   SyncSurfacesDrifted,
   SyncVersionMissing,
 } from './sync-surfaces.workflow.js'
-export { syncCell } from './sync.js'
+export { pnpmSurfaceCheckCell, syncCell } from './sync.js'
 export { SyncInput } from './sync.schema.js'
