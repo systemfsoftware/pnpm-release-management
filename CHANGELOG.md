@@ -34,3 +34,16 @@
 - The release plan honors changesets pre-release mode. With `.changeset/pre.json` in `pre` mode, as written by `changeset pre enter <tag>`, `version-management bump` versions packages as `<version>-<tag>.<n>` instead of dropping them out of pre-release.
 - A repository whose only package is its root now releases. Topology is read from `pnpm-workspace.yaml`'s `packages` key: without it the named, non-private root manifest is the one member, at the root directory. The root then owns every tracked file, the bump writes its `package.json` and `CHANGELOG.md`, and its tag, GitHub Release and packed tarball carry its own name and version. Repositories with a `packages` list behave exactly as before.
 - The type declarations of `syncCell`, `newIntentCell` and `gateChangesCell` name their types instead of printing inferred unions, so each build of the packages emits the same declaration files.
+
+## 1.2.0
+
+- A push to `beta` releases prereleases: its own release pull request, `-beta.N` versions, the npm dist-tag `beta` and GitHub Releases marked as prereleases. It needs pnpm versioning.
+- The changeset check refuses a pull request that would put a prerelease version on the base branch of a pnpm-versioned repository.
+- `github-release-management beta sync` brings the base branch into `beta`, and `beta land` opens the pull request that brings the beta's changes, without its version output, into the base branch.
+- `github-release-management beta sync` opens a pull request into `beta` instead of leaving commits to push, so it works where `beta` takes changes only through pull requests. `changeset-management check` accepts that pull request without a changeset when it holds the merge of the base branch and the higher version of each package.
+- The changeset check no longer counts a release as dropped for a package the same change deletes from the workspace. A changeset naming a deleted and a living package still owes the living one, and a live changeset naming a deleted package stays refused. A package whose directory moved is still a workspace member and keeps its pending releases.
+- `version-management sync check` works under pnpm versioning. It compares each version surface with the version of the package it names and fails on any that differ.
+- Leave `versioning.strategy` out of `release.jsonc` and pnpm 12.9.0 or newer plans the versions and writes the changelogs. The release pull request opens when that version step changes something, and the changeset check accepts the commit it wrote.
+- List private packages in `privatePackages` in `release.jsonc` to tag them, create their GitHub Releases and require intents for their changes. A Nix build packs a private package when `members` names it, and the `npm-publish` job never uploads it.
+- The changeset check recognises a `beta sync` pull request by its sync commit instead of its branch name, so a merge queue draft of it passes too.
+- A version that is not tagged yet is now released even when changesets are pending. Before, a changeset that landed right after a release pull request merged stopped that release from being published and tagged.
