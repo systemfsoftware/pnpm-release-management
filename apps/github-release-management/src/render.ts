@@ -236,9 +236,15 @@ export const renderPullRequestRefusal = (
     ),
   )
 
+const syncedLine = (synced: BetaSynced): string => {
+  const request = `pull request #${synced.number} syncing beta with ${synced.base}; merge it with a merge commit`
+  if (synced.opened) return `opened ${request}`
+  return `updated ${request}`
+}
+
 export const renderBetaSynced = (synced: BetaSynced): Effect.Effect<void, never, Reporter> =>
   Effect.gen(function*() {
-    yield* emit(`synced beta with ${synced.base}; push beta to release it`)
+    yield* emit(syncedLine(synced))
     for (const kept of synced.kept) {
       yield* note(`kept the higher beta version ${kept}`)
     }
@@ -257,7 +263,6 @@ export const renderBetaRefusal = (refusal: BetaFailure): Effect.Effect<void, nev
         BetaWrongBranch: (wrong) => `refused: beta-wrong-branch, on ${wrong.branch}; run on ${wrong.expected}`,
         BetaDirtyTree: (dirty) => `refused: beta-dirty-tree, commit or remove first: ${dirty.paths.join(', ')}`,
         BetaMergeUnfinished: () => 'refused: beta-merge-unfinished, commit the merge, then run the command again',
-        BetaSyncUnfinished: () => 'refused: beta-sync-unfinished, finish `beta sync` before landing',
         BetaMergeConflict: (conflict) =>
           `refused: beta-merge-conflict, paths: ${
             conflict.paths.join(', ')

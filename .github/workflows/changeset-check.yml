@@ -82,8 +82,10 @@ jobs:
         env:
           BASE_SHA: ${{ inputs.base-sha || github.event.pull_request.base.sha }}
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+          HEAD_BRANCH: ${{ github.head_ref }}
         run: |
-          "$RELEASE_TOOLS/changeset-management" check "$BASE_SHA" --target-branch "$TARGET_BRANCH"
+          "$RELEASE_TOOLS/changeset-management" check "$BASE_SHA" \
+            --target-branch "$TARGET_BRANCH" --head-branch "$HEAD_BRANCH"
 
       - name: Record the job's wall time
         if: always()

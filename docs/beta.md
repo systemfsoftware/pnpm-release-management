@@ -30,14 +30,28 @@ a pull request. Use `beta land`.
 
 ## Keeping beta level with the base branch
 
-Run on a clean checkout of `beta`, then push:
+Run on a clean checkout of `beta`:
 
 ```bash
-github-release-management beta sync
+GITHUB_TOKEN=... github-release-management beta sync
 ```
 
-It takes the beta's version output back out, merges the base branch, and puts back the beta version and changelog of
-each package whose beta version is higher. The ledger keeps the releases of both branches. Nothing is pushed for you.
+It builds `changeset-release/sync-beta`: it takes the beta's version output back out, merges the base branch, and puts
+back the beta version and changelog of each package whose beta version is higher. The ledger keeps the releases of both
+branches. Then it opens a pull request into `beta`, or updates the one already open. The changeset check asks that pull
+request for no changeset, and refuses it when it holds anything the merge and the higher versions do not give.
+
+Merge it with a merge commit. A squash or rebase leaves the base branch out of `beta`'s history, and a later sync then
+reports conflicts for changes `beta` already has. With Mergify, give the branch its own queue rule:
+
+```yaml
+queue_rules:
+  - name: beta-sync
+    merge_method: merge
+    queue_conditions:
+      - base = beta
+      - head = changeset-release/sync-beta
+```
 
 ## Landing the beta
 
@@ -51,8 +65,8 @@ updates the one already open. The base branch releases the changes as stable ver
 
 ## When a merge conflicts
 
-Both commands stop, name the conflicting paths and leave the merge in progress. Resolve them, commit the merge and run
-the same command again.
+Both commands stop, name the conflicting paths and leave the merge in progress on their own branch. Resolve them, commit
+the merge and run the same command again.
 
 ## A version that is already tagged
 

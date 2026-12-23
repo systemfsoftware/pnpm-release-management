@@ -91,7 +91,7 @@ The npm publish job also downloads and runs pnpm through `npx` while it holds a 
   - **Covered by:** R8, R10
 - F3. Keep a beta up to date
   - **Trigger:** A maintainer runs the sync command on `beta`.
-  - **Steps:** Merge the base branch; keep the higher version of each package; keep both branches' ledger entries.
+  - **Steps:** Merge the base branch; keep the higher version of each package; keep both branches' ledger entries; propose the result as a pull request into `beta`.
   - **Covered by:** R8
 - F4. Land a beta
   - **Trigger:** A maintainer runs the land command.
@@ -348,14 +348,16 @@ sequenceDiagram
 
 - **Goal:** Moving work between the branches never needs a hand-resolved version conflict.
 - **Requirements:** R8, R9, R11
-- **Files:** `apps/github-release-management/src/main.ts`, new workflow modules in `packages/github-release-engine/src/`, `packages/git-adapter/src/GitLive.ts`, `docs/beta.md`
+- **Files:** `apps/github-release-management/src/main.ts`, new workflow modules in `packages/github-release-engine/src/`, `packages/git-adapter/src/GitLive.ts`, `docs/beta.md`, and for the sync pull request's check `packages/changeset-engine/src/gate-sync.ts`, `apps/changeset-management/src/main.ts` and `.github/workflows/changeset-check.yml`
 - **Approach:** Add `beta sync` and `beta land`. Both first restore version output to the merge base, so the merge meets only real source conflicts. `sync` then sets each package to the higher of the two versions, combines the ledgers and keeps the beta changelogs. `land` commits the restored state to its own branch and opens the pull request into the base branch (KTD6). A source conflict stops the command and leaves the merge for the maintainer to finish.
+- **Amended during the U11 trial:** a ruleset on `beta` refused the push that `sync` left to the maintainer, so `sync` commits to `changeset-release/sync-beta` and opens the pull request into `beta`. The changeset check is told the head branch and gives that pull request its own verdict, with no change intent owed: each path holds the git merge of the two branches, each version the higher side and the ledger the union. A path git cannot merge is left to review. The pull request merges with a merge commit.
 - **Test scenarios:**
   - AE3, including a package that was in the beta only because its dependency changed.
   - AE4.
   - A dependency added to a `package.json` during the beta survives landing while its version does not.
   - A real source conflict stops with the conflicting paths named, and the rerun continues.
   - Running `land` twice updates one pull request.
+  - A sync pull request passes the changeset check; one carrying an edit neither side made is refused.
 - **Verification:** Container test drives a full create, release, sync, release, land and stable release cycle.
 
 ### U10. Refuse prerelease versions on the base branch

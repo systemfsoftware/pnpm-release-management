@@ -1,6 +1,5 @@
 import { Workflow } from '@systemfsoftware/effect-cell-types'
 import { type BetaRefusal, DecisionTypeId } from '@systemfsoftware/release-language'
-import * as Match from 'effect/Match'
 import * as Result from 'effect/Result'
 import * as S from 'effect/Schema'
 
@@ -22,7 +21,7 @@ export class BetaStepCommand extends S.TaggedClass<BetaStepCommand>()('BetaStepC
   action: S.Literals(['sync', 'land']),
   branch: S.String,
   betaBranch: S.String,
-  landBranch: S.String,
+  workBranch: S.String,
   dirty: S.Array(S.String),
   mergeUnfinished: S.Boolean,
   latest: S.optional(S.Struct({ kind: S.Literals(['Restored', 'Synced', 'Landed']), original: S.String })),
@@ -40,38 +39,16 @@ const unclean = (command: BetaStepCommand): Stepped | undefined => {
 const wrongBranch = (command: BetaStepCommand, expected: string): Stepped =>
   Result.fail({ _tag: 'BetaWrongBranch', branch: command.branch, expected })
 
-const startOrResume = (command: BetaStepCommand): Stepped => {
-  if (command.latest?.kind === 'Restored') {
-    return Result.succeed(BetaResume.make({ original: command.latest.original }))
-  }
-  return Result.succeed(BetaStart.make({}))
+const FINISHED = { sync: 'Synced', land: 'Landed' } as const
+
+const stepOf = (command: BetaStepCommand): Stepped => {
+  if (command.branch === command.betaBranch) return Result.succeed(BetaStart.make({}))
+  const expected = `${command.betaBranch} or ${command.workBranch}`
+  if (command.branch !== command.workBranch || command.latest === undefined) return wrongBranch(command, expected)
+  const { kind, original } = command.latest
+  if (kind === FINISHED[command.action]) return Result.succeed(BetaRepublish.make({ original }))
+  if (kind !== 'Restored') return wrongBranch(command, expected)
+  return Result.succeed(BetaResume.make({ original }))
 }
 
-const syncStep = (command: BetaStepCommand): Stepped => {
-  if (command.branch !== command.betaBranch) return wrongBranch(command, command.betaBranch)
-  return startOrResume(command)
-}
-
-const landStep = (command: BetaStepCommand): Stepped => {
-  if (command.branch === command.betaBranch) {
-    if (command.latest?.kind === 'Restored') return Result.fail({ _tag: 'BetaSyncUnfinished' })
-    return Result.succeed(BetaStart.make({}))
-  }
-  const expected = `${command.betaBranch} or ${command.landBranch}`
-  if (command.branch !== command.landBranch || command.latest === undefined) return wrongBranch(command, expected)
-  if (command.latest.kind === 'Synced') return wrongBranch(command, expected)
-  if (command.latest.kind === 'Landed') {
-    return Result.succeed(BetaRepublish.make({ original: command.latest.original }))
-  }
-  return Result.succeed(BetaResume.make({ original: command.latest.original }))
-}
-
-export const betaStep = Workflow.make(
-  BetaStepCommand,
-  (command): Stepped =>
-    unclean(command) ?? Match.value(command.action).pipe(
-      Match.when('sync', () => syncStep(command)),
-      Match.when('land', () => landStep(command)),
-      Match.exhaustive,
-    ),
-)
+export const betaStep = Workflow.make(BetaStepCommand, (command): Stepped => unclean(command) ?? stepOf(command))
