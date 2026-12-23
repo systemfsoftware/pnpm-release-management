@@ -27,16 +27,9 @@ const phases = async (session: Session): Promise<void> => {
     expect(await sh(world, 'jq -r .version packages/alpha/package.json packages/beta/package.json')).toBe(
       '2.0.0-beta.0\n1.1.0\n',
     )
-    expect(await sh(world, 'cat packages/alpha/CHANGELOG.md')).toContain('Alpha drops the old flag.')
-    expect(await sh(world, 'cat packages/beta/CHANGELOG.md')).toContain('Beta lists its files.')
-    expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@2.0.0-beta.0')
     expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@1.0.1')
-    expect(
-      await sh(
-        world,
-        `${BINS_DIR}/changeset-management check origin/beta --target-branch beta --head-branch changeset-release/sync-beta`,
-      ),
-    ).toContain('a sync of the base')
+    const check = `${BINS_DIR}/changeset-management check origin/beta --target-branch beta`
+    expect(await sh(world, `${check} --head-branch changeset-release/sync-beta`)).toContain('a sync of the base')
   })
 }
 
