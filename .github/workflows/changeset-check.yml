@@ -81,8 +81,9 @@ jobs:
       - name: Require an intent for every publishable-package change
         env:
           BASE_SHA: ${{ inputs.base-sha || github.event.pull_request.base.sha }}
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: |
-          "$RELEASE_TOOLS/changeset-management" check "$BASE_SHA"
+          "$RELEASE_TOOLS/changeset-management" check "$BASE_SHA" --target-branch "$TARGET_BRANCH"
 
       - name: Record the job's wall time
         if: always()

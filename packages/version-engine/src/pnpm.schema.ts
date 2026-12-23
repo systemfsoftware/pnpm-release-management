@@ -3,7 +3,6 @@ import {
   Channel,
   Intent,
   Member,
-  PackageName,
   PackageVersion,
   RelativePath,
 } from '@systemfsoftware/release-language'
@@ -17,12 +16,6 @@ export const PnpmBumpInput = S.Struct({
   channel: Channel,
 })
 export type PnpmBumpInput = S.Schema.Type<typeof PnpmBumpInput>
-
-export const RootPackage = S.fromJsonString(S.Struct({
-  name: S.optional(PackageName),
-  version: S.optional(PackageVersion),
-  private: S.optional(S.Boolean),
-}))
 
 export class PnpmAdmitCommand extends S.TaggedClass<PnpmAdmitCommand>()(
   'PnpmAdmitCommand',
