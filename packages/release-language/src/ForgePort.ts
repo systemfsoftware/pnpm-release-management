@@ -20,6 +20,7 @@ export interface ForgePort {
     repo: RepoSlug,
     tag: ReleaseTag,
     body: string,
+    prerelease: boolean,
   ) => Effect.Effect<ReleaseId, GithubReleaseRefusal, never>
   readonly promoteLatest: (
     repo: RepoSlug,

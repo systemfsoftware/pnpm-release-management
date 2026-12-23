@@ -14,6 +14,7 @@ import {
   ForgePort,
   FsPath,
   GitPort,
+  isPrerelease,
   LegacyTags,
   PackageName,
   RelativePath,
@@ -133,6 +134,9 @@ const bodyOf = (raw: GithubReleaseCommand, tag: ReleaseTag): string => {
   return item.body
 }
 
+const isPrereleaseTag = (raw: GithubReleaseCommand, tag: ReleaseTag): boolean =>
+  raw.items.some((item) => item.entry.tag === tag && isPrerelease(item.entry.version))
+
 const createMissing = (
   forge: ForgePort,
   raw: GithubReleaseCommand,
@@ -143,7 +147,7 @@ const createMissing = (
       Match.tag('ReleaseFound', () => Effect.succeed(undefined)),
       Match.tag('ReleaseAbsent', () =>
         Effect.map(
-          forge.createRelease(raw.slug, tag, bodyOf(raw, tag)),
+          forge.createRelease(raw.slug, tag, bodyOf(raw, tag), isPrereleaseTag(raw, tag)),
           (id) => ({ tag, id }),
         )),
       Match.exhaustive,
@@ -164,7 +168,8 @@ const publishPreview = (
     if (first === undefined) {
       return GithubReleaseSkipped.make({ tags: preview.tags })
     }
-    yield* forge.promoteLatest(raw.slug, first.id)
+    const stable = published.find((entry) => !isPrereleaseTag(raw, entry.tag))
+    if (stable !== undefined) yield* forge.promoteLatest(raw.slug, stable.id)
     return GithubReleaseCreated.make({
       created: [first, ...rest],
       skipped: Count.make(preview.tags.length - published.length),

@@ -5,13 +5,15 @@ import {
   PackageName,
   PackageVersion,
   RelativePath,
+  ReleaseTag,
   type VersionIntentMalformed,
+  type VersionTagTaken,
   type VersionUnknownPackage,
 } from '@systemfsoftware/release-language'
 import * as Match from 'effect/Match'
 import * as Result from 'effect/Result'
 import * as S from 'effect/Schema'
-import { BumpCommand, type SurfacesVersioning } from './bump.schema.js'
+import { BumpCommand, type PnpmVersioning, type SurfacesVersioning } from './bump.schema.js'
 
 export class VersionBumped extends S.TaggedClass<VersionBumped>()(
   'VersionBumped',
@@ -48,6 +50,7 @@ const NoIntentsCase = S.TaggedStruct('NoIntents', { pending: Count })
 const UnknownPackageCase = S.TaggedStruct('UnknownPackage', { package: PackageName })
 const IntentMalformedCase = S.TaggedStruct('IntentMalformed', { path: RelativePath })
 const OnlyNoneCase = S.TaggedStruct('OnlyNone', { count: Count })
+const TagTakenCase = S.TaggedStruct('TagTaken', { tag: ReleaseTag })
 const BumpedCase = S.TaggedStruct('Bumped', {
   version: PackageVersion,
   moved: S.Array(PackageName),
@@ -58,6 +61,7 @@ type NoIntentsCase = S.Schema.Type<typeof NoIntentsCase>
 type UnknownPackageCase = S.Schema.Type<typeof UnknownPackageCase>
 type IntentMalformedCase = S.Schema.Type<typeof IntentMalformedCase>
 type OnlyNoneCase = S.Schema.Type<typeof OnlyNoneCase>
+type TagTakenCase = S.Schema.Type<typeof TagTakenCase>
 type BumpedCase = S.Schema.Type<typeof BumpedCase>
 
 type BumpCase =
@@ -65,6 +69,7 @@ type BumpCase =
   | UnknownPackageCase
   | IntentMalformedCase
   | OnlyNoneCase
+  | TagTakenCase
   | BumpedCase
 
 const CORE_PATTERN = /^(\d+)\.(\d+)\.(\d+)/
@@ -111,24 +116,30 @@ const releasedCase = (
   })
 }
 
+const pnpmCase = (command: BumpCommand, versioning: PnpmVersioning): BumpCase => {
+  const [taken] = versioning.taken
+  if (taken !== undefined) return TagTakenCase.make({ tag: taken })
+  return releasedCase(command, versioning.released)
+}
+
 const bumpCaseOf = (command: BumpCommand): BumpCase => {
   const { versioning } = command
   if (versioning.strategy === 'changesets') return releasedCase(command, versioning.planned)
-  if (versioning.strategy === 'pnpm') return releasedCase(command, versioning.released)
+  if (versioning.strategy === 'pnpm') return pnpmCase(command, versioning)
   return surfacesCase(command, versioning)
 }
 
 export const bumpVersions: Workflow.Workflow<
   BumpCommand,
   VersionDecision,
-  VersionUnknownPackage | VersionIntentMalformed
+  VersionUnknownPackage | VersionIntentMalformed | VersionTagTaken
 > = Workflow.make(
   BumpCommand,
   (
     command,
   ): Result.Result<
     VersionDecision,
-    VersionUnknownPackage | VersionIntentMalformed
+    VersionUnknownPackage | VersionIntentMalformed | VersionTagTaken
   > =>
     Match.value(bumpCaseOf(command)).pipe(
       Match.tag(
@@ -148,6 +159,10 @@ export const bumpVersions: Workflow.Workflow<
       Match.tag(
         'OnlyNone',
         (none) => Result.succeed(VersionConsumed.make({ consumed: none.count })),
+      ),
+      Match.tag(
+        'TagTaken',
+        (taken): Result.Result<never, VersionTagTaken> => Result.fail({ _tag: 'VersionTagTaken', tag: taken.tag }),
       ),
       Match.tag(
         'Bumped',

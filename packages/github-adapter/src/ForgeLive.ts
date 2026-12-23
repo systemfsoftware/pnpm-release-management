@@ -128,7 +128,7 @@ const makeForge = (config: ForgeConfig): ForgePort => {
             ReleaseFound.make({ id: release.id }),
         }),
       ),
-    createRelease: (repo, tag, body) =>
+    createRelease: (repo, tag, body, prerelease) =>
       Effect.map(
         ask(
           `creating release ${tag} in ${repo.owner}/${repo.repo}`,
@@ -139,7 +139,7 @@ const makeForge = (config: ForgeConfig): ForgePort => {
               repo: repo.repo,
               tag_name: tag,
               body,
-              prerelease: false,
+              prerelease,
               make_latest: 'false',
             }),
         ),

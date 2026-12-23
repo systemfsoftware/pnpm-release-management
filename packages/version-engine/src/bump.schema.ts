@@ -8,6 +8,7 @@ import {
   PackageVersion,
   PlannedRelease,
   RelativePath,
+  ReleaseTag,
   VersionSurface,
 } from '@systemfsoftware/release-language'
 import * as S from 'effect/Schema'
@@ -56,6 +57,7 @@ const PnpmVersioning = S.Struct({
   strategy: S.Literal('pnpm'),
   surfaces: S.Array(VersionTarget),
   released: S.Array(S.Struct({ name: PackageName, newVersion: PackageVersion })),
+  taken: S.Array(ReleaseTag),
 })
 export type PnpmVersioning = S.Schema.Type<typeof PnpmVersioning>
 

@@ -200,6 +200,7 @@ The dev shell copies the tarballs into `.deps/`, which belongs in `.gitignore`. 
 | [docs/change-intents.md](docs/change-intents.md) | writing `.changeset/` intents, and the `none` bump                           |
 | [docs/commands.md](docs/commands.md)             | every subcommand and its flags                                               |
 | [docs/ci.md](docs/ci.md)                         | the two reusable workflows, their inputs and the permissions a caller grants |
+| [docs/beta.md](docs/beta.md)                     | releasing prereleases from the `beta` branch                                 |
 | [docs/distribution.md](docs/distribution.md)     | producing and consuming packages through Nix                                 |
 | [docs/legacy-tags.md](docs/legacy-tags.md)       | counting releases cut under an earlier tag scheme as released                |
 | [docs/sandbox.md](docs/sandbox.md)               | the sandbox that runs dependency code                                        |

@@ -1,11 +1,13 @@
 import { Reporter, type WorkspaceRootNotAbsolute } from '@systemfsoftware/cli-adapter'
 import type {
   ChangelogRefusal,
+  ChannelRefusal,
   ConfigRefusal,
   IntentRefusal,
   MemberRefusal,
   PnpmRefusal,
   RelativePath,
+  TagRefusal,
   VersionRefusal,
 } from '@systemfsoftware/release-language'
 import type {
@@ -31,6 +33,8 @@ export type AppRefusal =
   | VersionRefusal
   | PnpmRefusal
   | ChangelogRefusal
+  | ChannelRefusal
+  | TagRefusal
   | PinRefusal
   | SchemaError
 
@@ -169,6 +173,18 @@ export const renderRefusal = (refusal: AppRefusal): Effect.Effect<void, never, R
           `VersionFirstVersionRequired: set a first version for ${unstarted.package} in ${unstarted.path}/package.json; pnpm would consume its changeset and keep 0.0.0`,
         ),
       PnpmFailed: (failed) => refuse(fields('PnpmFailed', [['command', failed.command], ['reason', failed.reason]])),
+      VersionTagTaken: (taken) =>
+        refuse(
+          `VersionTagTaken: ${taken.tag} already exists on the remote, so this version was released before; delete the tag only if nothing was published under it`,
+        ),
+      ReleaseBranchUnknown: (unknown) =>
+        refuse(`ReleaseBranchUnknown: releases run on ${unknown.base} or beta, not ${unknown.branch}`),
+      BetaNeedsPnpm: (unsupported) =>
+        refuse(`BetaNeedsPnpm: beta releases need pnpm versioning, not versioning.strategy ${unsupported.strategy}`),
+      TagGitFailed: (failed) =>
+        refuse(fields('TagGitFailed', [['command', failed.command], ['stderr', failed.stderr]])),
+      TagCapturedMalformed: (malformed) => refuse(fields('TagCapturedMalformed', [['path', malformed.path]])),
+      TagExcludedMalformed: (malformed) => refuse(fields('TagExcludedMalformed', [['path', malformed.path]])),
       RootManifestUnwritable: (unwritable) => refuse(fields('RootManifestUnwritable', [['path', unwritable.path]])),
       ChangelogUnreadable: (unreadable) => refuse(fields('ChangelogUnreadable', [['path', unreadable.path]])),
       ChangelogUnwritable: (unwritable) =>
@@ -178,10 +194,9 @@ export const renderRefusal = (refusal: AppRefusal): Effect.Effect<void, never, R
             ['reason', unwritable.reason],
           ]),
         ),
-      PinVersionUnusable: (unusable) =>
-        refuse(
-          `sync-root-manifest: invalid version ${JSON.stringify(unusable.given)} — pass --version x.y.z`,
-        ),
+      PinVersionUnusable: (unusable) => refuse(
+        `sync-root-manifest: invalid version ${JSON.stringify(unusable.given)} — pass --version x.y.z`,
+      ),
       PinDistributionMissing: () =>
         refuse(
           'sync-root-manifest needs a "distribution" block — this repository ships no platform packages',

@@ -107,7 +107,8 @@ jobs:
         env:
           RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" plan --output "$GITHUB_OUTPUT"
+          RUNNING_BRANCH: ${{ github.ref_name }}
+        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" plan --running-branch "$RUNNING_BRANCH" --output "$GITHUB_OUTPUT"
 
       - &wall-time
         name: Record the job's wall time
@@ -261,8 +262,12 @@ jobs:
             case "$status" in
               200) echo "$name@$version is on npm" ;;
               404)
+                case "${version%%+*}" in
+                  *-*) dist_tag=beta ;;
+                  *) dist_tag=latest ;;
+                esac
                 # From the runner temp dir, so that nothing in the caller's checkout steers pnpm.
-                (cd "$RUNNER_TEMP" && pnpm publish "$out/$file" --access public --no-git-checks)
+                (cd "$RUNNER_TEMP" && pnpm publish "$out/$file" --access public --no-git-checks --tag "$dist_tag")
                 published+=("$name@$version")
                 ;;
               *) echo "::error::npm answered $status for $name@$version"; exit 1 ;;
@@ -296,7 +301,7 @@ jobs:
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 60
     concurrency:
-      group: release-pr-${{ github.repository }}
+      group: release-pr-${{ github.repository }}-${{ github.ref_name }}
       cancel-in-progress: false
     permissions:
       contents: write
@@ -318,12 +323,12 @@ jobs:
 
       - *release-tools
 
-      - name: Move to the default branch's current head
+      - name: Move to the running branch's current head
         env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RUNNING_BRANCH: ${{ github.ref_name }}
         run: |
-          git fetch origin "refs/heads/${DEFAULT_BRANCH:?github.event.repository.default_branch is empty}:refs/remotes/origin/${DEFAULT_BRANCH}"
-          git reset --hard "refs/remotes/origin/${DEFAULT_BRANCH}"
+          git fetch origin "refs/heads/${RUNNING_BRANCH:?github.ref_name is empty}:refs/remotes/origin/${RUNNING_BRANCH}"
+          git reset --hard "refs/remotes/origin/${RUNNING_BRANCH}"
           echo "reconciling at $(git rev-parse HEAD)"
 
       # A head that owes a release has its own run, which reconciles once that release is out.
@@ -332,13 +337,15 @@ jobs:
         env:
           RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" plan --output "$GITHUB_OUTPUT"
+          RUNNING_BRANCH: ${{ github.ref_name }}
+        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" plan --running-branch "$RUNNING_BRANCH" --output "$GITHUB_OUTPUT"
 
       - name: Bump every package and version surface, consuming the intents
         if: steps.head.outputs.phase != 'release'
         env:
           RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
-        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/version-management" bump
+          RUNNING_BRANCH: ${{ github.ref_name }}
+        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/version-management" bump --running-branch "$RUNNING_BRANCH"
 
       - id: pr
         name: Open, update or close the release PR
@@ -346,7 +353,8 @@ jobs:
         env:
           RELEASE_DEV_SHELL: ${{ inputs.dev-shell }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" pr --output "$GITHUB_OUTPUT"
+          RUNNING_BRANCH: ${{ github.ref_name }}
+        run: nix develop "$RELEASE_DEV_SHELL" --command "$RELEASE_TOOLS/github-release-management" pr --running-branch "$RUNNING_BRANCH" --output "$GITHUB_OUTPUT"
 
       - name: Run the caller's CI on the release PR
         if: steps.head.outputs.phase != 'release' && inputs.ci-workflow != ''

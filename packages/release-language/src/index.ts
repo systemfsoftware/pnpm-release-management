@@ -5,6 +5,8 @@ export { ChangesetsPort } from './ChangesetsPort.js'
 export type { ChangesetsRefusal } from './ChangesetsPort.js'
 export { PlannedBump, PlannedRelease } from './ChangesetsPort.schema.js'
 export { ChangesetStore } from './ChangesetStore.js'
+export { channelOf, isPrerelease, releaseRefsOf } from './Channel.js'
+export { BetaNeedsPnpm, Channel, ChannelRefusal, ReleaseBranchUnknown } from './Channel.schema.js'
 export {
   CommandArg,
   CommandName,
@@ -157,6 +159,7 @@ export {
   TagRefusal,
 } from './Tag.schema.js'
 export { TagAtOtherCommit } from './TagAtOtherCommit.schema.js'
+export { tagOf } from './TagName.js'
 export {
   ChangelogFile,
   ChangelogRefusal,
@@ -177,6 +180,7 @@ export {
   VersionRefusal,
   VersionSurfaceMissing,
   VersionSurfacePackageMissing,
+  VersionTagTaken,
   VersionUnknownPackage,
 } from './Version.schema.js'
 export {

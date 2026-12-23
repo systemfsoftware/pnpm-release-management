@@ -175,6 +175,7 @@ export interface JobRun {
 export interface JobOptions {
   readonly workflow?: WorkflowFile
   readonly inputs?: Readonly<Record<string, string>>
+  readonly ref?: string
 }
 
 export type JobResult = 'success' | 'failure' | 'skipped'
@@ -211,7 +212,7 @@ export interface World {
     name: string,
     options?: JobOptions,
   ): Promise<JobRun>
-  releaseRun(inputs?: Readonly<Record<string, string>>): Promise<WorkflowRun>
+  releaseRun(inputs?: Readonly<Record<string, string>>, ref?: string): Promise<WorkflowRun>
   write(path: string, content: string): Promise<void>
   read(path: string): Promise<string>
   github<T>(path: string, decode: (input: unknown) => T): Promise<GitHubResponse<T>>
@@ -237,6 +238,7 @@ const RUNNER_ENV: Readonly<Record<string, string>> = {
 const WORKFLOW_EXPRESSIONS: Readonly<Record<string, string>> = {
   'github.token': GITHUB_TOKEN,
   'github.event.repository.default_branch': 'main',
+  'github.ref_name': 'main',
   'inputs.ci-workflow': CI_WORKFLOW,
   'inputs.artifacts-dir': ARTIFACTS_DIR,
   'inputs.dev-shell': '.',
@@ -354,7 +356,7 @@ export const makeWorld = (container: StartedTestContainer, listener: Listener): 
 
   const job = async (
     name: string,
-    { workflow = 'release.yml', inputs = {} }: JobOptions = {},
+    { workflow = 'release.yml', inputs = {}, ref = 'main' }: JobOptions = {},
   ): Promise<JobRun> => {
     await must(RUNNER_SETUP)
     const githubEnv = `${STEP_DIR}/${name}.env`
@@ -369,6 +371,7 @@ export const makeWorld = (container: StartedTestContainer, listener: Listener): 
       if (step?.[1] !== undefined && step[2] !== undefined) return outputs[step[1]]?.[step[2]] ?? ''
       const input = expression.match(/^inputs\.([\w-]+)$/)
       if (input?.[1] !== undefined && inputs[input[1]] !== undefined) return inputs[input[1]]
+      if (expression === 'github.ref_name') return ref
       return WORKFLOW_EXPRESSIONS[expression]
     }
     const lookup = (expression: string): string | undefined => {
@@ -418,7 +421,10 @@ export const makeWorld = (container: StartedTestContainer, listener: Listener): 
   }
 
   // Runs release.yml's jobs in `needs` order, skipping those their `if:` refuses, as the runner would.
-  const releaseRun = async (inputs: Readonly<Record<string, string>> = {}): Promise<WorkflowRun> => {
+  const releaseRun = async (
+    inputs: Readonly<Record<string, string>> = {},
+    ref = 'main',
+  ): Promise<WorkflowRun> => {
     const results: Record<string, JobResult> = {}
     const jobs: Record<string, JobRun> = {}
     let waiting = jobsOf(WORKFLOWS['release.yml'])
@@ -442,7 +448,7 @@ export const makeWorld = (container: StartedTestContainer, listener: Listener): 
         results[next.name] = 'skipped'
         continue
       }
-      const ran = await job(next.name, { inputs })
+      const ran = await job(next.name, { inputs, ref })
       jobs[next.name] = ran
       results[next.name] = 'success'
       if (ran.steps.some((step) => step.code !== 0)) results[next.name] = 'failure'

@@ -15,6 +15,7 @@ import {
   SurfaceStore,
   VersionCargoPackageMissing,
   type VersionRefusal,
+  type VersionTagTaken,
   VersionUnknownPackage,
   WorkspaceStore,
 } from '@systemfsoftware/release-language'
@@ -235,11 +236,11 @@ const writePnpmSurfaces = (
   })
 
 const write = (
-  output: Result.Result<VersionDecision, VersionRefusal>,
+  output: Result.Result<VersionDecision, VersionRefusal | VersionTagTaken>,
   command: BumpCommand,
 ): Effect.Effect<
   VersionDecision,
-  VersionRefusal | IntentRefusal | MemberRefusal | ChangelogRefusal,
+  VersionRefusal | VersionTagTaken | IntentRefusal | MemberRefusal | ChangelogRefusal,
   ChangesetStore | WorkspaceStore | SurfaceStore | ChangelogStore | ChangesetsPort
 > => {
   if (Result.isFailure(output)) return Effect.fail(output.failure)
@@ -275,7 +276,7 @@ const write = (
 export const bumpCell: Cell.Cell<
   BumpInput,
   VersionDecision,
-  IntentRefusal | MemberRefusal | VersionRefusal | ChangelogRefusal,
+  IntentRefusal | MemberRefusal | VersionRefusal | VersionTagTaken | ChangelogRefusal,
   ChangesetStore | WorkspaceStore | SurfaceStore | ChangelogStore | ChangesetsPort
 > = Cell.layer({
   read,
