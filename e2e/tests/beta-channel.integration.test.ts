@@ -110,6 +110,16 @@ const betaPhases = async (session: Session): Promise<void> => {
     expect(await versionOn(world, 'changeset-release/beta', 'alpha')).toBe('2.0.0-beta.1')
     expect(await versionOn(world, 'changeset-release/beta', 'beta')).toBe(dependent)
   })
+}
+
+const refusalPhases = async (session: Session): Promise<void> => {
+  await session.phase('a beta whose next version is already tagged', async (world) => {
+    await setupPnpmFixture(world)
+    await world.must(`mkdir -p ${RUNNER_BIN} && ln -sfn /opt/pnpm12/bin/pnpm ${RUNNER_BIN}/pnpm`)
+    await startBeta(world)
+    await pushChangeset(world, 'beta', 'break-alpha', changeset('@e2e/alpha', 'major', 'Alpha drops the old flag.'))
+    await sh(world, 'git tag @e2e/alpha@v2.0.0-beta.0 && git push -q origin @e2e/alpha@v2.0.0-beta.0')
+  })
 
   await session.phase('a version step that fails in the beta lane restores the workspace file', async (world) => {
     await checkout(world, 'beta')
@@ -123,14 +133,11 @@ const betaPhases = async (session: Session): Promise<void> => {
     await sh(world, 'rm .npmrc')
   })
 
-  await session.phase('a restarted beta refuses a version that is already tagged', async (world) => {
-    await startBeta(world)
-    await pushChangeset(world, 'beta', 'break-again', changeset('@e2e/alpha', 'major', 'Alpha drops the flag.'))
+  await session.phase('the release workflow refuses the tagged version', async (world) => {
+    const refused = await run(world, 'beta')
 
-    const restarted = await run(world, 'beta')
-
-    expect(restarted.results['reconcile']).toBe('failure')
-    const printed = restarted.jobs['reconcile']?.steps.map((step) => step.stderr).join('')
+    expect(refused.results['reconcile']).toBe('failure')
+    const printed = refused.jobs['reconcile']?.steps.map((step) => step.stderr).join('')
     expect(printed).toContain('VersionTagTaken: @e2e/alpha@v2.0.0-beta.0')
   })
 
@@ -144,19 +151,40 @@ const betaPhases = async (session: Session): Promise<void> => {
   })
 }
 
+const openSession = (label: string): Effect.Effect<Session> =>
+  Effect.promise(() =>
+    Session.open({
+      repoRoot,
+      artifacts: `${repoRoot}e2e/.artifacts/${new Date().toISOString().replace(/[:.]/g, '-')}-${label}`,
+      filter: process.env['E2E_FILTER'],
+      keep: process.env['E2E_KEEP'] === '1',
+    })
+  )
+
 Feature('Releasing betas from the beta branch').body(({ scenario }) => {
+  scenario(
+    'beta refuses what it cannot release',
+    Gherkin.Do.pipe(
+      Given('a container world')('session', () => openSession('beta-refusals')),
+      When('a beta release cannot go ahead')((s) =>
+        Effect.promise(async () => {
+          try {
+            await refusalPhases(s.session)
+          } finally {
+            await s.session.close()
+          }
+        })
+      ),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
   scenario(
     'beta releases prereleases beside the stable releases on main',
     Gherkin.Do.pipe(
-      Given('a container world')('session', () =>
-        Effect.promise(() =>
-          Session.open({
-            repoRoot,
-            artifacts: `${repoRoot}e2e/.artifacts/${new Date().toISOString().replace(/[:.]/g, '-')}-beta`,
-            filter: process.env['E2E_FILTER'],
-            keep: process.env['E2E_KEEP'] === '1',
-          })
-        )),
+      Given('a container world')('session', () => openSession('beta')),
       When('both branches release')((s) =>
         Effect.promise(async () => {
           try {
