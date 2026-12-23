@@ -437,4 +437,26 @@ Feature('The changeset gate re-derives release commits in a real repository').bo
       Then('the gate answers for what the commit holds')(refuses('differ from the replayed release', 'plugin.json')),
     ),
   )
+
+  scenario(
+    'A moved package folder still owes the dropped release',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a repository whose topic moves a pending package and replaces its intent with none')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repository(PENDING)
+            yield* git(root, 'checkout', '-q', '-b', 'topic', 'main')
+            yield* git(root, 'mv', 'packages/a', 'packages/moved-a')
+            yield* git(root, 'rm', '-q', '.changeset/fix-a.md')
+            yield* write(root, [['.changeset/moved-a.md', intent({ '@t/a': 'none' }, 'Moves the package.')]])
+            yield* commitAll(root, 'move package')
+            return root
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('it refuses naming the moved package')(refuses('@t/a')),
+    ),
+  )
 })
