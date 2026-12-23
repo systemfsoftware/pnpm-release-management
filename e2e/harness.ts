@@ -1,4 +1,4 @@
-import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers'
+import { GenericContainer, getContainerRuntimeClient, type StartedTestContainer, Wait } from 'testcontainers'
 import {
   callOutputsOf,
   conditionHolds,
@@ -569,10 +569,32 @@ export const makeWorld = (container: StartedTestContainer, listener: Listener): 
   }
 }
 
-export const startWorld = async (repoRoot: string, listener: Listener): Promise<World> => {
-  await GenericContainer.fromDockerfile(repoRoot, 'e2e/Dockerfile').build(IMAGE, {
+const inspectImage = async (
+  name: string,
+): Promise<{ readonly id: string; readonly tags: ReadonlyArray<string> } | undefined> => {
+  const { container } = await getContainerRuntimeClient()
+  return container.dockerode.getImage(name).inspect().then(
+    (image) => ({ id: image.Id, tags: image.RepoTags }),
+    () => undefined,
+  )
+}
+
+// A rebuild moves the tag and leaves the image it replaced on disk, untagged. An image someone tagged under another name
+// stays, and Docker refuses to remove one that a kept container still uses.
+const buildImage = async (repoRoot: string): Promise<void> => {
+  const before = await inspectImage(IMAGE)
+  await GenericContainer.fromDockerfile(repoRoot, 'e2e/Dockerfile').withBuildkit().build(IMAGE, {
     deleteOnExit: false,
   })
+  if (before === undefined) return
+  const replaced = await inspectImage(before.id)
+  if (replaced === undefined || replaced.tags.length > 0) return
+  const { container } = await getContainerRuntimeClient()
+  await container.dockerode.getImage(replaced.id).remove().catch(() => undefined)
+}
+
+export const startWorld = async (repoRoot: string, listener: Listener): Promise<World> => {
+  await buildImage(repoRoot)
 
   const container = await new GenericContainer(IMAGE)
     .withBindMounts([{ source: repoRoot, target: '/prm', mode: 'ro' }])
