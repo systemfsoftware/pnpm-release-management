@@ -141,6 +141,7 @@ const evidenceOf = (history: FakeHistory, turbo: TurboComparison | undefined, de
     fileAt: (_, rev, path) => Effect.succeed(treeAt(history, rev)[path]),
     mergeBase: () => Effect.die(new Error('FakeHistory: the gate does not use mergeBase')),
     autoMerge: () => Effect.die(new Error('FakeHistory: the gate does not use autoMerge')),
+    messagesNewestFirst: () => Effect.die(new Error('FakeHistory: the gate does not use messagesNewestFirst')),
     deletedMembers: () => Effect.succeed(deleted.map((name) => PackageName.make(name))),
     turbo: () => {
       if (turbo === undefined) return Effect.die(new Error('FakeHistory: no turbo comparison was given'))

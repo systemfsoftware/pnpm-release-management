@@ -7,7 +7,7 @@ import { ReleaseConfigStoreLive } from '@systemfsoftware/workspace-adapter'
 import { Effect, Layer, Option } from 'effect'
 import { Argument, Command, Flag } from 'effect/unstable/cli'
 import * as FetchHttpClient from 'effect/unstable/http/FetchHttpClient'
-import { baseRefOf, isBetaSync, refusesPrereleases, storesOf, taskOf, workspaceOf } from './boundary.js'
+import { baseRefOf, refusesPrereleases, storesOf, targetsBeta, taskOf, workspaceOf } from './boundary.js'
 import { ReleaseComparisonLive } from './release-comparison.js'
 import { ReleaseReplayLive } from './release-replay.js'
 import { renderGate, renderRefusal, renderStaged } from './render.js'
@@ -51,7 +51,6 @@ const check = Command.make('check', {
   skipLiveness: Flag.boolean('skip-liveness').pipe(Flag.withDefault(false)),
   config: Flag.string('config').pipe(Flag.optional),
   targetBranch: Flag.string('target-branch').pipe(Flag.optional),
-  headBranch: Flag.string('head-branch').pipe(Flag.optional),
 }, (flags) =>
   Effect.matchEffect(
     Effect.gen(function*() {
@@ -59,7 +58,7 @@ const check = Command.make('check', {
       const workspace = yield* workspaceOf(flags.config)
       const targetBranch = Option.getOrUndefined(flags.targetBranch)
       const change = { root: workspace.root, ref, changesetDir: workspace.release.changesetDir }
-      if (isBetaSync(workspace.release, targetBranch, Option.getOrUndefined(flags.headBranch))) {
+      if (targetsBeta(workspace.release, targetBranch)) {
         const synced = yield* Cell.run(gateSyncCell, { ...change, base: workspace.release.base })
         if (synced !== undefined) return synced
       }

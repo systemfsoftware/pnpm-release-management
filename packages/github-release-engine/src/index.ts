@@ -1,4 +1,4 @@
-export { ledgerUnionOf } from './beta-record.js'
+export { latestTrailerOf, ledgerUnionOf } from './beta-record.js'
 export { BetaRepublish, BetaResume, BetaStart, type BetaStepDecision } from './beta-step.workflow.js'
 export { type BetaError, betaLand, type BetaLanded, type BetaRequest, betaSync, type BetaSynced } from './beta.js'
 export { githubReleaseCell, GithubReleaseRequest } from './github-release.js'

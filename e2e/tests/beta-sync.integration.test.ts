@@ -29,7 +29,8 @@ const phases = async (session: Session): Promise<void> => {
     )
     expect(await sh(world, 'cat .changeset/ledger.yaml')).toContain('@e2e/alpha@1.0.1')
     const check = `${BINS_DIR}/changeset-management check origin/beta --target-branch beta`
-    expect(await sh(world, `${check} --head-branch changeset-release/sync-beta`)).toContain('a sync of the base')
+    await sh(world, 'git checkout -qb mergify/merge-queue/sync')
+    expect(await sh(world, check)).toContain('a sync of the base')
   })
 }
 

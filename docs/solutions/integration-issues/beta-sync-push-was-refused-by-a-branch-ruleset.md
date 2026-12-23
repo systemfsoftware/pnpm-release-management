@@ -31,3 +31,6 @@ every push there succeeds and the test proves nothing about who may write.
 
 A container fixture whose release branches refuse direct pushes. Until it does, run each maintenance command once
 against a repository with the real ruleset before calling the flow done.
+
+The check that accepts the resulting pull request must also pass its merge queue draft:
+`docs/solutions/logic-errors/gate-read-a-branch-name-as-intent.md`.

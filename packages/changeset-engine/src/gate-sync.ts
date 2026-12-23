@@ -1,5 +1,5 @@
 import { Cell, Wire } from '@systemfsoftware/effect-cell-types'
-import { compareVersions, ledgerUnionOf } from '@systemfsoftware/github-release-engine'
+import { compareVersions, latestTrailerOf, ledgerUnionOf } from '@systemfsoftware/github-release-engine'
 import {
   type AutoMerge,
   ChangeEvidencePort,
@@ -123,6 +123,8 @@ const read = (
   Effect.gen(function*() {
     const port = yield* ChangeEvidencePort
     const range = yield* port.range(request.root, request.ref)
+    const marked = latestTrailerOf(yield* port.messagesNewestFirst(request.root, range))?.kind === 'Synced'
+    if (!marked) return SyncCommand.make({ files: [] })
     const merged = yield* newestMergedBaseCommit(port, request, yield* port.commits(request.root, range))
     if (merged === undefined) return SyncCommand.make({ files: [] })
     const sides: Sides = {

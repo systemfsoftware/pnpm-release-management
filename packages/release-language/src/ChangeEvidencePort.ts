@@ -16,6 +16,10 @@ export type ChangeEvidenceRefusal = EvidenceRefusal
 export interface ChangeEvidencePort {
   readonly range: (root: RepoRoot, base: GitRef) => Effect.Effect<ChangeRange, ChangeEvidenceRefusal>
   readonly refuseUnderTurbo: (root: RepoRoot, range: ChangeRange) => Effect.Effect<void, ChangeEvidenceRefusal>
+  readonly messagesNewestFirst: (
+    root: RepoRoot,
+    range: ChangeRange,
+  ) => Effect.Effect<ReadonlyArray<string>, ChangeEvidenceRefusal>
   readonly commits: (root: RepoRoot, range: ChangeRange) => Effect.Effect<
     ReadonlyArray<RangeCommit>,
     ChangeEvidenceRefusal
