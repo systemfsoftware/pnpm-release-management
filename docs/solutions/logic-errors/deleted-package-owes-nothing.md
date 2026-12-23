@@ -26,8 +26,17 @@ workspace. A package absent at the head publishes nothing, so naming it in a
 dropped-release refusal contradicts the gate's own report that the package was
 deleted.
 
-How to spot it: a refusal names a package absent from the head workspace, or
-the report lists deleted packages while also demanding a live intent for them.
+A second wrong assumption was that a merge-base manifest path disappearing at
+the head means the package was deleted. A package whose directory moved is
+still a workspace member at the head, so stale deletion evidence must not hide
+its release obligation. `@systemfsoftware/process-adapter`'s exported `deletedAt`
+infers deletion from a vanished base manifest path, while `deletedOf` in the
+`gateChanges` workflow of `@systemfsoftware/changeset-engine` filters those
+names to packages absent from the head members.
+
+How to spot it: a refusal names a package absent from the head workspace, the
+report lists a package still present in the head workspace as deleted, or a
+directory move silently drops an owed release.
 
 ## What would have caught it
 
@@ -36,12 +45,14 @@ and a split case where one dropped intent names both a deleted and a living
 package. The deleted package must disappear from dropped-release accounting,
 while the living package is still owed. A case deleting an unrelated package
 while dropping a living package's intent must still refuse for the living
-package.
+package. A case where a package remains a member while stale deletion evidence
+names it must refuse its dropped release and never list it as deleted.
 
 ## Invariants
 
-1. **A release obligation belongs to a member that remains.** Only packages
-   present at the head enter dropped-release accounting.
+1. **Membership at the head decides deletion.** A package present at the head is
+   never deleted, whatever stale evidence says, and only packages present at the
+   head enter dropped-release accounting.
 2. **Filtering the obligation does not relax the workspace check.** A live
    intent naming a deleted package remains a non-member refusal, and living
    packages still need their own intents.
