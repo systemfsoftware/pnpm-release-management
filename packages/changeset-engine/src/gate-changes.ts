@@ -118,11 +118,14 @@ const droppedCandidatesOf = (
   checks: ReadonlyArray<ReleaseCheck>,
   baseIntents: ReadonlyArray<BaseIntent>,
   intents: ReadonlyArray<Intent>,
+  deleted: ReadonlyArray<PackageName>,
 ) => {
   const pending = pendingBaseIntentsOf(checks, baseIntents)
   const names = [
     ...uniqueStrings(pending.flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name))),
-  ].sort()
+  ]
+    .filter((name) => !deleted.includes(name))
+    .sort()
   return names.flatMap((name) => {
     const owed = highestBump(bumpsForPackage(name, pending)) ?? 'none'
     const remaining = highestBump(bumpsForPackage(name, intents))
@@ -174,8 +177,9 @@ const releaseLikeOf = (
     for (const change of manifests) {
       const before = versionAt(yield* port.fileAt(request.root, candidate.parent, change.path))
       const after = versionAt(yield* port.fileAt(request.root, candidate.commit, change.path))
-      if (before === undefined || after === undefined) return true
-      if (before !== after) return true
+      if (before !== undefined && after !== undefined && before !== after) return true
+      if (before === undefined && after !== undefined) return true
+      if (before !== undefined && after === undefined) continue
     }
     return false
   })
@@ -336,7 +340,8 @@ const read = (request: GateRequestInput): Effect.Effect<GateCommand, GateReadErr
     )
     const changed = changedPathsOf(commits, checks, net.map((change) => change.path), members)
     const turbo = yield* turboWhenNeeded(request, range, changed.some((change) => !change.released))
-    const dropped = droppedCandidatesOf(checks, baseIntents, intents)
+    const deleted = yield* port.deletedMembers(request.root, range)
+    const dropped = droppedCandidatesOf(checks, baseIntents, intents, deleted)
     const revertConsumers = checks.filter((check) =>
       !check.releaseLike && !check.candidate.intentOnly && isDivergedOutcome(check.outcome)
     )
@@ -364,7 +369,7 @@ const read = (request: GateRequestInput): Effect.Effect<GateCommand, GateReadErr
       })).pipe(Effect.map((entries) => entries.filter((entry): entry is PackageWaiverEvidence => entry !== undefined)))
     return GateCommand.make({
       members,
-      deleted: yield* port.deletedMembers(request.root, range),
+      deleted,
       intents,
       baseIntents,
       checks,

@@ -75,6 +75,10 @@ merge base and `HEAD` one at a time.
   excluded), and any file outside its directory that reaches the tarball. The
   release-written `CHANGELOG.md` is excluded. When any condition fails or cannot
   be checked, the refusal names the condition that failed.
+- A package deleted from the workspace owes nothing; the check lists it as
+  deleted. A merge-base intent naming a deleted package and a living package
+  still owes the living one, and a live intent naming a deleted package is
+  still refused as naming a non-member.
 - Under the `turbo` gate a package whose task hash moved without it owning a
   changed path passes when every moved task it depends on is accounted for
   (named, released, or itself accounted for) and no feature-changed file

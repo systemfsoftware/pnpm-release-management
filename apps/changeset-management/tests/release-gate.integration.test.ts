@@ -127,6 +127,21 @@ const topicBranch = (root: string, files: ReadonlyArray<readonly [string, string
     return root
   })
 
+const topicBranchRemoving = (
+  root: string,
+  files: ReadonlyArray<readonly [string, string]>,
+  remove: ReadonlyArray<string>,
+) =>
+  Effect.gen(function*() {
+    const fs = yield* FileSystem
+    const path = yield* Path
+    yield* git(root, 'checkout', '-q', '-b', 'topic', 'main')
+    yield* write(root, files)
+    yield* Effect.forEach(remove, (file) => fs.remove(path.join(root, file)), { discard: true })
+    yield* commitAll(root, 'topic')
+    return root
+  })
+
 const storesAt = (root: RepoRoot) =>
   Effect.gen(function*() {
     const configs = yield* ReleaseConfigStore
@@ -627,6 +642,114 @@ Feature('The changeset gate re-derives release commits in a real repository').bo
       When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
       Then('the gate names the prerelease and refuses')(
         refuses('drops releases', 'current version 1.0.0-beta.0 is a prerelease'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A changeset for a deleted package passes and lists the deleted package',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that deletes package b and its changeset')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repository([['.changeset/drop-b.md', intent({ '@t/b': 'major' })]])
+            return yield* topicBranchRemoving(root, [], [
+              'packages/b/package.json',
+              'packages/b/index.js',
+              '.changeset/drop-b.md',
+            ])
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate passes and names the deleted package')(
+        passes('1 package(s) deleted, nothing left to release — @t/b'),
+      ),
+    ),
+  )
+
+  scenario(
+    'A dropped changeset naming a deleted and a living package still owes the living one',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that deletes package b and a changeset naming a and b')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repository([
+              ['.changeset/drop-ab.md', intent({ '@t/a': 'patch', '@t/b': 'major' })],
+            ])
+            return yield* topicBranchRemoving(root, [], [
+              'packages/b/package.json',
+              'packages/b/index.js',
+              '.changeset/drop-ab.md',
+            ])
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate refuses naming only the living package')((s) =>
+        Effect.sync(() => {
+          expect(s.report.ok).toBe(false)
+          expect(s.report.text).toContain('drops releases')
+          expect(s.report.text).toContain('@t/a: patch owed')
+          expect(s.report.text).not.toContain('@t/b')
+        })
+      ),
+    ),
+  )
+
+  scenario(
+    'Deleting another package does not excuse a dropped living package',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that deletes package b and drops changesets for a and b')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repository([
+              ['.changeset/drop-b.md', intent({ '@t/b': 'major' })],
+              ['.changeset/drop-a.md', intent({ '@t/a': 'minor' })],
+            ])
+            return yield* topicBranchRemoving(root, [], [
+              'packages/b/package.json',
+              'packages/b/index.js',
+              '.changeset/drop-b.md',
+              '.changeset/drop-a.md',
+            ])
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate refuses naming only the living package')((s) =>
+        Effect.sync(() => {
+          expect(s.report.ok).toBe(false)
+          expect(s.report.text).toContain('drops releases')
+          expect(s.report.text).toContain('@t/a: minor owed')
+          expect(s.report.text).not.toContain('@t/b')
+        })
+      ),
+    ),
+  )
+
+  scenario(
+    'A live changeset naming a deleted package stays refused',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a branch that deletes package b and adds a live changeset naming it')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repository([['.changeset/drop-b.md', intent({ '@t/b': 'major' })]])
+            return yield* topicBranchRemoving(
+              root,
+              [['.changeset/live-b.md', intent({ '@t/b': 'none' })]],
+              ['packages/b/package.json', 'packages/b/index.js', '.changeset/drop-b.md'],
+            )
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('the gate refuses the non-member package')(
+        refuses('names non-member package "@t/b"'),
       ),
     ),
   )

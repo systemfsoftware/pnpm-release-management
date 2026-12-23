@@ -52,6 +52,18 @@ dropped intents to owe no more than the live intents carry; then prove each
 condition with a refusal case where removing only that condition turns the
 case into a pass.
 
+## Deleted packages
+
+A second wrong assumption treated every package named by a merge-base intent
+as still owing a release even after the same change deleted the package from
+the workspace. A member absent at `HEAD` publishes nothing, so its name owes
+nothing; the report already calls it a deleted package. How to spot it: a
+refusal names a package absent from the head workspace, or the report lists
+deleted packages while the gate still refuses their changesets. The rule is to
+drop only the deleted names from the owed set: a changeset naming both a
+deleted and a living package still owes the living one, and a live changeset
+naming a deleted package remains a non-member refusal.
+
 ## Architectural invariants
 
 1. **Release debt is measured against the published tag.** The question is

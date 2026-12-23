@@ -168,6 +168,7 @@ const droppedCandidatesOf = (
   checks: ReadonlyArray<ReleaseCheck>,
   baseIntents: ReadonlyArray<BaseIntent>,
   intents: ReadonlyArray<Intent>,
+  deleted: ReadonlyArray<PackageName>,
 ): ReadonlyArray<{
   readonly package: PackageName
   readonly pending: Bump
@@ -175,7 +176,9 @@ const droppedCandidatesOf = (
   readonly intents: ReadonlyArray<RelativePath>
 }> => {
   const pending = pendingBaseIntentsOf(checks, baseIntents)
-  const names = [...unique(pending.flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)))].sort()
+  const names = [...unique(pending.flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)))]
+    .filter((name) => !deleted.includes(name))
+    .sort()
   return names.flatMap((name) => {
     const owed = highest(bumpsFor(name, pending)) ?? 'none'
     const remaining = highest(bumpsFor(name, intents))
@@ -277,7 +280,7 @@ const waivedSetOf = (command: GateCommand): ReadonlyArray<PackageName> =>
 
 const droppedOf = (command: GateCommand): Refused => {
   const waived = waivedSetOf(command)
-  const dropped = droppedCandidatesOf(command.checks, command.baseIntents, command.intents).flatMap(
+  const dropped = droppedCandidatesOf(command.checks, command.baseIntents, command.intents, command.deleted).flatMap(
     (entry): ReadonlyArray<DroppedRelease> => {
       if (waived.includes(entry.package)) return []
       const reason = waiverFailureOf(command, entry.package) ?? 'the package was not checked against its release tag'
