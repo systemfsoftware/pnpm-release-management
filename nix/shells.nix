@@ -5,7 +5,7 @@ let
     dprint.packages.${system}.default
     comment-checker.packages.${system}.comment-checker
     pkgs.nodejs_26
-    pkgs.pnpm_11
+    pkgs.pnpm_12
     pkgs.deno
   ];
 in
