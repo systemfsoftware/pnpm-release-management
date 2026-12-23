@@ -1,6 +1,13 @@
 import { Context, type Effect } from 'effect'
 import type { TaskName } from './Config.schema.js'
-import type { ChangeRange, EvidenceRefusal, PathChange, RangeCommit, TurboComparison } from './Gate.schema.js'
+import type {
+  AutoMerge,
+  ChangeRange,
+  EvidenceRefusal,
+  PathChange,
+  RangeCommit,
+  TurboComparison,
+} from './Gate.schema.js'
 import type { CommitSha } from './Tag.schema.js'
 import type { GitRef, PackageName, RelativePath, RepoRoot } from './Workspace.schema.js'
 
@@ -33,6 +40,11 @@ export interface ChangeEvidencePort {
     left: string,
     right: string,
   ) => Effect.Effect<CommitSha, ChangeEvidenceRefusal>
+  readonly autoMerge: (
+    root: RepoRoot,
+    ours: CommitSha,
+    theirs: CommitSha,
+  ) => Effect.Effect<AutoMerge, ChangeEvidenceRefusal>
   readonly deletedMembers: (
     root: RepoRoot,
     range: ChangeRange,

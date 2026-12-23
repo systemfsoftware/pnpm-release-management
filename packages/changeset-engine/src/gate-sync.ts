@@ -1,6 +1,7 @@
 import { Cell, Wire } from '@systemfsoftware/effect-cell-types'
 import { compareVersions, ledgerUnionOf } from '@systemfsoftware/github-release-engine'
 import {
+  type AutoMerge,
   ChangeEvidencePort,
   type ChangeEvidenceRefusal,
   type CommitSha,
@@ -50,6 +51,7 @@ interface Sides {
   readonly beta: CommitSha
   readonly base: CommitSha
   readonly head: CommitSha
+  readonly automerge: AutoMerge
 }
 
 const splitPath = (path: string): { readonly dir: string; readonly name: string } => {
@@ -108,6 +110,8 @@ const fileOf = (port: Port, request: SyncRequestInput, sides: Sides, path: Relat
       beta,
       base,
       head: yield* at(sides.head),
+      automerged: yield* at(sides.automerge.tree),
+      conflicted: sides.automerge.conflicted.includes(path),
       betaHigher: yield* betaHigherAt(port, request.root, sides, { role, dir: splitPath(path).dir }),
       ledgerUnion: unionFor(role, base, beta),
     } satisfies SyncedFile
@@ -126,6 +130,7 @@ const read = (
       beta: range.mergeBase,
       base: merged,
       head: range.head,
+      automerge: yield* port.autoMerge(request.root, range.mergeBase, merged),
     }
     const changed = [
       ...(yield* port.changes(request.root, sides.ancestor, sides.beta)),

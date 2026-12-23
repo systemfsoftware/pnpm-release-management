@@ -16,6 +16,12 @@ export const PathChange = S.Struct({
 })
 export type PathChange = S.Schema.Type<typeof PathChange>
 
+export const AutoMerge = S.Struct({
+  tree: CommitSha,
+  conflicted: S.Array(RelativePath),
+})
+export type AutoMerge = S.Schema.Type<typeof AutoMerge>
+
 export const RangeCommit = S.Struct({
   sha: CommitSha,
   parents: S.Array(CommitSha),

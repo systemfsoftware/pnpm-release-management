@@ -1,4 +1,5 @@
 import {
+  type AutoMerge,
   type ChangeRange,
   CommitSha,
   EvidenceCommandFailed,
@@ -113,20 +114,27 @@ const shareAncestor = (
     return yield* Effect.fail(failed(args, out.code, out.stderr))
   })
 
+export const autoMergeOf = (
+  root: RepoRoot,
+  ours: CommitSha,
+  theirs: CommitSha,
+): Effect.Effect<AutoMerge, GitFault, ChildProcessSpawner> =>
+  Effect.gen(function*() {
+    const args = ['merge-tree', '--write-tree', '-z', '--name-only', '--no-messages', ours, theirs]
+    const out = yield* gitOutcome(root, args)
+    if (out.code !== 0 && out.code !== MERGE_CONFLICTED) return yield* Effect.fail(failed(args, out.code, out.stderr))
+    const [tree, ...conflicted] = nulFields(out.stdout)
+    if (tree === undefined) return yield* Effect.fail(failed(args, out.code, 'printed no tree'))
+    return { tree: CommitSha.make(tree), conflicted: conflicted.map((path) => RelativePath.make(path)) }
+  })
+
 const mergeResidue = (
   root: RepoRoot,
   sha: CommitSha,
   first: CommitSha,
   second: CommitSha,
 ): Effect.Effect<ReadonlyArray<RelativePath>, GitFault, ChildProcessSpawner> =>
-  Effect.gen(function*() {
-    const args = ['merge-tree', '--write-tree', '--no-messages', first, second]
-    const out = yield* gitOutcome(root, args)
-    if (out.code !== 0 && out.code !== MERGE_CONFLICTED) return yield* Effect.fail(failed(args, out.code, out.stderr))
-    const tree = out.stdout.split('\n')[0]?.trim() ?? ''
-    if (tree === '') return yield* Effect.fail(failed(args, out.code, 'printed no tree'))
-    return yield* namesBetween(root, tree, sha)
-  })
+  Effect.flatMap(autoMergeOf(root, first, second), (merged) => namesBetween(root, merged.tree, sha))
 
 const commitOf = (
   root: RepoRoot,

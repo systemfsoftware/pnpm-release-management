@@ -3,6 +3,8 @@ import { DecisionTypeId, type GateSyncDiverged, RelativePath } from '@systemfsof
 import { Equal } from 'effect'
 import * as Arr from 'effect/Array'
 import * as Match from 'effect/Match'
+import * as Predicate from 'effect/Predicate'
+import * as Record from 'effect/Record'
 import * as Result from 'effect/Result'
 import * as S from 'effect/Schema'
 
@@ -15,6 +17,8 @@ export const SyncedFile = S.Struct({
   beta: S.optional(S.String),
   base: S.optional(S.String),
   head: S.optional(S.String),
+  automerged: S.optional(S.String),
+  conflicted: S.Boolean,
   betaHigher: S.Boolean,
   ledgerUnion: S.optional(S.String),
 })
@@ -33,11 +37,7 @@ export class SyncHeld extends S.TaggedClass<SyncHeld>()('SyncHeld', { merged: S.
   readonly [DecisionTypeId] = DecisionTypeId
 }
 
-const keepsOneSidedChange = (file: SyncedFile): boolean => {
-  if (file.beta === file.ancestor) return file.head === file.base
-  if (file.base === file.ancestor || file.base === file.beta) return file.head === file.beta
-  return true
-}
+const fileHeld = (file: SyncedFile): boolean => file.conflicted || file.head === file.automerged
 
 const higherSide = <A>(file: SyncedFile, beta: A, base: A): A => {
   if (file.betaHigher) return beta
@@ -47,22 +47,56 @@ const higherSide = <A>(file: SyncedFile, beta: A, base: A): A => {
 const fieldsOf = (text: string | undefined): Record<string, unknown> | undefined =>
   Result.getOrUndefined(S.decodeUnknownResult(Manifest)(text))
 
-type Sides = Readonly<Record<'ancestor' | 'beta' | 'base' | 'head', Record<string, unknown>>>
+type Fields = Readonly<Record<string, unknown>>
 
-const fieldHeld = (key: string, sides: Sides): boolean => {
-  const [ancestor, beta, base, head] = [sides.ancestor[key], sides.beta[key], sides.base[key], sides.head[key]]
-  if (Equal.equals(beta, ancestor)) return Equal.equals(head, base)
-  if (Equal.equals(base, ancestor) || Equal.equals(base, beta)) return Equal.equals(head, beta)
-  return true
+interface Sides {
+  readonly ancestor: unknown
+  readonly beta: unknown
+  readonly base: unknown
+  readonly head: unknown
 }
 
+const fieldIn = (value: unknown, key: string): unknown => {
+  if (Predicate.isObject(value)) return value[key]
+  return undefined
+}
+
+const bothChangedHeld = ({ ancestor, beta, base, head }: Sides): boolean => {
+  if (Predicate.isObject(beta) && Predicate.isObject(base) && Predicate.isObject(head)) {
+    return Object.keys({ ...beta, ...base, ...head }).every((key) =>
+      valueHeld({
+        ancestor: fieldIn(ancestor, key),
+        beta: beta[key],
+        base: base[key],
+        head: head[key],
+      })
+    )
+  }
+  return Equal.equals(head, beta) || Equal.equals(head, base)
+}
+
+const valueHeld = (sides: Sides): boolean => {
+  if (Equal.equals(sides.beta, sides.ancestor)) return Equal.equals(sides.head, sides.base)
+  if (Equal.equals(sides.base, sides.ancestor) || Equal.equals(sides.base, sides.beta)) {
+    return Equal.equals(sides.head, sides.beta)
+  }
+  return bothChangedHeld(sides)
+}
+
+const withoutVersion = (fields: Fields): Fields => Record.remove(fields, 'version')
+
 const manifestHeld = (file: SyncedFile): boolean => {
-  const [beta, base, head] = [fieldsOf(file.beta), fieldsOf(file.base), fieldsOf(file.head)]
-  if (beta === undefined || base === undefined || head === undefined) return keepsOneSidedChange(file)
-  const sides = { ancestor: fieldsOf(file.ancestor) ?? {}, beta, base, head }
+  const head = fieldsOf(file.head)
+  if (head === undefined) return fileHeld(file)
+  const beta = fieldsOf(file.beta) ?? {}
+  const base = fieldsOf(file.base) ?? {}
   if (!Equal.equals(head['version'], higherSide(file, beta, base)['version'])) return false
-  const keys = Object.keys({ ...sides.ancestor, ...beta, ...base, ...head })
-  return keys.filter((key) => key !== 'version').every((key) => fieldHeld(key, sides))
+  return valueHeld({
+    ancestor: withoutVersion(fieldsOf(file.ancestor) ?? {}),
+    beta: withoutVersion(beta),
+    base: withoutVersion(base),
+    head: withoutVersion(head),
+  })
 }
 
 const held = (file: SyncedFile): boolean =>
@@ -70,7 +104,7 @@ const held = (file: SyncedFile): boolean =>
     Match.when('manifest', () => manifestHeld(file)),
     Match.when('changelog', () => file.head === higherSide(file, file.beta, file.base)),
     Match.when('ledger', () => file.head === file.ledgerUnion),
-    Match.when('file', () => keepsOneSidedChange(file)),
+    Match.when('file', () => fileHeld(file)),
     Match.exhaustive,
   )
 

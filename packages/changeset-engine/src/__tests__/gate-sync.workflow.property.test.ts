@@ -21,7 +21,7 @@ const drawnArb: fc.Arbitrary<Drawn> = fc.record({
   altered: fc.nat({ max: FILES - 1 }),
 })
 
-const manifest = (version: string, extra: Readonly<Record<string, string>>): string =>
+const manifest = (version: string, extra: Readonly<Record<string, unknown>>): string =>
   JSON.stringify({ name: 'a', version, ...extra })
 
 const changedOn = (side: Side, on: Side): string => {
@@ -41,8 +41,13 @@ const sourceFile = (side: Side, index: number): SyncedFile => ({
   beta: changedOn(side, 'beta'),
   base: changedOn(side, 'base'),
   head: mergedOf(side),
+  automerged: mergedOf(side),
+  conflicted: false,
   betaHigher: false,
 })
+
+const manifestMerge = (version: string): string =>
+  manifest(version, { license: 'MIT', dependencies: { base: '1', beta: '1' } })
 
 const higherOf = (betaHigher: boolean, beta: string, base: string): string => {
   if (betaHigher) return beta
@@ -56,10 +61,11 @@ const faithfulFiles = (drawn: Drawn): ReadonlyArray<SyncedFile> => [
   {
     path: RelativePath.make('packages/a/package.json'),
     role: 'manifest',
-    ancestor: manifest('1.0.0', {}),
-    beta: manifest('2.0.0-beta.0', {}),
-    base: manifest('1.0.1', { license: 'MIT' }),
-    head: manifest(higherOf(drawn.betaHigher, '2.0.0-beta.0', '1.0.1'), { license: 'MIT' }),
+    ancestor: manifest('1.0.0', { dependencies: {} }),
+    beta: manifest('2.0.0-beta.0', { dependencies: { beta: '1' } }),
+    base: manifest('1.0.1', { license: 'MIT', dependencies: { base: '1' } }),
+    head: manifestMerge(higherOf(drawn.betaHigher, '2.0.0-beta.0', '1.0.1')),
+    conflicted: true,
     betaHigher: drawn.betaHigher,
   },
   {
@@ -69,6 +75,7 @@ const faithfulFiles = (drawn: Drawn): ReadonlyArray<SyncedFile> => [
     beta: 'beta notes',
     base: 'base notes',
     head: higherOf(drawn.betaHigher, 'beta notes', 'base notes'),
+    conflicted: true,
     betaHigher: drawn.betaHigher,
   },
   {
@@ -78,6 +85,7 @@ const faithfulFiles = (drawn: Drawn): ReadonlyArray<SyncedFile> => [
     beta: 'a@forked:\n  - a\na@beta:\n  - c\n',
     base: 'a@forked:\n  - a\na@base:\n  - b\n',
     head: UNION,
+    conflicted: true,
     betaHigher: false,
     ledgerUnion: UNION,
   },
@@ -90,7 +98,7 @@ const otherSide = (file: SyncedFile | undefined): string | undefined => {
 
 const otherSideOf = (file: SyncedFile): string | undefined =>
   Match.value(file.role).pipe(
-    Match.when('manifest', () => manifest(higherOf(file.betaHigher, '1.0.1', '2.0.0-beta.0'), { license: 'MIT' })),
+    Match.when('manifest', () => manifestMerge(higherOf(file.betaHigher, '1.0.1', '2.0.0-beta.0'))),
     Match.when('changelog', () => higherOf(file.betaHigher, 'base notes', 'beta notes')),
     Match.when('ledger', () => file.beta),
     Match.when('file', () => 'smuggled'),
@@ -136,6 +144,36 @@ it.prop(
       onSuccess: () => false,
       onFailure: (diverged) => diverged.paths.join(',') === altered.path,
     }),
+)
+
+const conflictedArb = fc.tuple(drawnArb, fc.string()).map(([drawn, resolution]) =>
+  SyncCommand.make({
+    merged: 'main-tip',
+    files: drawn.sources.map((side, index) => ({ ...sourceFile(side, index), conflicted: true, head: resolution })),
+  })
+)
+
+it.prop(
+  '∀resolution_OfAConflictedFile_=Held',
+  [conflictedArb],
+  ([command]) => Result.isSuccess(gateSync(command)),
+)
+
+const droppedDependencyArb = fc.tuple(drawnArb, fc.constantFrom('base', 'beta')).map(([drawn, kept]) =>
+  SyncCommand.make({
+    merged: 'main-tip',
+    files: faithfulFiles(drawn).map((file) => {
+      if (file.role !== 'manifest') return file
+      const version = higherOf(drawn.betaHigher, '2.0.0-beta.0', '1.0.1')
+      return { ...file, head: manifest(version, { license: 'MIT', dependencies: { [kept]: '1' } }) }
+    }),
+  })
+)
+
+it.prop(
+  '∀manifest_DroppingOneSidesDependency_=Refused',
+  [droppedDependencyArb],
+  ([command]) => Result.isFailure(gateSync(command)),
 )
 
 it.prop(

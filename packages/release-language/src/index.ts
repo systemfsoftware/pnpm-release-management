@@ -47,6 +47,7 @@ export { CycleStore } from './CycleStore.js'
 export { DecisionTypeId } from './decision.js'
 export { ForgePort } from './ForgePort.js'
 export {
+  AutoMerge,
   BaseIntent,
   ChangeRange,
   DroppedRelease,
