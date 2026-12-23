@@ -1,4 +1,4 @@
-import { FIXTURE, GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_TOKEN, ORIGIN, type World } from './harness.js'
+import { FIXTURE, GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_TOKEN, ORIGIN, REGISTRY, type World } from './harness.js'
 
 const RELEASE_JSONC = `{
   "base": "main",
@@ -164,6 +164,16 @@ export const setupFixture = async (world: World): Promise<void> => {
   }
 
   await publishFixture(world)
+}
+
+// The workspace fixture, plus an npm account the publish job can upload with.
+export const setupPublishingFixture = async (world: World): Promise<void> => {
+  await setupFixture(world)
+  await world.must(
+    `token=$(curl -fsS -X PUT -H 'content-type: application/json' -d '{"name":"e2e","password":"e2e-password"}' ` +
+      `${REGISTRY}/-/user/org.couchdb.user:e2e | jq -er .token) && ` +
+      `printf '//registry.npmjs.org/:_authToken=%s\\n' "$token" > "$HOME/.npmrc"`,
+  )
 }
 
 export const headSha = async (world: World): Promise<string> =>

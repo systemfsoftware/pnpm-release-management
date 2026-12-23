@@ -133,7 +133,7 @@ jobs:
       npm-publish: true
 ```
 
-Releases then also publish the repository's `.#workspace-tarballs` to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers), with OIDC and no npm token. Versions npm already holds are skipped. The publish job runs on any push to `main` that is not a version phase, so a version tagged before publishing was turned on still gets published. It always runs on `ubuntu-latest`, because npm accepts trusted publishing only from GitHub-hosted runners.
+Releases then also publish the repository's `.#workspace-tarballs` to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers), with OIDC and no npm token. Versions npm already holds are skipped, as is `0.0.0`. The publish job runs on every push to `main` before anything is tagged, so a version tagged before publishing was turned on still gets published, and a version npm rejects is not tagged. It always runs on `ubuntu-latest`, because npm accepts trusted publishing only from GitHub-hosted runners.
 
 ### Trusting the workflow
 

@@ -19,6 +19,12 @@ vi.setConfig({ testTimeout: SPAWNS_REAL_PNPM_AND_GIT_TIMEOUT_MS })
 
 const taggedRepo = Effect.tap(releasedRepo, (repo) => runTag(repo, {}))
 
+const writeLateChangeset = (repo: Repo) =>
+  writeFiles(repo.root, [['.changeset/late.md', `---\n'@e2e/alpha': patch\n---\n\nA late change.\n`]])
+
+// A changeset that lands after a release commit, before that release is tagged.
+const withLateChangeset = Effect.tap(releasedRepo, writeLateChangeset)
+
 const planRelease = (repo: Repo, step: { readonly deferred?: FsPath }) =>
   Effect.gen(function*() {
     const live = Layer.mergeAll(
@@ -36,19 +42,14 @@ const planRelease = (repo: Repo, step: { readonly deferred?: FsPath }) =>
 const besideTheCapture = (repo: Repo, name: string) =>
   Effect.map(Path, (path) => FsPath.make(path.join(path.dirname(repo.captured), name)))
 
-Feature('The plan step reads the release state from the repository').body(({ scenario }) => {
+Feature('The plan step reads the release state from the repository, owed releases first').body(({ scenario }) => {
   scenario(
     'A pending intent on a released workspace starts versioning',
     { scenarioLayer: NodeServices.layer },
     Gherkin.Do.pipe(
       Given('both packages tagged and one changeset written since')(
         'repo',
-        () =>
-          Effect.tap(
-            taggedRepo,
-            (repo) =>
-              writeFiles(repo.root, [['.changeset/late.md', `---\n'@e2e/alpha': patch\n---\n\nA late change.\n`]]),
-          ),
+        () => Effect.tap(taggedRepo, writeLateChangeset),
       ),
       When('the release is planned')('outcome', (s) => planRelease(s.repo, {})),
       Then('the phase is version, counting one intent and nothing owed')((s) => {
@@ -106,6 +107,40 @@ Feature('The plan step reads the release state from the repository').body(({ sce
       When('the release is planned')('outcome', (s) => planRelease(s.run.repo, { deferred: s.run.deferred })),
       Then('it refuses, naming the path')((s) => {
         expect(Result.merge(s.outcome)).toMatchObject({ _tag: 'PlanCapturedMalformed', path: s.run.deferred })
+      }),
+    ),
+  )
+
+  scenario(
+    'A changeset that lands on an untagged release waits for that release',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a release commit with no tags and a changeset on top')('repo', () => withLateChangeset),
+      When('the release is planned')('outcome', (s) => planRelease(s.repo, {})),
+      Then('both untagged packages are owed first')((s) => {
+        expect(Result.getOrThrow(s.outcome)).toMatchObject({ phase: 'release', pendingIntents: 1, thisCycle: 2 })
+      }),
+    ),
+  )
+
+  scenario(
+    'Deferring the untagged packages leaves the changeset to versioning',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a release commit with no tags, a changeset on top and both packages deferred')(
+        'run',
+        () =>
+          Effect.gen(function*() {
+            const repo = yield* withLateChangeset
+            const deferred = yield* besideTheCapture(repo, 'deferred.txt')
+            const fs = yield* FileSystem
+            yield* fs.writeFileString(deferred, '@e2e/alpha\n@e2e/beta\n')
+            return { repo, deferred }
+          }),
+      ),
+      When('the release is planned')('outcome', (s) => planRelease(s.run.repo, { deferred: s.run.deferred })),
+      Then('nothing is owed and the phase is version')((s) => {
+        expect(Result.getOrThrow(s.outcome)).toMatchObject({ phase: 'version', thisCycle: 0, deferred: 2 })
       }),
     ),
   )

@@ -70,6 +70,19 @@ export const runStepsOf = (workflow: Workflow, job: string): ReadonlyArray<RunSt
   })
 }
 
+export interface WorkflowJob {
+  readonly name: string
+  readonly needs: ReadonlyArray<string>
+  readonly condition: string | undefined
+}
+
+export const jobsOf = (workflow: Workflow): ReadonlyArray<WorkflowJob> =>
+  Object.entries(workflow.jobs).map(([name, job]) => ({
+    name,
+    needs: [job.needs ?? []].flat(),
+    condition: job.if,
+  }))
+
 export const resolveExpressions = (
   value: string,
   lookup: (expression: string) => string | undefined,
@@ -119,6 +132,7 @@ const operandOf = (text: string, lookup: (expression: string) => string | undefi
 }
 
 const termHolds = (term: string, lookup: (expression: string) => string | undefined): boolean => {
+  if (term === 'always()') return true
   const comparison = term.match(/^(.+?)\s*(==|!=)\s*(.+)$/)
   if (comparison?.[1] !== undefined && comparison[2] !== undefined && comparison[3] !== undefined) {
     const same = operandOf(comparison[1], lookup) === operandOf(comparison[3], lookup)
@@ -139,8 +153,7 @@ export const conditionHolds = (
 ): boolean => {
   if (condition === undefined) return true
   const expression = expressionOf(condition)
-  if (expression === 'always()') return true
-  if (/\|\||[()]/.test(expression)) {
+  if (/\|\||[()]/.test(expression.replaceAll('always()', ''))) {
     throw new Error(`the e2e evaluates only && of comparisons and negations in if:, got: ${condition}`)
   }
   return expression.split('&&').every((term) => termHolds(term.trim(), lookup))
