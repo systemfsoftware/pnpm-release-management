@@ -144,11 +144,17 @@ const bumpsFor = (
 ): ReadonlyArray<Bump> =>
   intents.flatMap((intent) => (intent.packages ?? []).filter((entry) => entry.name === name).map((entry) => entry.bump))
 
+const deletedOf = (command: GateCommand): ReadonlyArray<PackageName> => {
+  const members = command.members.map((member) => member.name)
+  return command.deleted.filter((name) => !members.includes(name))
+}
+
 const droppedOf = (command: GateCommand): Refused => {
   const consumed = command.checks.filter(verified).flatMap((check) => check.candidate.consumed)
   const pending = command.baseIntents.filter((intent) => !consumed.includes(intent.path))
+  const deleted = deletedOf(command)
   const names = [...unique(pending.flatMap((intent) => (intent.packages ?? []).map((entry) => entry.name)))]
-    .filter((name) => !command.deleted.includes(name))
+    .filter((name) => !deleted.includes(name))
     .sort()
   const dropped = names.flatMap((name): ReadonlyArray<DroppedRelease> => {
     const owed = highest(bumpsFor(name, pending)) ?? 'none'
@@ -289,11 +295,13 @@ const verdictOf = (command: GateCommand, view: PackageView): Verdict => {
       ChangesVacant.make({
         members: command.members.map((member) => member.name),
         released: view.released,
-        deleted: command.deleted,
+        deleted: deletedOf(command),
       }),
     )
   }
-  return Result.succeed(ChangesGated.make({ touched: view.touched, released: view.released, deleted: command.deleted }))
+  return Result.succeed(
+    ChangesGated.make({ touched: view.touched, released: view.released, deleted: deletedOf(command) }),
+  )
 }
 
 const prereleaseOf = (command: GateCommand): Refused => {

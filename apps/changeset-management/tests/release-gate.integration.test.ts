@@ -437,4 +437,26 @@ Feature('The changeset gate re-derives release commits in a real repository').bo
       Then('the gate answers for what the commit holds')(refuses('differ from the replayed release', 'plugin.json')),
     ),
   )
+
+  scenario(
+    'A changeset deleted in one commit and restored in a later one is not treated as consumed',
+    { scenarioLayer: NodeServices.layer },
+    Gherkin.Do.pipe(
+      Given('a repository whose topic deletes and then restores a pending intent')(
+        'root',
+        () =>
+          Effect.gen(function*() {
+            const root = yield* repository(PENDING)
+            yield* git(root, 'checkout', '-q', '-b', 'topic', 'main')
+            yield* git(root, 'rm', '-q', '.changeset/fix-a.md')
+            yield* commitAll(root, 'delete intent')
+            yield* write(root, PENDING)
+            yield* commitAll(root, 'restore intent')
+            return root
+          }),
+      ),
+      When('the gate checks the branch against main')('report', (s) => gate(s.root, 'main')),
+      Then('it passes with no publishable package changed')(passes('no publishable package changed (2 member(s))')),
+    ),
+  )
 })

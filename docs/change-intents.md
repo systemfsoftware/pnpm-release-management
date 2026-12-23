@@ -67,7 +67,8 @@ merge base and `HEAD` one at a time.
   the changeset directory carries every pending intent: each one at the old
   directory still owes its bump.
 - A package deleted from the workspace owes nothing; the check lists it as
-  deleted. A merge-base intent naming a deleted package and a living package
+  deleted. A package whose directory moved is still a member and keeps its
+  obligation. A merge-base intent naming a deleted package and a living package
   still owes the living one, and a live intent naming a deleted package is
   still refused as naming a non-member.
 - Under the `turbo` gate a package whose task hash moved without it owning a

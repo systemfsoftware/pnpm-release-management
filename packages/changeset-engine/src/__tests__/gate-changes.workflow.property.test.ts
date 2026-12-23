@@ -56,9 +56,10 @@ const commandOf = (
   before: Intents,
   after: Intents,
   deleted: ReadonlyArray<string>,
+  members: ReadonlyArray<string> = PACKAGES.filter((name) => !deleted.includes(name)),
 ): GateCommand =>
   GateCommand.make({
-    members: PACKAGES.filter((name) => !deleted.includes(name)).map((name) => memberFromName(name)),
+    members: members.map((name) => memberFromName(name)),
     deleted: deleted.map((name) => PackageName.make(name)),
     intents: liveIntentsOf(after),
     baseIntents: baseIntentsOf(before),
@@ -163,6 +164,33 @@ it.effect.prop(
           ),
       }),
     )
+  },
+)
+
+it.effect.prop(
+  '∀movedPackage_MemberButNamedDeleted_=RefusedAndNotListedDeleted',
+  [fc.constantFrom(...PACKAGES), positiveBumpArb],
+  ([moved, bump]) => {
+    const name = PackageName.make(moved)
+    const owed: Intents = { w: { [moved]: bump } }
+    const dropped = gateChanges(commandOf(owed, {}, [moved], PACKAGES))
+    const kept = gateChanges(commandOf(owed, owed, [moved], PACKAGES))
+    const refusedDropped = Result.match(dropped, {
+      onSuccess: () => false,
+      onFailure: (refusal) =>
+        Match.value(refusal).pipe(
+          Match.tag('GateReleaseDropped', (release) =>
+            release.dropped.some((entry) => entry.package === name && entry.pending === bump)),
+          Match.orElse(() =>
+            false
+          ),
+        ),
+    })
+    const notListedDeleted = Result.match(kept, {
+      onSuccess: (decision) => !decision.deleted.includes(name),
+      onFailure: () => false,
+    })
+    return Effect.succeed(refusedDropped && notListedDeleted)
   },
 )
 
