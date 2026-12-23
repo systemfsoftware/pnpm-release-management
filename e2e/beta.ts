@@ -1,4 +1,16 @@
-import { FIXTURE, GITHUB_API_URL, GITHUB_TOKEN, REGISTRY, type WorkflowRun, type World } from './harness.js'
+import { setupPnpmFixture } from './fixture.js'
+import {
+  BINS_DIR,
+  type ExecResult,
+  FIXTURE,
+  GITHUB_API_URL,
+  GITHUB_REPOSITORY,
+  GITHUB_TOKEN,
+  REGISTRY,
+  RUNNER_BIN,
+  type WorkflowRun,
+  type World,
+} from './harness.js'
 
 export const sh = async (world: World, command: string): Promise<string> =>
   (await world.must(command, { cwd: FIXTURE })).stdout
@@ -28,6 +40,34 @@ export const run = async (world: World, branch: string): Promise<WorkflowRun> =>
   await checkout(world, branch)
   return world.releaseRun({ 'ci-workflow': '', 'npm-publish': 'true' }, branch)
 }
+
+export const releaseAndMerge = async (world: World, branch: string): Promise<void> => {
+  await run(world, branch)
+  await checkout(world, branch)
+  await sh(world, `git merge -q --no-edit origin/changeset-release/${branch} && git push -q origin ${branch}`)
+  await run(world, branch)
+}
+
+export const releaseBetaMajor = async (world: World): Promise<void> => {
+  await setupPnpmFixture(world)
+  await world.must(`mkdir -p ${RUNNER_BIN} && ln -sfn /opt/pnpm12/bin/pnpm ${RUNNER_BIN}/pnpm`)
+  await startBeta(world)
+  await pushChangeset(world, 'beta', 'break-alpha', changeset('@e2e/alpha', 'major', 'Alpha drops the old flag.'))
+  await releaseAndMerge(world, 'beta')
+  await checkout(world, 'beta')
+}
+
+export const pushFile = async (world: World, branch: string, path: string, content: string): Promise<void> => {
+  await checkout(world, branch)
+  await world.write(`${FIXTURE}/${path}`, content)
+  await sh(world, `git add -A && git commit -q -m "feat: edit ${path}" && git push -q origin ${branch}`)
+}
+
+export const maintain = (world: World, command: 'sync' | 'land'): Promise<ExecResult> =>
+  world.exec(`${BINS_DIR}/github-release-management beta ${command}`, {
+    cwd: FIXTURE,
+    env: { GITHUB_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY },
+  })
 
 export const versionOn = async (world: World, ref: string, name: string): Promise<string> =>
   (await sh(world, `git fetch -qp origin && git show origin/${ref}:packages/${name}/package.json | jq -r .version`))
