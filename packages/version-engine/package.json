@@ -45,5 +45,6 @@
     "typecheck": "effect-tsgo tsrs -b --checkers 2"
   },
   "type": "module",
+  "private": true,
   "version": "0.0.0"
 }
