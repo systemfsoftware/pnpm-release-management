@@ -33,7 +33,6 @@ const Feature = makeFeature({ it, layer })
 
 const NAME = PackageName.make('@scope/alpha')
 const OWN_TAG = (version: string): string => `${NAME}@v${version}`
-const changelogDir = RelativePath.make('.changeset/changelogs')
 const legacy = LegacyTags.make({
   tag: LegacyTagTemplate.make('v{version}'),
   through: PackageVersion.make('1.0.0'),
@@ -134,7 +133,6 @@ const adaptersOf = (root: string, member: Member) =>
       listIntents: () => Effect.succeed([]),
       readIntent: unused,
       writeIntent: unused,
-      deleteIntents: unused,
       readReadme: unused,
     }),
     Layer.succeed(CycleStore, {
@@ -160,11 +158,7 @@ const plan = (repo: Repo, legacyTags: LegacyTags | undefined) =>
   insideRepo(
     repo.root,
     Effect.result(
-      Cell.run(Cell.provide(planCell, adaptersOf(repo.root, repo.member)), {
-        changelogDir,
-        legacyTags,
-        plannedByPnpm: false,
-      }),
+      Cell.run(Cell.provide(planCell, adaptersOf(repo.root, repo.member)), { legacyTags }),
     ),
   )
 
@@ -175,7 +169,6 @@ const tag = (repo: Repo) =>
       Cell.run(Cell.provide(tagCell, adaptersOf(repo.root, repo.member)), {
         dryRun: false,
         json: false,
-        changelogDir,
         legacyTags: legacy,
       }),
     ),
@@ -212,7 +205,6 @@ const refused = <A, E>(result: Result.Result<A, E>): E => {
 const cycleTags = (decision: PlanDecision): ReadonlyArray<string> =>
   Match.value(decision).pipe(
     Match.tagsExhaustive({
-      PlanVersion: () => [],
       PlanRelease: (release) => release.cycle.map((entry) => entry.tag),
       PlanSettled: () => [],
     }),

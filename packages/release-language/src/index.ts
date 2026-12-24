@@ -9,13 +9,9 @@ export {
 export { BranchPort } from './BranchPort.js'
 export { ChangeEvidencePort } from './ChangeEvidencePort.js'
 export type { ChangeEvidenceRefusal } from './ChangeEvidencePort.js'
-export { ChangelogStore } from './ChangelogStore.js'
-export { ChangesetsPort } from './ChangesetsPort.js'
-export type { ChangesetsRefusal } from './ChangesetsPort.js'
-export { PlannedBump, PlannedRelease } from './ChangesetsPort.schema.js'
 export { ChangesetStore } from './ChangesetStore.js'
 export { BETA_BRANCH, BETA_LAND_BRANCH, BETA_SYNC_BRANCH, channelOf, isPrerelease, releaseRefsOf } from './Channel.js'
-export { BetaNeedsPnpm, Channel, ChannelRefusal, ReleaseBranchUnknown } from './Channel.schema.js'
+export { Channel, ReleaseBranchUnknown } from './Channel.schema.js'
 export {
   CommandArg,
   CommandName,
@@ -27,16 +23,13 @@ export {
 export { ConfigFieldInvalid, ConfigFieldMissing, ConfigMalformed, ConfigUnreadable } from './Config.schema.js'
 export {
   CargoSurface,
-  ChangesetsVersioning,
   ConfigField,
   ConfigRefusal,
   Gate,
   LegacyTags,
   LegacyTagTemplate,
-  PnpmVersioning,
   PrTitle,
   ReleaseConfig,
-  SurfacesVersioning,
   TargetSuffix,
   TaskName,
   TomlHeader,
@@ -108,14 +101,7 @@ export {
   ReleaseBump,
 } from './Intent.schema.js'
 export { isIntentFileName, isIntentPath, normalChangesetDir, parseIntentDocument } from './IntentDocument.js'
-export {
-  ledgerPathOf,
-  memberChangelogPathOf,
-  parkedChangelogOf,
-  releaseCreatedPaths,
-  releaseNotesOf,
-  withVersionSection,
-} from './MemberChangelog.js'
+export { ledgerPathOf, memberChangelogPathOf, releaseCreatedPaths, releaseNotesOf } from './MemberChangelog.js'
 export {
   NewIntentInvalidBump,
   NewIntentPackageNameMalformed,
@@ -141,7 +127,6 @@ export {
   PullRequestRefusal,
   PullRequestSummary,
   PullRequestTreeUnreadable,
-  PullRequestUnversioned,
   ReleaseLabel,
 } from './PullRequest.schema.js'
 export { ReleaseConfigStore } from './ReleaseConfigStore.js'
@@ -173,22 +158,14 @@ export {
 export { TagAtOtherCommit } from './TagAtOtherCommit.schema.js'
 export { tagOf } from './TagName.js'
 export {
-  ChangelogFile,
-  ChangelogRefusal,
-  ChangelogUnreadable,
-  ChangelogUnwritable,
-  MemberChangelogEntry,
   PnpmFailed,
   PnpmRefusal,
-  RootChangelogAppend,
   RootManifestUnwritable,
-  VersionCargoPackageMissing,
   VersionChangelogStorageRequired,
   VersionFirstVersionRequired,
   VersionIntentMalformed,
   VersionLockStale,
   VersionPnpmTooOld,
-  VersionPrivatePackage,
   VersionRefusal,
   VersionSurfaceMissing,
   VersionSurfacePackageMissing,

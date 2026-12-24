@@ -54,7 +54,6 @@ const commandArb = (drawn: {
       pnpmVersion: PackageVersion.make(pnpm),
       channel: 'stable',
       changelogStorage: drawn.storage,
-      changelogDir: RelativePath.make('.changeset/changelogs'),
       surfaces: [],
       members: [member],
       intents: bumps.map((bump) => ({

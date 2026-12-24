@@ -65,10 +65,8 @@ export const planRequestOf = (workspace: Workspace, flags: PlanFlags) =>
       S.decodeUnknownEffect(PlanRequest)({
         deferred: flags.deferred,
         remote: flags.remote,
-        changelogDir: workspace.config.changelogDir,
         legacyTags: workspace.config.legacyTags,
         privatePackages: workspace.config.privatePackages,
-        plannedByPnpm: workspace.config.versioning.strategy === undefined,
       }),
     ),
   )
@@ -93,7 +91,6 @@ export const tagRequestOf = (workspace: Workspace, flags: TagFlags) =>
       remote: flags.remote,
       dryRun: flags.dryRun,
       json: flags.json,
-      changelogDir: workspace.config.changelogDir,
       legacyTags: workspace.config.legacyTags,
       privatePackages: workspace.config.privatePackages,
     }),
@@ -113,7 +110,6 @@ export const releaseRequestOf = (workspace: Workspace, flags: ReleaseFlags) =>
       capturedFile: flags.capturedFile,
       assert: flags.assert,
       dryRun: flags.dryRun,
-      changelogDir: workspace.config.changelogDir,
       legacyTags: workspace.config.legacyTags,
       privatePackages: workspace.config.privatePackages,
     }),
@@ -126,17 +122,6 @@ export interface PullRequestFlags {
   readonly base: string | undefined
   readonly branch: string | undefined
   readonly runningBranch: string | undefined
-}
-
-const rootChangelogOf = (versioning: ReleaseConfig['versioning']): RelativePath | undefined => {
-  if (versioning.strategy === 'surfaces') return versioning.changelog
-  if (versioning.strategy === undefined) return RelativePath.make('CHANGELOG.md')
-  return undefined
-}
-
-const pnpmLedgerOf = (config: ReleaseConfig): RelativePath | undefined => {
-  if (config.versioning.strategy === undefined) return ledgerPathOf(config.changesetDir)
-  return undefined
 }
 
 const pullRequestTitleOf = (
@@ -187,9 +172,7 @@ export const pullRequestRequestOf = (workspace: Workspace, flags: PullRequestFla
         branch: flags.branch ?? refs.branch,
         remote: undefined,
         labels: ['release'],
-        changelogDir: workspace.config.changelogDir,
-        rootChangelog: rootChangelogOf(workspace.config.versioning),
-        pnpmLedger: pnpmLedgerOf(workspace.config),
+        ledger: ledgerPathOf(workspace.config.changesetDir),
       }),
     )
   })

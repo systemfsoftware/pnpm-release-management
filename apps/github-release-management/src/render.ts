@@ -9,8 +9,6 @@ import {
   type TagDecision,
 } from '@systemfsoftware/github-release-engine'
 import {
-  type BetaNeedsPnpm,
-  type ChannelRefusal,
   type ConfigRefusal,
   FsPath,
   type GithubReleaseRefusal,
@@ -34,7 +32,7 @@ type PlatformRefusal = ConfigRefusal | BoundaryRefusal | WorkspaceRootNotAbsolut
 
 export type PlanFailure =
   | PlatformRefusal
-  | ChannelRefusal
+  | ReleaseBranchUnknown
   | IntentRefusal
   | MemberRefusal
   | PlanRefusal
@@ -59,7 +57,7 @@ export type ReleaseFailure =
 
 export type PullRequestFailure =
   | PlatformRefusal
-  | ChannelRefusal
+  | ReleaseBranchUnknown
   | IntentRefusal
   | MemberRefusal
   | TagRefusal
@@ -67,7 +65,7 @@ export type PullRequestFailure =
 
 export type BetaFailure =
   | PlatformRefusal
-  | ChannelRefusal
+  | ReleaseBranchUnknown
   | BetaError
   | TagRefusal
   | PullRequestRefusal
@@ -109,15 +107,11 @@ const legacyTagUnverifiedText = (unverified: LegacyTagUnverified): string =>
 const releaseBranchUnknownText = (unknown: ReleaseBranchUnknown): string =>
   `refused: release-branch-unknown, branch: ${unknown.branch}; releases run on ${unknown.base} or beta`
 
-const betaNeedsPnpmText = (unsupported: BetaNeedsPnpm): string =>
-  `refused: beta-needs-pnpm, beta releases need pnpm versioning, not versioning.strategy ${unsupported.strategy}`
-
 export const renderPlanRefusal = (refusal: PlanFailure): Effect.Effect<void, never, Reporter> =>
   refuse(
     Match.value(refusal).pipe(
       Match.tagsExhaustive({
         ReleaseBranchUnknown: releaseBranchUnknownText,
-        BetaNeedsPnpm: betaNeedsPnpmText,
         ConfigUnreadable: (unreadable) => `${unreadable.path}: cannot be read`,
         ConfigMalformed: (malformed) => `${malformed.path}: ${malformed.reason}`,
         ConfigFieldMissing: (missing) => `${missing.path}: missing field ${missing.field}`,
@@ -207,7 +201,6 @@ export const renderPullRequestRefusal = (
     Match.value(refusal).pipe(
       Match.tagsExhaustive({
         ReleaseBranchUnknown: releaseBranchUnknownText,
-        BetaNeedsPnpm: betaNeedsPnpmText,
         ConfigUnreadable: (unreadable) => `${unreadable.path}: cannot be read`,
         ConfigMalformed: (malformed) => `${malformed.path}: ${malformed.reason}`,
         ConfigFieldMissing: (missing) => `${missing.path}: missing field ${missing.field}`,
@@ -228,8 +221,6 @@ export const renderPullRequestRefusal = (
         TagGitFailed: (failed) => `git command failed: ${failed.command}\n${failed.stderr}`,
         PullRequestBodyUnreadable: (unreadable) => `cannot read body file: ${unreadable.path}`,
         PullRequestHeadInvalid: (invalid) => `invalid pull request head: ${invalid.branch}`,
-        PullRequestUnversioned: (unversioned) =>
-          `refused: pull-request-unversioned, pending intents: ${unversioned.pending}. Run \`version-management bump\` first: pr opens the release PR from the bumped tree`,
         PullRequestTreeUnreadable: (unreadable) => `cannot read the working tree: ${unreadable.reason}`,
         PullRequestGitFailed: (failed) => `git command failed: ${failed.command}\n${failed.stderr}`,
       }),
@@ -259,7 +250,6 @@ export const renderBetaRefusal = (refusal: BetaFailure): Effect.Effect<void, nev
   refuse(
     Match.value(refusal).pipe(
       Match.tags({
-        BetaNeedsPnpm: betaNeedsPnpmText,
         BetaWrongBranch: (wrong) => `refused: beta-wrong-branch, on ${wrong.branch}; run on ${wrong.expected}`,
         BetaDirtyTree: (dirty) => `refused: beta-dirty-tree, commit or remove first: ${dirty.paths.join(', ')}`,
         BetaMergeUnfinished: () => 'refused: beta-merge-unfinished, commit the merge, then run the command again',

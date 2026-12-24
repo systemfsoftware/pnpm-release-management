@@ -1,19 +1,21 @@
-import { FIXTURE, GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_TOKEN, ORIGIN, REGISTRY, type World } from './harness.js'
+import {
+  BINS_DIR,
+  type ExecResult,
+  FIXTURE,
+  GITHUB_API_URL,
+  GITHUB_REPOSITORY,
+  GITHUB_TOKEN,
+  ORIGIN,
+  REGISTRY,
+  RUNNER_BIN,
+  type World,
+} from './harness.js'
 
 const RELEASE_JSONC = `{
   "base": "main",
   "branch": "changeset-release/main",
   "changesetDir": ".changeset",
-  "changelogDir": ".changeset/changelogs",
-  "versioning": {
-    "strategy": "surfaces",
-    "manifest": "package.json",
-    "changelog": "CHANGELOG.md",
-    "surfaces": [
-      { "kind": "json", "path": "packages/alpha/package.json" },
-      { "kind": "json", "path": "packages/beta/package.json" }
-    ]
-  },
+  "versioning": {},
   "gate": { "strategy": "paths" },
   "pr": {
     "title": "chore(release): version packages",
@@ -25,13 +27,15 @@ const RELEASE_JSONC = `{
 const ROOT_MANIFEST = `{
   "name": "@e2e/root",
   "private": true,
-  "version": "1.0.0",
-  "packageManager": "pnpm@11.27.0"
+  "version": "1.0.0"
 }
 `
 
 const WORKSPACE = `packages:
   - packages/*
+versioning:
+  changelog:
+    storage: repository
 `
 
 const GITIGNORE = `node_modules/
@@ -52,26 +56,11 @@ each package and its bump, body holding the one line a consumer reads.
 
 export const MEMBERS = ['@e2e/alpha', '@e2e/beta'] as const
 
-const SINGLE_RELEASE_JSONC = `{
-  "base": "main",
-  "branch": "changeset-release/main",
-  "changesetDir": ".changeset",
-  "changelogDir": ".changeset/changelogs",
-  "versioning": { "strategy": "changesets" },
-  "gate": { "strategy": "paths" },
-  "pr": {
-    "title": "chore(release): version packages",
-    "body": "Consumes the pending .changeset intents."
-  }
-}
-`
-
 const SINGLE_MANIFEST = `{
   "name": "@e2e/single",
   "version": "1.0.0",
   "main": "src/index.js",
-  "repository": { "type": "git", "url": "https://example.invalid/admin/fixture.git" },
-  "packageManager": "pnpm@11.27.0"
+  "repository": { "type": "git", "url": "https://example.invalid/admin/fixture.git" }
 }
 `
 
@@ -83,7 +72,7 @@ const SINGLE_WORKSPACE = `versioning:
 export const SINGLE_MEMBER = '@e2e/single' as const
 
 export const SINGLE_FILES: ReadonlyArray<readonly [string, string]> = [
-  ['release.jsonc', SINGLE_RELEASE_JSONC],
+  ['release.jsonc', RELEASE_JSONC],
   ['package.json', SINGLE_MANIFEST],
   ['pnpm-workspace.yaml', SINGLE_WORKSPACE],
   ['.gitignore', GITIGNORE],
@@ -135,6 +124,17 @@ const publishFixture = async (world: World): Promise<void> => {
   }
 }
 
+const addRegistryAccount = async (world: World): Promise<void> => {
+  await world.must(
+    `token=$(curl -fsS -X PUT -H 'content-type: application/json' -d '{"name":"e2e","password":"e2e-password"}' ` +
+      `${REGISTRY}/-/user/org.couchdb.user:e2e | jq -er .token) && ` +
+      `printf '//registry.npmjs.org/:_authToken=%s\\n' "$token" > "$HOME/.npmrc"`,
+  )
+}
+
+export const bump = (world: World): Promise<ExecResult> =>
+  world.exec(`PATH=/opt/pnpm12/bin:$PATH ${BINS_DIR}/version-management bump`, { cwd: FIXTURE })
+
 export const setupSinglePackageFixture = async (world: World): Promise<void> => {
   await world.must(`rm -rf ${FIXTURE} ${ORIGIN} && mkdir -p ${FIXTURE}/src`)
   await createRemote(world)
@@ -144,6 +144,8 @@ export const setupSinglePackageFixture = async (world: World): Promise<void> => 
   }
 
   await publishFixture(world)
+  await addRegistryAccount(world)
+  await world.must('pnpm publish --access public --no-git-checks', { cwd: FIXTURE })
 }
 
 export const setupFixture = async (world: World): Promise<void> => {
@@ -156,7 +158,6 @@ export const setupFixture = async (world: World): Promise<void> => {
   await world.write(`${FIXTURE}/pnpm-workspace.yaml`, WORKSPACE)
   await world.write(`${FIXTURE}/.gitignore`, GITIGNORE)
   await world.write(`${FIXTURE}/.changeset/README.md`, CHANGESET_README)
-  await world.write(`${FIXTURE}/CHANGELOG.md`, '# Changelog\n')
 
   for (const member of ['alpha', 'beta']) {
     await world.write(`${FIXTURE}/packages/${member}/package.json`, MEMBER_MANIFEST(`@e2e/${member}`))
@@ -164,20 +165,18 @@ export const setupFixture = async (world: World): Promise<void> => {
   }
 
   await publishFixture(world)
-}
-
-const addRegistryAccount = async (world: World): Promise<void> => {
-  await world.must(
-    `token=$(curl -fsS -X PUT -H 'content-type: application/json' -d '{"name":"e2e","password":"e2e-password"}' ` +
-      `${REGISTRY}/-/user/org.couchdb.user:e2e | jq -er .token) && ` +
-      `printf '//registry.npmjs.org/:_authToken=%s\\n' "$token" > "$HOME/.npmrc"`,
-  )
+  await world.must(`mkdir -p ${RUNNER_BIN} && ln -sfn /opt/pnpm12/bin/pnpm ${RUNNER_BIN}/pnpm`)
 }
 
 // The workspace fixture, plus an npm account the publish job can upload with.
 export const setupPublishingFixture = async (world: World): Promise<void> => {
   await setupFixture(world)
   await addRegistryAccount(world)
+}
+
+export const setupPublishedFixture = async (world: World): Promise<void> => {
+  await setupPublishingFixture(world)
+  await world.must('pnpm publish -r --access public --no-git-checks', { cwd: FIXTURE })
 }
 
 const PNPM_FILES: ReadonlyArray<readonly [string, string]> = [
@@ -192,7 +191,7 @@ const PNPM_FILES: ReadonlyArray<readonly [string, string]> = [
 `,
   ],
   ['package.json', '{\n  "name": "@e2e/root",\n  "private": true,\n  "version": "1.0.0"\n}\n'],
-  ['pnpm-workspace.yaml', `${WORKSPACE}versioning:\n  changelog:\n    storage: repository\n`],
+  ['pnpm-workspace.yaml', WORKSPACE],
   ['.gitignore', GITIGNORE],
   ['.changeset/README.md', CHANGESET_README],
   ['packages/alpha/package.json', MEMBER_MANIFEST('@e2e/alpha')],

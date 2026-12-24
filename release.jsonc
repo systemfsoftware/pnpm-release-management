@@ -10,7 +10,6 @@
   // Released with tags and GitHub Releases, never published to npm.
   "privatePackages": [
     "@systemfsoftware/changeset-engine",
-    "@systemfsoftware/changesets-adapter",
     "@systemfsoftware/cli-adapter",
     "@systemfsoftware/git-adapter",
     "@systemfsoftware/git-hooks-engine",

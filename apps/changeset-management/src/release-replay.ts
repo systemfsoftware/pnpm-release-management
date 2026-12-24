@@ -1,6 +1,4 @@
 import { type ManifestChange, pnpmReleaseOf, ReleasedManifest } from '@systemfsoftware/changeset-engine'
-import { ChangesetsPortLive } from '@systemfsoftware/changesets-adapter'
-import { Cell } from '@systemfsoftware/effect-cell-types'
 import { changesBetween, fileAt, inWorktreeAt, stagedDivergence, takeFrom } from '@systemfsoftware/process-adapter'
 import {
   ChangesetStore,
@@ -11,20 +9,14 @@ import {
   type ReleaseCandidate,
   type ReleaseConfig,
   ReleaseConfigStore,
-  releaseCreatedPaths,
   ReleaseReplayPort,
   type ReplayOutcome,
   type RepoRoot,
   SurfaceStore,
   WorkspaceStore,
 } from '@systemfsoftware/release-language'
-import { bumpCell, type BumpInput, bumpInputOf, type PnpmBumpInput } from '@systemfsoftware/version-engine'
-import {
-  ChangelogStoreLive,
-  ChangesetStoreLive,
-  SurfaceStoreLive,
-  WorkspaceStoreLive,
-} from '@systemfsoftware/workspace-adapter'
+import { bumpInputOf } from '@systemfsoftware/version-engine'
+import { ChangesetStoreLive, SurfaceStoreLive, WorkspaceStoreLive } from '@systemfsoftware/workspace-adapter'
 import { Cause, Effect, Exit, HashSet, Layer } from 'effect'
 import { FileSystem } from 'effect/FileSystem'
 import { Path } from 'effect/Path'
@@ -35,59 +27,12 @@ const ROOT_DIR = RelativePath.make('.')
 
 const unreplayed = (reason: string): ReplayOutcome => ({ _tag: 'ReleaseUnreplayed', reason })
 
-const rootChangelogOf = (versioning: ReleaseConfig['versioning']): RelativePath | undefined => {
-  if (versioning.strategy === 'surfaces') return versioning.changelog
-  return undefined
-}
-
 const storesAt = (root: RepoRoot, release: ReleaseConfig) =>
   Layer.mergeAll(
     WorkspaceStoreLive(root),
     SurfaceStoreLive(root),
-    ChangelogStoreLive(root),
-    ChangesetsPortLive({ root, base: release.base }),
     ChangesetStoreLive({ root, changesetDir: release.changesetDir }),
   )
-
-const setAside = (root: RepoRoot, consumed: ReadonlyArray<RelativePath>) =>
-  Effect.gen(function*() {
-    const fs = yield* FileSystem
-    const path = yield* Path
-    const store = yield* ChangesetStore
-    const others = (yield* store.listIntents()).filter((intent) => !consumed.includes(intent))
-    return yield* Effect.forEach(others, (intent) =>
-      Effect.gen(function*() {
-        const file = path.join(root, intent)
-        const text = yield* fs.readFileString(file)
-        yield* fs.remove(file)
-        return { file, text }
-      }))
-  })
-
-const restore = (aside: ReadonlyArray<{ readonly file: string; readonly text: string }>) =>
-  Effect.gen(function*() {
-    const fs = yield* FileSystem
-    yield* Effect.forEach(aside, (entry) => fs.writeFileString(entry.file, entry.text), { discard: true })
-  })
-
-const bumpedAt = (
-  root: RepoRoot,
-  release: ReleaseConfig,
-  request: BumpInput,
-  consumed: ReadonlyArray<RelativePath>,
-) =>
-  Effect.gen(function*() {
-    const aside = yield* setAside(root, consumed)
-    yield* Cell.run(Cell.provide(bumpCell, storesAt(root, release)), request)
-    yield* restore(aside)
-    const workspace = yield* WorkspaceStore
-    return releaseCreatedPaths(
-      yield* workspace.changelogStorage(),
-      release.changelogDir,
-      yield* workspace.listMembers(),
-      rootChangelogOf(release.versioning),
-    )
-  }).pipe(Effect.provide(storesAt(root, release)))
 
 const manifestAt = (dir: RepoRoot, commit: CommitSha, file: RelativePath) =>
   Effect.gen(function*() {
@@ -123,7 +68,6 @@ const manifestChangesAt = (dir: RepoRoot, commit: CommitSha) =>
 const verifiedAt = (
   dir: RepoRoot,
   release: ReleaseConfig,
-  request: PnpmBumpInput,
   candidate: ReleaseCandidate,
 ) =>
   Effect.gen(function*() {
@@ -141,7 +85,7 @@ const verifiedAt = (
       ledgerBefore,
       ledgerAfter: (yield* fileAt(dir, candidate.commit, ledger)) ?? '',
     })
-    for (const target of request.surfaces) {
+    for (const target of bumpInputOf(release).surfaces) {
       const moved = verdict.released.find((entry) => entry.name === target.surface.package)
       if (moved === undefined) continue
       yield* surfaces.writeSurface(
@@ -159,9 +103,7 @@ const writtenAt = (dir: RepoRoot, candidate: ReleaseCandidate) =>
   Effect.gen(function*() {
     const configs = yield* ReleaseConfigStore
     const release = yield* configs.loadConfig(dir)
-    const request = bumpInputOf(release)
-    if (request.strategy === 'pnpm') return yield* verifiedAt(dir, release, request, candidate)
-    return yield* bumpedAt(dir, release, request, candidate.consumed)
+    return yield* verifiedAt(dir, release, candidate)
   })
 
 const replayIn = (dir: RepoRoot, candidate: ReleaseCandidate) =>

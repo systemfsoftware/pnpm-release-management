@@ -11,6 +11,7 @@ import {
   RootPackage,
   SurfaceStore,
   tagOf,
+  type VersionTagTaken,
   WorkspaceStore,
 } from '@systemfsoftware/release-language'
 import { Effect } from 'effect'
@@ -18,7 +19,7 @@ import * as Match from 'effect/Match'
 import * as Result from 'effect/Result'
 import * as S from 'effect/Schema'
 import { admitPnpm, type PnpmAdmission, type PnpmRefused } from './admit-pnpm.workflow.js'
-import { pnpmRecordCell } from './bump.js'
+import { bumpVersions, type VersionDecision } from './bump-versions.workflow.js'
 import { BumpCommand } from './bump.schema.js'
 import { PnpmAdmitCommand, type PnpmBumpInput } from './pnpm.schema.js'
 
@@ -63,7 +64,6 @@ const readAdmission = (request: PnpmBumpInput) =>
       pnpmVersion,
       channel: request.channel,
       changelogStorage,
-      changelogDir: request.changelogDir,
       surfaces: [...request.surfaces],
       members: [...members],
       intents: [...intents],
@@ -91,27 +91,41 @@ const apply = (output: Result.Result<PnpmAdmission, PnpmRefused>, command: PnpmA
       command.members.find((before) => before.name === member.name)?.manifest.version !== member.manifest.version
     )
     return BumpCommand.make({
-      versioning: {
-        strategy: 'pnpm',
-        surfaces: [...command.surfaces],
-        released: moved.map((member) => ({ name: member.name, newVersion: member.manifest.version })),
-        taken: yield* takenTagsOf(moved),
-      },
-      intents: [...command.intents],
-      members: [...after],
-      changelogDir: command.changelogDir,
-      changelogStorage: command.changelogStorage,
-      moved: moved.map((member) => member.name),
-      changelogPaths: moved.map((member) => ({
-        name: member.name,
-        path: memberChangelogPathOf(command.changelogStorage, command.changelogDir, member, member.manifest.version),
-      })),
-      unknownPackage: undefined,
-      malformedPath: undefined,
+      surfaces: [...command.surfaces],
+      released: moved.map((member) => ({ name: member.name, newVersion: member.manifest.version })),
+      taken: yield* takenTagsOf(moved),
+      changelogs: moved.map(memberChangelogPathOf),
       intentCount: Count.make(command.intents.length),
     })
   })
 
+const writeSurfaces = (command: BumpCommand) =>
+  Effect.gen(function*() {
+    const surfaces = yield* SurfaceStore
+    yield* Effect.forEach(
+      command.surfaces,
+      (target) => {
+        const release = command.released.find((candidate) => candidate.name === target.surface.package)
+        if (release === undefined) return Effect.void
+        return Effect.asVoid(surfaces.writeSurface(target.file, target.surface, release.newVersion))
+      },
+      { discard: true },
+    )
+  })
+
+const record = (output: Result.Result<VersionDecision, VersionTagTaken>, command: BumpCommand) =>
+  Effect.gen(function*() {
+    if (Result.isFailure(output)) return yield* Effect.fail(output.failure)
+    yield* writeSurfaces(command)
+    return output.success
+  })
+
 const pnpmApplyCell = Cell.layer({ read: readAdmission, decide: admitPnpm, write: apply })
+
+const pnpmRecordCell = Cell.layer({
+  read: (command: BumpCommand) => Effect.succeed(command),
+  decide: bumpVersions,
+  write: record,
+})
 
 export const pnpmBumpCell = Cell.andThen(pnpmApplyCell, pnpmRecordCell)

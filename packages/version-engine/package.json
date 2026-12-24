@@ -9,7 +9,6 @@
   "devDependencies": {
     "@effect/platform-node": "^4.0.0-rc.112",
     "@effect/vitest": "4.0.0-rc.112",
-    "@systemfsoftware/changesets-adapter": "workspace:*",
     "@systemfsoftware/effect-gherkin-spec": "^4.0.1",
     "@systemfsoftware/tsconfig": "^2.3.0",
     "@systemfsoftware/workspace-adapter": "workspace:*",

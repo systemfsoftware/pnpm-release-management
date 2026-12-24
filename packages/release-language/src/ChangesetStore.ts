@@ -1,7 +1,7 @@
 import { Context, type Effect } from 'effect'
 import type { Intent, IntentRefusal } from './Intent.schema.js'
 import type { NewIntentRefusal, NewIntentRequest } from './NewIntent.schema.js'
-import type { Count, RelativePath, RootFile } from './Workspace.schema.js'
+import type { RelativePath, RootFile } from './Workspace.schema.js'
 
 export interface ChangesetStore {
   readonly listIntents: () => Effect.Effect<
@@ -15,9 +15,6 @@ export interface ChangesetStore {
   readonly writeIntent: (
     request: NewIntentRequest,
   ) => Effect.Effect<Intent, NewIntentRefusal, never>
-  readonly deleteIntents: (
-    paths: ReadonlyArray<RelativePath>,
-  ) => Effect.Effect<Count, IntentRefusal, never>
   readonly readReadme: () => Effect.Effect<RootFile, IntentRefusal, never>
 }
 

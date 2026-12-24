@@ -16,38 +16,28 @@ type Outcome is Data:
   Updated{}
   Closed{}
   Vacant{}
-  Refused{}
 
 # pullRequestCaseOf, after its two configuration refusals (BodyBad, HeadBad), which no event changes:
-# - pending > 0: Unversioned, a refusal. With pnpm versioning this case is skipped; bump leaves none pending here
-#   either way;
 # - a release PR found: Refreshing (write updates it) when the tree has changes, else Closing (write closes it);
 # - none found: Vacant, and openRequest creates one when the tree has changes, else stays vacant.
-def decide(pending: Nat, found: Bool, changes: Bool) -> Outcome:
-  match pending:
-    case 1n+q:
-      Refused{}
-    case 0n:
-      match found:
+def decide(found: Bool, changes: Bool) -> Outcome:
+  match found:
+    case True{}:
+      match changes:
         case True{}:
-          match changes:
-            case True{}:
-              Updated{}
-            case False{}:
-              Closed{}
+          Updated{}
         case False{}:
-          match changes:
-            case True{}:
-              Created{}
-            case False{}:
-              Vacant{}
+          Closed{}
+    case False{}:
+      match changes:
+        case True{}:
+          Created{}
+        case False{}:
+          Vacant{}
 
-# `version-management bump` (packages/version-engine/src/bump.ts): with intents it writes the versions and
-# changelogs and deletes the intents, so the tree has changes and none pending; with none it writes nothing
-# (VersionIdle). On beta pnpm keeps the changesets it applied, so p counts only those not yet applied.
-def bumped_pending(p: Nat) -> Nat:
-  0n
-
+# `version-management bump` (packages/version-engine/src/pnpm-bump.ts): with intents it writes the versions and
+# changelogs, so the tree has changes; with none it writes nothing (VersionIdle). On beta pnpm keeps the changesets
+# it applied, so p counts only those not yet applied.
 def bumped_changes(p: Nat) -> Bool:
   match p:
     case 0n:
@@ -62,9 +52,8 @@ def found(pr: +Maybe<Nat>) -> Bool:
     case Some{x}:
       True{}
 
-# The release PR after write: built from the run's tree t when created or updated, gone when closed or vacant, and
-# untouched when pr refused, which fails the job.
-def apply(o: Outcome, t: Nat, pr: +Maybe<Nat>) -> +Maybe<Nat>:
+# The release PR after write: built from the run's tree t when created or updated, gone when closed or vacant.
+def apply(o: Outcome, t: Nat) -> +Maybe<Nat>:
   match o:
     case Created{}:
       Some{t}
@@ -74,12 +63,10 @@ def apply(o: Outcome, t: Nat, pr: +Maybe<Nat>) -> +Maybe<Nat>:
       None{}
     case Vacant{}:
       None{}
-    case Refused{}:
-      pr
 
 # bump then pr, on a tree at commit t with p intents pending.
 def reconcile(+t: Nat, +p: Nat, +pr: +Maybe<Nat>) -> +Maybe<Nat>:
-  apply(decide(bumped_pending(p), found(pr), bumped_changes(p)), t, pr)
+  apply(decide(found(pr), bumped_changes(p)), t)
 
 def close(release: Bool, pr: +Maybe<Nat>) -> +Maybe<Nat>:
   match release:

@@ -9,12 +9,12 @@ The two reusable workflows, their inputs, the permissions a caller grants, and h
 
 `phase` is `release` when the `plan` job found a version that is not yet tagged,
 `version` when there is a release PR to merge, and `none` when there is nothing
-to do. Under the `surfaces` and `changesets` strategies `plan` answers `version`
-whenever intents are pending. When pnpm versions, only its version step knows
-what is pending, so `version` comes from `reconcile` opening or updating the
-release PR. It is empty when `plan` failed. A caller gates its own jobs on it through `needs.<caller-job>.outputs.phase`, for
-example a job that should run only on a push that releases. `this_cycle` is the
-number of members whose version has no tag yet.
+to do. Only pnpm's version step knows what the pending intents release, so
+`version` comes from `reconcile` opening or updating the release PR. It is empty
+when `plan` failed. A caller gates its own jobs on it through
+`needs.<caller-job>.outputs.phase`, for example a job that should run only on a
+push that releases. `this_cycle` is the number of members whose version has no
+tag yet.
 
 `publish-command` runs the caller's own publish work inside the `release` job,
 between capturing the cycle and tagging, and only the members it reports as
