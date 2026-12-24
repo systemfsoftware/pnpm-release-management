@@ -18,7 +18,7 @@ const repository = (text: string) =>
   Effect.gen(function*() {
     const fs = yield* FileSystem
     const path = yield* Path
-    const root = yield* fs.makeTempDirectory({ prefix: 'pin-root-manifest-' })
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: 'pin-root-manifest-' })
     yield* fs.writeFileString(path.join(root, 'package.json'), text)
     return root
   })

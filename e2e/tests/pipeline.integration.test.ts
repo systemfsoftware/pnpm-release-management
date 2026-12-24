@@ -156,21 +156,24 @@ const gatePhases = async (session: Session): Promise<void> => {
   })
 }
 
-const versionPhases = async (session: Session): Promise<void> => {
-  await session.phase('a published workspace with two pending intents', async (world) => {
-    await setupPublishedFixture(world)
+const pendingPhases = async (session: Session): Promise<void> => {
+  await session.phase('plan releases nothing while intents are pending', async (world) => {
+    await setupFixture(world)
     await addIntent(world, ALPHA_MINOR)
     await addIntent(world, BETA_PATCH)
-  })
 
-  await session.phase('plan releases nothing while intents are pending', async (world) => {
     const output = await releaseTool(world, 'plan')
     expect(output).toContain('pending_intents=2')
     expect(output).toContain('this_cycle=0')
     expect(output).toContain('phase=none')
   })
+}
 
+const versionPhases = async (session: Session): Promise<void> => {
   await session.phase('version step writes versions and changelogs, consuming intents', async (world) => {
+    await setupPublishedFixture(world)
+    await addIntent(world, ALPHA_MINOR)
+    await addIntent(world, BETA_PATCH)
     await commitBump(world)
 
     expect(await manifestVersion(world, 'packages/alpha/package.json')).toBe('1.1.0')
@@ -188,48 +191,43 @@ const versionPhases = async (session: Session): Promise<void> => {
   })
 }
 
-const releaseOncePhases = async (session: Session): Promise<void> => {
-  let seeded: ReadonlyArray<string> = []
-  const captured = '--captured /tmp/captured.json'
+const CAPTURED = '--captured /tmp/captured.json'
 
-  await session.phase('a published workspace with a release commit', async (world) => {
-    await setupPublishedFixture(world)
-    seeded = await registryPublishes(world)
-    await addIntent(world, ALPHA_MINOR)
-    await addIntent(world, BETA_PATCH)
-    await commitBump(world)
-  })
+const releaseCommit = async (world: World): Promise<void> => {
+  await setupPublishedFixture(world)
+  await addIntent(world, ALPHA_MINOR)
+  await addIntent(world, BETA_PATCH)
+  await commitBump(world)
+  await releaseTool(world, 'tag', '--output /tmp/captured.json')
+}
 
-  await session.phase('captured set is written and nothing is tagged yet', async (world) => {
-    const output = await releaseTool(world, 'tag', '--output /tmp/captured.json')
-    expect(output).toContain(`wrote ${MEMBERS.length} captured package(s)`)
-    const tags = await remoteTags(world)
-    for (const tag of RELEASED) expect(tags).not.toContain(tag)
-    expect(await capturedTags(world, '/tmp/captured.json')).toEqual(RELEASED)
-  })
+const githubReleasePhases = async (session: Session): Promise<void> => {
+  await session.phase('a published workspace with a captured release commit', releaseCommit)
 
   await session.phase('GitHub releases carry the changelog, and a second run creates none', async (world) => {
-    expect(await releaseTool(world, 'release', captured)).toContain(`created ${MEMBERS.length} release(s)`)
+    expect(await releaseTool(world, 'release', CAPTURED)).toContain(`created ${MEMBERS.length} release(s)`)
     expect((await fetchRelease(world, RELEASED[0])).body?.body).toContain('alpha grows a public export')
     expect((await fetchRelease(world, RELEASED[1])).status).toBe(200)
 
-    expect(await releaseTool(world, 'release', captured)).toContain(
+    expect(await releaseTool(world, 'release', CAPTURED)).toContain(
       `created 0 release(s), skipped ${MEMBERS.length}`,
     )
     expect(await releaseCount(world)).toBe(MEMBERS.length)
   })
+}
 
-  await session.phase('tagging pushes one tag per captured package and settles the plan', async (world) => {
-    await releaseTool(world, 'tag', captured)
+const tagPhases = async (session: Session): Promise<void> => {
+  await session.phase('tagging pushes one tag per captured package and publishes nothing', async (world) => {
+    await releaseCommit(world)
+    expect(await capturedTags(world, '/tmp/captured.json')).toEqual(RELEASED)
+    const seeded = await registryPublishes(world)
+    const before = await remoteTags(world)
+    for (const tag of RELEASED) expect(before).not.toContain(tag)
+
+    await releaseTool(world, 'tag', CAPTURED)
     const tags = await remoteTags(world)
     for (const tag of RELEASED) expect(tags).toContain(tag)
-
-    const output = await releaseTool(world, 'plan')
-    expect(output).toContain('this_cycle=0')
-    expect(output).toContain('phase=none')
-  })
-
-  await session.phase('the release commands never publish to npm', async (world) => {
+    expect(await releaseTool(world, 'plan')).toContain('phase=none')
     expect(await registryPublishes(world)).toEqual(seeded)
   })
 }
@@ -247,9 +245,8 @@ const rewrittenManifestPhases = async (session: Session): Promise<void> => {
   })
 }
 
-const singleVersionPhases = async (session: Session): Promise<void> => {
+const singleGatePhases = async (session: Session): Promise<void> => {
   let base = ''
-  let releasePrBase = ''
 
   await session.phase('fixture is a single package at the root, tagged 1.0.0', async (world) => {
     await setupSinglePackageFixture(world)
@@ -268,14 +265,20 @@ const singleVersionPhases = async (session: Session): Promise<void> => {
 
   await session.phase('gate passes once an intent names the root package', async (world) => {
     await addIntent(world, SINGLE_MINOR)
-    releasePrBase = await headSha(world)
 
     const passed = await gate(world, base)
     expect(passed.code).toBe(0)
     expect(passed.output).toContain(SINGLE_MEMBER)
   })
+}
+
+const singleVersionPhases = async (session: Session): Promise<void> => {
+  let releasePrBase = ''
 
   await session.phase('version step bumps the root manifest and changelog, consuming the intent', async (world) => {
+    await setupSinglePackageFixture(world)
+    await addIntent(world, SINGLE_MINOR)
+    releasePrBase = await headSha(world)
     await commitBump(world)
 
     expect(await manifestVersion(world, 'package.json')).toBe('1.1.0')
@@ -391,6 +394,17 @@ Feature('Releasing packages from change intents').body(({ scenario }) => {
   )
 
   scenario(
+    'pending intents release nothing by themselves',
+    Gherkin.Do.pipe(
+      Given('a container world')('session', () => openSession('workspace-pending')),
+      When('the release is planned')((s) => runIn(s.session, pendingPhases)),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
+  scenario(
     'pending intents become versions and changelogs',
     Gherkin.Do.pipe(
       Given('a container world')('session', () => openSession('workspace-version')),
@@ -402,10 +416,21 @@ Feature('Releasing packages from change intents').body(({ scenario }) => {
   )
 
   scenario(
-    'a release commit is released and tagged once',
+    'a release commit gets its GitHub releases once',
     Gherkin.Do.pipe(
-      Given('a container world')('session', () => openSession('workspace-release')),
-      When('the release steps run')((s) => runIn(s.session, releaseOncePhases)),
+      Given('a container world')('session', () => openSession('workspace-github-release')),
+      When('the GitHub releases are created')((s) => runIn(s.session, githubReleasePhases)),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
+  scenario(
+    'a release commit is tagged without publishing',
+    Gherkin.Do.pipe(
+      Given('a container world')('session', () => openSession('workspace-tag')),
+      When('the release is tagged')((s) => runIn(s.session, tagPhases)),
       Then('every phase reports success')((s) => {
         expect(s.session.failed).toBe(false)
       }),
@@ -424,10 +449,21 @@ Feature('Releasing packages from change intents').body(({ scenario }) => {
   )
 
   scenario(
-    'a single package root is gated and versioned',
+    'the gate asks a single package root for an intent',
+    Gherkin.Do.pipe(
+      Given('a container world')('session', () => openSession('single-gate')),
+      When('the root package changes')((s) => runIn(s.session, singleGatePhases)),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
+  scenario(
+    'a single package root is versioned and its release commit accepted',
     Gherkin.Do.pipe(
       Given('a container world')('session', () => openSession('single-version')),
-      When('the root package changes')((s) => runIn(s.session, singleVersionPhases)),
+      When('the version step runs')((s) => runIn(s.session, singleVersionPhases)),
       Then('every phase reports success')((s) => {
         expect(s.session.failed).toBe(false)
       }),

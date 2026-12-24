@@ -111,27 +111,30 @@ const nothingOwedPhases = async (session: Session): Promise<void> => {
   })
 }
 
-const headAndNoPublishPhases = async (session: Session): Promise<void> => {
-  await session.phase('a published fixture', setupPublishedFixture)
+const mergedReleasePull = async (world: World): Promise<void> => {
+  await setupPublishedFixture(world)
+  await addIntents(world, 'first')
+  await commitAndPush(world, 'chore: changesets')
 
-  await session.phase('a changeset on a released workspace opens the release PR', async (world) => {
-    await freshCheckout(world)
-    await addIntents(world, 'first')
-    await commitAndPush(world, 'chore: changesets')
+  const run = await world.releaseRun({ 'ci-workflow': '' })
+  expect(run.results).toEqual({ plan: 'success', publish: 'skipped', release: 'skipped', reconcile: 'success' })
+  await freshCheckout(world)
+  await world.must(`git merge -q --no-edit ${RELEASE_BRANCH} && git push -q origin HEAD:main`, { cwd: FIXTURE })
+}
 
-    const run = await world.releaseRun({ 'ci-workflow': '' })
-    expect(run.results).toEqual({ plan: 'success', publish: 'skipped', release: 'skipped', reconcile: 'success' })
-  })
+const owedHeadPhases = async (session: Session): Promise<void> => {
+  await session.phase('a changeset opens the release PR, and it is merged', mergedReleasePull)
 
   await session.phase('a head that owes a release is left to its own run', async (world) => {
-    await freshCheckout(world)
-    await world.must(`git merge -q --no-edit ${RELEASE_BRANCH} && git push -q origin HEAD:main`, { cwd: FIXTURE })
-
     const reconciled = await world.job('reconcile', { inputs: { 'ci-workflow': '' } })
     expect(reconciled.steps.map((step) => step.code)).toEqual(reconciled.steps.map(() => 0))
     expect(reconciled.steps.find((step) => step.step === 'head')?.outputs['phase']).toBe('release')
     expect(reconciled.steps.map((step) => step.step)).not.toContain('pr')
   })
+}
+
+const tagOnlyPhases = async (session: Session): Promise<void> => {
+  await session.phase('a changeset opens the release PR, and it is merged', mergedReleasePull)
 
   await session.phase('a repository that does not publish to npm tags without uploading', async (world) => {
     await freshCheckout(world)
@@ -241,7 +244,7 @@ Feature('Releasing to npm through the workflow').body(({ scenario }) => {
   )
 
   scenario(
-    'an owed head is left alone, and a repository that does not publish only tags',
+    'an owed head is left to its own run',
     Gherkin.Do.pipe(
       Given('a container world holding a released workspace')(
         'session',
@@ -255,10 +258,40 @@ Feature('Releasing to npm through the workflow').body(({ scenario }) => {
             })
           ),
       ),
-      When('the release workflow runs on each push')((s) =>
+      When('reconciliation runs on the merged release')((s) =>
         Effect.promise(async () => {
           try {
-            await headAndNoPublishPhases(s.session)
+            await owedHeadPhases(s.session)
+          } finally {
+            await s.session.close()
+          }
+        })
+      ),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
+  scenario(
+    'a repository that does not publish only tags',
+    Gherkin.Do.pipe(
+      Given('a container world holding a released workspace')(
+        'session',
+        () =>
+          Effect.promise(() =>
+            Session.open({
+              repoRoot,
+              artifacts: artifactsFor('publishing-tags'),
+              filter: process.env['E2E_FILTER'],
+              keep: process.env['E2E_KEEP'] === '1',
+            })
+          ),
+      ),
+      When('the release workflow runs on the merged release')((s) =>
+        Effect.promise(async () => {
+          try {
+            await tagOnlyPhases(s.session)
           } finally {
             await s.session.close()
           }
