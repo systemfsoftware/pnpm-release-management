@@ -87,32 +87,13 @@ export type NixSurface = S.Schema.Type<typeof NixSurface>
 export const VersionSurface = S.Union([JsonSurface, TomlSurface, CargoSurface, NixSurface])
 export type VersionSurface = S.Schema.Type<typeof VersionSurface>
 
-export const SurfacesVersioning = S.Struct({
-  strategy: S.Literal('surfaces'),
-  manifest: RelativePath,
-  changelog: RelativePath,
-  surfaces: S.Array(VersionSurface),
-})
-export type SurfacesVersioning = S.Schema.Type<typeof SurfacesVersioning>
-
-export const ChangesetsVersioning = S.Struct({
-  strategy: S.Literal('changesets'),
+// pnpm plans and writes versions, so a `strategy` naming another engine is refused.
+export const Versioning = S.Struct({
+  strategy: S.optionalKey(S.Never.annotate({ message: 'delete this field; pnpm plans and writes versions' })),
   surfaces: S.Array(VersionSurface).pipe(
     S.withDecodingDefault(Effect.succeed([])),
   ),
 })
-export type ChangesetsVersioning = S.Schema.Type<typeof ChangesetsVersioning>
-
-// pnpm plans and writes versions. It is chosen by naming no strategy, so a mistyped one is refused.
-export const PnpmVersioning = S.Struct({
-  strategy: S.optionalKey(S.Never),
-  surfaces: S.Array(VersionSurface).pipe(
-    S.withDecodingDefault(Effect.succeed([])),
-  ),
-})
-export type PnpmVersioning = S.Schema.Type<typeof PnpmVersioning>
-
-export const Versioning = S.Union([SurfacesVersioning, ChangesetsVersioning, PnpmVersioning])
 export type Versioning = S.Schema.Type<typeof Versioning>
 
 export const TurboGate = S.Struct({
@@ -191,7 +172,6 @@ const ReleaseConfigWire = S.Struct({
   changesetDir: RelativePath.pipe(
     S.withDecodingDefault(Effect.succeed('.changeset')),
   ),
-  changelogDir: S.optional(RelativePath),
   versioning: Versioning,
   gate: Gate,
   distribution: S.optional(Distribution),
@@ -212,7 +192,6 @@ const ReleaseConfigFull = S.Struct({
   base: GitRef,
   branch: GitRef,
   changesetDir: RelativePath,
-  changelogDir: RelativePath,
   versioning: Versioning,
   gate: Gate,
   distribution: S.optional(Distribution),
@@ -224,14 +203,10 @@ const ReleaseConfigFull = S.Struct({
 export const ReleaseConfig = ReleaseConfigWire.pipe(
   S.decodeTo(ReleaseConfigFull, {
     decode: SchemaGetter.transform(
-      (wire: S.Schema.Type<typeof ReleaseConfigWire>) => {
-        const changesetDir = normalChangesetDir(wire.changesetDir)
-        return {
-          ...wire,
-          changesetDir,
-          changelogDir: wire.changelogDir ?? `${changesetDir}/changelogs`,
-        }
-      },
+      (wire: S.Schema.Type<typeof ReleaseConfigWire>) => ({
+        ...wire,
+        changesetDir: normalChangesetDir(wire.changesetDir),
+      }),
     ),
     encode: SchemaGetter.transformOrFail((full) => S.decodeEffect(ReleaseConfigWire)(full).pipe(Effect.orDie)),
   }),

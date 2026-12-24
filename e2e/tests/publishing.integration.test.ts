@@ -2,7 +2,7 @@ import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoft
 import { Effect } from 'effect'
 import * as S from 'effect/Schema'
 import { expect } from 'vitest'
-import { setupPublishingFixture } from '../fixture.js'
+import { bump, setupPublishedFixture, setupPublishingFixture } from '../fixture.js'
 import { FIXTURE, REGISTRY, type World } from '../harness.js'
 import { Session } from '../session.js'
 import { Release } from './__fixtures__/pipeline.schema.js'
@@ -36,24 +36,26 @@ const freshCheckout = async (world: World): Promise<void> => {
   )
 }
 
-const addIntent = async (world: World, slug: string): Promise<void> => {
-  const created = await world.tool(
-    'changeset-management',
-    'new',
-    `@e2e/alpha --bump minor --summary "${slug}" --slug ${slug}`,
-  )
-  expect(created.code).toBe(0)
+const addIntents = async (world: World, slug: string): Promise<void> => {
+  for (const member of ['alpha', 'beta']) {
+    const created = await world.tool(
+      'changeset-management',
+      'new',
+      `@e2e/${member} --bump minor --summary "${slug}" --slug ${slug}-${member}`,
+    )
+    expect(created.code).toBe(0)
+  }
 }
 
 const publishThenTagPhases = async (session: Session): Promise<void> => {
-  await session.phase('fixture and a registry account', setupPublishingFixture)
+  await session.phase('a published fixture', setupPublishedFixture)
 
   await session.phase('one refused upload tags nothing and leaves the release PR alone', async (world) => {
     await freshCheckout(world)
-    await addIntent(world, 'first')
-    expect((await world.tool('version-management', 'bump')).code).toBe(0)
+    await addIntents(world, 'first')
+    expect((await bump(world)).code).toBe(0)
     await commitAndPush(world, 'chore(release): version packages')
-    await addIntent(world, 'late')
+    await addIntents(world, 'late')
     await commitAndPush(world, 'chore: a changeset lands before the release is out')
     await world.must(`touch ${BETA_REFUSED}`)
 
@@ -101,12 +103,12 @@ const nothingOwedPhases = async (session: Session): Promise<void> => {
 }
 
 const headAndNoPublishPhases = async (session: Session): Promise<void> => {
-  await session.phase('fixture and a registry account', setupPublishingFixture)
+  await session.phase('a published fixture', setupPublishedFixture)
 
   await session.phase('a changeset on a released workspace opens the release PR', async (world) => {
     await freshCheckout(world)
-    await addIntent(world, 'first')
-    await commitAndPush(world, 'chore: a changeset')
+    await addIntents(world, 'first')
+    await commitAndPush(world, 'chore: changesets')
 
     const run = await world.releaseRun({ 'ci-workflow': '' })
     expect(run.results).toEqual({ plan: 'success', publish: 'skipped', release: 'skipped', reconcile: 'success' })

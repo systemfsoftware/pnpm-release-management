@@ -55,7 +55,7 @@ on:
       phase:
         description: >-
           release when the plan found a version to release, else version when reconcile opened or updated the release
-          PR, else what the plan derived (version or none); empty when plan failed
+          PR, else none; empty when plan failed
         value: >-
           ${{ jobs.plan.outputs.phase == 'release' && 'release' || jobs.reconcile.outputs.phase ||
           jobs.plan.outputs.phase }}

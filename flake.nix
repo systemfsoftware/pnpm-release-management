@@ -53,7 +53,6 @@
             pname = "pnpm-release-management";
             members = [
               "@systemfsoftware/changeset-engine"
-              "@systemfsoftware/changesets-adapter"
               "@systemfsoftware/cli-adapter"
               "@systemfsoftware/git-adapter"
               "@systemfsoftware/git-hooks-engine"

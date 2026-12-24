@@ -34,7 +34,6 @@ export const fakeChangesetStore = (
       return Effect.fail(IntentFrontmatterMalformed.make({ path }))
     },
     readReadme: () => Effect.die(new Error('FakeChangesetStore.readReadme is not used by these cells')),
-    deleteIntents: () => Effect.die(new Error('FakeChangesetStore.deleteIntents is not used by these cells')),
     writeIntent: (request) => {
       written.push(request)
       if (options.writeIntentFailure !== undefined) {

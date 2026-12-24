@@ -6,15 +6,7 @@ import * as S from 'effect/Schema'
 import { expect, vi } from 'vitest'
 import { CapturedFile } from './__fixtures__/CapturedFile.schema.js'
 import { git } from './__fixtures__/RealGit.js'
-import {
-  ALPHA,
-  BETA,
-  releasedRepo,
-  releasedRepoWith,
-  type Repo,
-  REPOSITORY_STORAGE,
-  runTag,
-} from './__fixtures__/ReleasedRepo.js'
+import { ALPHA, BETA, releasedRepo, type Repo, runTag } from './__fixtures__/ReleasedRepo.js'
 
 const Feature = makeFeature({ it, layer })
 
@@ -112,38 +104,18 @@ Feature('The tag step writes only the tags that are owed').body(({ scenario }) =
     Gherkin.Do.pipe(
       Given('a release commit with two untagged packages')('repo', () => releasedRepo),
       When('tag writes the cycle to a file')('outcome', (s) => runTag(s.repo, { output: s.repo.captured })),
-      Then('the file names each tag with its package, version and parked changelog, and nothing is pushed')((s) =>
+      Then('the file names each tag with its package, version and CHANGELOG.md, and nothing is pushed')((s) =>
         Effect.gen(function*() {
           expect(yield* readCaptured(s.repo)).toMatchObject([
             {
               name: '@e2e/alpha',
               version: '1.0.0',
               tag: ALPHA,
-              changelog: '.changeset/changelogs/@e2e!alpha@1.0.0.md',
+              changelog: 'packages/alpha/CHANGELOG.md',
             },
-            { name: '@e2e/beta', version: '2.0.0', tag: BETA, changelog: '.changeset/changelogs/@e2e!beta@2.0.0.md' },
+            { name: '@e2e/beta', version: '2.0.0', tag: BETA, changelog: 'packages/beta/CHANGELOG.md' },
           ])
           expect(yield* originTags(s.repo)).toEqual('')
-        })
-      ),
-    ),
-  )
-
-  scenario(
-    'Under repository storage the captured cycle points at each package changelog',
-    { scenarioLayer: NodeServices.layer },
-    Gherkin.Do.pipe(
-      Given('a release commit whose workspace keeps changelogs in the repository')(
-        'repo',
-        () => releasedRepoWith(REPOSITORY_STORAGE),
-      ),
-      When('tag writes the cycle to a file')('outcome', (s) => runTag(s.repo, { output: s.repo.captured })),
-      Then('each entry names the package CHANGELOG.md, not a parked file')((s) =>
-        Effect.gen(function*() {
-          expect((yield* readCaptured(s.repo)).map((entry) => entry['changelog'])).toEqual([
-            'packages/alpha/CHANGELOG.md',
-            'packages/beta/CHANGELOG.md',
-          ])
         })
       ),
     ),

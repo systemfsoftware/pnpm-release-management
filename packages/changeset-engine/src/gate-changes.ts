@@ -79,14 +79,11 @@ interface BaseRelease {
   readonly surfaces: ReadonlyArray<string>
 }
 
-const surfacePathsOf = (versioning: ReleaseConfig['versioning']): ReadonlyArray<string> => {
-  const paths = versioning.surfaces.flatMap((surface): ReadonlyArray<string> => {
+const surfacePathsOf = (versioning: ReleaseConfig['versioning']): ReadonlyArray<string> =>
+  versioning.surfaces.flatMap((surface): ReadonlyArray<string> => {
     if (surface.path === undefined) return []
     return [surface.path]
   })
-  if (versioning.strategy === 'surfaces') return [versioning.manifest, ...paths]
-  return paths
-}
 
 const baseReleaseOf = (
   request: GateRequestInput,

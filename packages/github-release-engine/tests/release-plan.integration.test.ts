@@ -10,7 +10,7 @@ import { FileSystem } from 'effect/FileSystem'
 import { Path } from 'effect/Path'
 import { expect, vi } from 'vitest'
 import { insideRepo, writeFiles } from './__fixtures__/RealGit.js'
-import { changelogDir, releasedRepo, type Repo, runTag } from './__fixtures__/ReleasedRepo.js'
+import { releasedRepo, type Repo, runTag } from './__fixtures__/ReleasedRepo.js'
 
 const Feature = makeFeature({ it, layer })
 
@@ -35,7 +35,7 @@ const planRelease = (repo: Repo, step: { readonly deferred?: FsPath }) =>
     ).pipe(Layer.provide(NodeServices.layer))
     return yield* insideRepo(
       repo.root,
-      Effect.result(Cell.run(Cell.provide(planCell, live), { changelogDir, plannedByPnpm: false, ...step })),
+      Effect.result(Cell.run(Cell.provide(planCell, live), step)),
     )
   })
 
@@ -44,7 +44,7 @@ const besideTheCapture = (repo: Repo, name: string) =>
 
 Feature('The plan step reads the release state from the repository, owed releases first').body(({ scenario }) => {
   scenario(
-    'A pending intent on a released workspace starts versioning',
+    'A pending intent on a released workspace releases nothing',
     { scenarioLayer: NodeServices.layer },
     Gherkin.Do.pipe(
       Given('both packages tagged and one changeset written since')(
@@ -52,8 +52,8 @@ Feature('The plan step reads the release state from the repository, owed release
         () => Effect.tap(taggedRepo, writeLateChangeset),
       ),
       When('the release is planned')('outcome', (s) => planRelease(s.repo, {})),
-      Then('the phase is version, counting one intent and nothing owed')((s) => {
-        expect(Result.getOrThrow(s.outcome)).toMatchObject({ phase: 'version', pendingIntents: 1, thisCycle: 0 })
+      Then('the phase is none, counting one intent and nothing owed')((s) => {
+        expect(Result.getOrThrow(s.outcome)).toMatchObject({ phase: 'none', pendingIntents: 1, thisCycle: 0 })
       }),
     ),
   )
@@ -124,7 +124,7 @@ Feature('The plan step reads the release state from the repository, owed release
   )
 
   scenario(
-    'Deferring the untagged packages leaves the changeset to versioning',
+    'Deferring the untagged packages leaves nothing to release',
     { scenarioLayer: NodeServices.layer },
     Gherkin.Do.pipe(
       Given('a release commit with no tags, a changeset on top and both packages deferred')(
@@ -139,8 +139,13 @@ Feature('The plan step reads the release state from the repository, owed release
           }),
       ),
       When('the release is planned')('outcome', (s) => planRelease(s.run.repo, { deferred: s.run.deferred })),
-      Then('nothing is owed and the phase is version')((s) => {
-        expect(Result.getOrThrow(s.outcome)).toMatchObject({ phase: 'version', thisCycle: 0, deferred: 2 })
+      Then('nothing is owed and the pending changeset is counted')((s) => {
+        expect(Result.getOrThrow(s.outcome)).toMatchObject({
+          phase: 'none',
+          thisCycle: 0,
+          deferred: 2,
+          pendingIntents: 1,
+        })
       }),
     ),
   )

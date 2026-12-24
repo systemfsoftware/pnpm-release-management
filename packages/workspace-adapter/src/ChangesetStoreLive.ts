@@ -1,6 +1,5 @@
 import {
   ChangesetStore,
-  Count,
   type Intent,
   IntentFrontmatterMalformed,
   type IntentRefusal,
@@ -20,7 +19,7 @@ import { currentTimeMillis } from 'effect/Clock'
 import { FileSystem } from 'effect/FileSystem'
 import { Path } from 'effect/Path'
 import * as S from 'effect/Schema'
-import { createTextFile, isRegularFile, readDirectoryEntries, readTextFile, removeFile } from './StoreFile.js'
+import { createTextFile, isRegularFile, readDirectoryEntries, readTextFile } from './StoreFile.js'
 
 const README_FILE = 'README.md'
 const SLUG_LIMIT = 48
@@ -98,18 +97,6 @@ export const ChangesetStoreLive = (options: {
           }
         })
 
-      const deleteIntents = (intents: ReadonlyArray<RelativePath>): Effect.Effect<Count, IntentRefusal> =>
-        Effect.gen(function*() {
-          let deleted = 0
-          for (const intentPath of intents) {
-            const removed = yield* removeFile(fs, path.join(root, intentPath)).pipe(
-              Effect.mapError(() => malformed(intentPath)),
-            )
-            if (removed) deleted += 1
-          }
-          return Count.make(deleted)
-        })
-
       const readReadme = (): Effect.Effect<RootFile, IntentRefusal> =>
         Effect.gen(function*() {
           const file = RelativePath.make(`${changesetDir}/${README_FILE}`)
@@ -117,6 +104,6 @@ export const ChangesetStoreLive = (options: {
           return { path: file, text }
         })
 
-      return { listIntents, readIntent, writeIntent, deleteIntents, readReadme }
+      return { listIntents, readIntent, writeIntent, readReadme }
     }),
   )

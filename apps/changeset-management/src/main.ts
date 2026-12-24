@@ -56,7 +56,7 @@ const check = Command.make('check', {
       const workspace = yield* workspaceOf(flags.config)
       const targetBranch = Option.getOrUndefined(flags.targetBranch)
       const change = { root: workspace.root, ref, changesetDir: workspace.release.changesetDir }
-      if (targetsBeta(workspace.release, targetBranch)) {
+      if (targetsBeta(targetBranch)) {
         const synced = yield* Cell.run(gateSyncCell, { ...change, base: workspace.release.base })
         if (synced !== undefined) return synced
       }
