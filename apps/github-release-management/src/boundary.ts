@@ -139,6 +139,16 @@ const pnpmLedgerOf = (config: ReleaseConfig): RelativePath | undefined => {
   return undefined
 }
 
+const pullRequestTitleOf = (
+  config: ReleaseConfig,
+  channel: Channel,
+  given: string | undefined,
+): string => {
+  if (given !== undefined) return given
+  if (channel === 'beta') return `${config.pr.title} (beta)`
+  return config.pr.title
+}
+
 export const betaRequestOf = (workspace: Workspace) =>
   Effect.gen(function*() {
     yield* channelAt(workspace, BETA_BRANCH)
@@ -170,7 +180,7 @@ export const pullRequestRequestOf = (workspace: Workspace, flags: PullRequestFla
     })
     return yield* decodeFlags(
       S.decodeUnknownEffect(PullRequestRequest)({
-        title: flags.title ?? workspace.config.pr.title,
+        title: pullRequestTitleOf(workspace.config, channel, flags.title),
         body,
         bodyFile: Option.getOrUndefined(bodyFile),
         base: flags.base ?? refs.base,
