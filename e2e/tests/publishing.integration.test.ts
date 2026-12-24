@@ -47,16 +47,20 @@ const addIntents = async (world: World, slug: string): Promise<void> => {
   }
 }
 
-const publishThenTagPhases = async (session: Session): Promise<void> => {
+const owedReleaseWithLateIntent = async (world: World): Promise<void> => {
+  await freshCheckout(world)
+  await addIntents(world, 'first')
+  expect((await bump(world)).code).toBe(0)
+  await commitAndPush(world, 'chore(release): version packages')
+  await addIntents(world, 'late')
+  await commitAndPush(world, 'chore: a changeset lands before the release is out')
+}
+
+const refusedUploadPhases = async (session: Session): Promise<void> => {
   await session.phase('a published fixture', setupPublishedFixture)
 
   await session.phase('one refused upload tags nothing and leaves the release PR alone', async (world) => {
-    await freshCheckout(world)
-    await addIntents(world, 'first')
-    expect((await bump(world)).code).toBe(0)
-    await commitAndPush(world, 'chore(release): version packages')
-    await addIntents(world, 'late')
-    await commitAndPush(world, 'chore: a changeset lands before the release is out')
+    await owedReleaseWithLateIntent(world)
     await world.must(`touch ${BETA_REFUSED}`)
 
     const run = await world.releaseRun(NPM_PUBLISH)
@@ -66,9 +70,14 @@ const publishThenTagPhases = async (session: Session): Promise<void> => {
     expect(await npmStatus(world, '@e2e/beta', '1.1.0')).toBe('404')
     expect(await remoteTags(world)).not.toContain('@v1.1.0')
   })
+}
+
+const partlyUploadedPhases = async (session: Session): Promise<void> => {
+  await session.phase('a published fixture', setupPublishedFixture)
 
   await session.phase('the next run publishes and tags before it plans the next version', async (world) => {
-    await world.must(`rm ${BETA_REFUSED}`)
+    await owedReleaseWithLateIntent(world)
+    await world.must('pnpm --filter @e2e/alpha publish --access public --no-git-checks', { cwd: FIXTURE })
     await freshCheckout(world)
 
     const run = await world.releaseRun(NPM_PUBLISH)
@@ -142,7 +151,37 @@ const headAndNoPublishPhases = async (session: Session): Promise<void> => {
 
 Feature('Releasing to npm through the workflow').body(({ scenario }) => {
   scenario(
-    'the workflow publishes to npm before it tags, and tags before it versions',
+    'one refused upload tags nothing',
+    Gherkin.Do.pipe(
+      Given('a container world holding a workspace that publishes to npm')(
+        'session',
+        () =>
+          Effect.promise(() =>
+            Session.open({
+              repoRoot,
+              artifacts: artifactsFor('publishing-refused'),
+              filter: process.env['E2E_FILTER'],
+              keep: process.env['E2E_KEEP'] === '1',
+            })
+          ),
+      ),
+      When('the release workflow runs on the owed release')((s) =>
+        Effect.promise(async () => {
+          try {
+            await refusedUploadPhases(s.session)
+          } finally {
+            await s.session.close()
+          }
+        })
+      ),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
+  scenario(
+    'a partly uploaded release is finished before the next version',
     Gherkin.Do.pipe(
       Given('a container world holding a workspace that publishes to npm')(
         'session',
@@ -156,10 +195,10 @@ Feature('Releasing to npm through the workflow').body(({ scenario }) => {
             })
           ),
       ),
-      When('the release workflow runs on each push')((s) =>
+      When('the release workflow runs on the next push')((s) =>
         Effect.promise(async () => {
           try {
-            await publishThenTagPhases(s.session)
+            await partlyUploadedPhases(s.session)
           } finally {
             await s.session.close()
           }

@@ -789,6 +789,9 @@ importers:
         specifier: ^4.0.0-rc.112
         version: 4.0.0-rc.112
     devDependencies:
+      '@effect/platform-node':
+        specifier: ^4.0.0-rc.112
+        version: 4.0.0-rc.112(effect@4.0.0-rc.112)(redis@6.2.1)
       '@effect/vitest':
         specifier: 4.0.0-rc.112
         version: 4.0.0-rc.112(effect@4.0.0-rc.112)(vitest@5.1.2(@types/node@26.6.11)(vite@8.2.2(@types/node@26.6.11)(jiti@2.6.1)(yaml@2.9.1)))
@@ -798,6 +801,9 @@ importers:
       '@systemfsoftware/tsconfig':
         specifier: ^2.3.0
         version: 2.3.1
+      '@systemfsoftware/workspace-adapter':
+        specifier: workspace:*
+        version: link:../workspace-adapter
       '@types/node':
         specifier: ^26
         version: 26.6.11

@@ -25,8 +25,11 @@ const filesWith = (changelogs: Files): Files => [
 ]
 
 const noted = filesWith([
-  ['packages/alpha/CHANGELOG.md', '# alpha\n\n## 1.0.0\n\n- alpha notes\n'],
-  ['packages/beta/CHANGELOG.md', '# beta\n\n## 2.0.0\n\n- beta notes\n'],
+  [
+    'packages/alpha/CHANGELOG.md',
+    '\r\n<!-- generated -->\r\n# alpha\r\n\r\nAll notable changes.\r\n\r\n## 1.0.0\r\n\r\n- alpha notes\r\n\r\n## 0.9.0\r\n\r\n- old\r\n',
+  ],
+  ['packages/beta/CHANGELOG.md', 'beta\n====\n\n## 2.0.0\n\n- beta notes\n'],
 ])
 
 const unlogged = filesWith([])
@@ -71,7 +74,10 @@ Feature('The GitHub release step publishes the owed cycle').body(({ scenario }) 
     'Each owed tag gets a release with its changelog section and the first is promoted',
     { scenarioLayer: NodeServices.layer },
     Gherkin.Do.pipe(
-      Given('two untagged packages with changelogs')('files', () => Effect.succeed(noted)),
+      Given('a CRLF changelog with a preamble and an earlier version, and one with a setext title')(
+        'files',
+        () => Effect.succeed(noted),
+      ),
       When('the releases are created')('run', (s) => createReleases(s.files, {})),
       Then('GitHub holds both releases and only the first is latest')((s) => {
         expect(Result.getOrThrow(s.run.outcome)).toMatchObject({ _tag: 'GithubReleaseCreated', skipped: 0 })
