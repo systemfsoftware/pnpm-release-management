@@ -5,7 +5,6 @@ import {
   CycleStore,
   PackageName as PackageNameSchema,
   PlanCapturedMalformed,
-  RelativePath,
 } from '@systemfsoftware/release-language'
 import { Effect, Layer } from 'effect'
 import * as Result from 'effect/Result'
@@ -14,7 +13,6 @@ import * as S from 'effect/Schema'
 export interface FakeCycleFiles {
   readonly capturedFiles?: Record<string, unknown>
   readonly deferredFiles?: Record<string, string>
-  readonly changelogDir?: RelativePath
 }
 
 export interface FakeCycleWrites {
@@ -30,7 +28,7 @@ const splitTag = (tag: string): { name: string; version: string } | undefined =>
   return { name: tag.slice(0, at), version: tag.slice(at + 2) }
 }
 
-const stringToPlain = (item: string, dir: RelativePath): Record<string, string> | undefined => {
+const stringToPlain = (item: string): Record<string, string> | undefined => {
   const parts = splitTag(item)
   if (parts === undefined) {
     return undefined
@@ -39,7 +37,7 @@ const stringToPlain = (item: string, dir: RelativePath): Record<string, string> 
     name: parts.name,
     version: parts.version,
     tag: item,
-    changelog: `${dir}/${parts.name.replace('/', '!')}@${parts.version}.md`,
+    changelog: `packages/${parts.name}/CHANGELOG.md`,
   }
 }
 
@@ -107,13 +105,13 @@ const resolveTagParts = (fields: {
   return { name: resolvedName, version: resolvedVersion, tag: resolved }
 }
 
-const objectToPlain = (item: object, dir: RelativePath): Record<string, string> | undefined => {
+const objectToPlain = (item: object): Record<string, string> | undefined => {
   const fields = extractRawFields(item)
   const resolved = resolveTagParts(fields)
   if (resolved === undefined) {
     return undefined
   }
-  let changelogPath: string = `${dir}/${resolved.name.replace('/', '!')}@${resolved.version}.md`
+  let changelogPath: string = `packages/${resolved.name}/CHANGELOG.md`
   if (fields.changelog !== undefined) {
     changelogPath = fields.changelog
   }
@@ -127,19 +125,17 @@ const objectToPlain = (item: object, dir: RelativePath): Record<string, string> 
 
 const toPlainEntry = (
   item: unknown,
-  dir: RelativePath,
 ): Record<string, string> | undefined => {
   if (typeof item === 'string') {
-    return stringToPlain(item, dir)
+    return stringToPlain(item)
   }
   if (typeof item === 'object' && item !== null && Array.isArray(item) === false) {
-    return objectToPlain(item, dir)
+    return objectToPlain(item)
   }
   return undefined
 }
 
 export const makeFakeCycleStore = (files: FakeCycleFiles = {}) => {
-  const dir = files.changelogDir ?? RelativePath.make('.changeset/changelogs')
   const written: FakeCycleWrites = { captured: [], deferred: [] }
   const layer = Layer.succeed(CycleStore, {
     readCaptured: (path: FsPath) => {
@@ -147,7 +143,7 @@ export const makeFakeCycleStore = (files: FakeCycleFiles = {}) => {
       if (!Array.isArray(raw)) {
         return Effect.fail(PlanCapturedMalformed.make({ path }))
       }
-      const plains = raw.map((item) => toPlainEntry(item, dir))
+      const plains = raw.map((item) => toPlainEntry(item))
       if (plains.some((entry) => entry === undefined)) {
         return Effect.fail(PlanCapturedMalformed.make({ path }))
       }

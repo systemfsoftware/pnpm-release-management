@@ -1,12 +1,12 @@
 import { Count, LegacyRelease, PackageName } from '@systemfsoftware/release-language'
 import * as S from 'effect/Schema'
-import { PlanRelease, PlanSettled, PlanVersion } from './plan-release.workflow.js'
+import { PlanRelease, PlanSettled } from './plan-release.workflow.js'
 
-export const PlanPhase = S.Literals(['version', 'release', 'none'])
+export const PlanPhase = S.Literals(['release', 'none'])
 
 export type PlanPhase = S.Schema.Type<typeof PlanPhase>
 
-export const PlanDecision = S.Union([PlanVersion, PlanRelease, PlanSettled])
+export const PlanDecision = S.Union([PlanRelease, PlanSettled])
 
 export type PlanDecision = S.Schema.Type<typeof PlanDecision>
 

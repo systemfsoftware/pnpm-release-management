@@ -9,7 +9,6 @@ import {
   LegacyTags,
   PackageName,
   type PlanRefusal,
-  RelativePath,
   releaseMembersOf,
   RemoteName,
   WorkspaceStore,
@@ -26,10 +25,8 @@ import { type PlanDecision, PlanReport } from './plan.schema.js'
 export const PlanRequest = Wire.wire({
   deferred: Wire.mint(S.optional(FsPath)),
   remote: Wire.mint(S.optional(RemoteName)),
-  changelogDir: Wire.mint(RelativePath),
   legacyTags: Wire.mint(S.optional(LegacyTags)),
   privatePackages: Wire.mint(S.optional(S.Array(PackageName))),
-  plannedByPnpm: Wire.mint(S.Boolean),
 })
 
 export type PlanReadRefusal =
@@ -59,15 +56,13 @@ const read = (
     const tags = yield* git.remoteTags(remote)
     const legacy = yield* legacyReleased({ git, remote, members, remoteTags: tags, legacy: request.legacyTags })
     const deferred = yield* cycles.readDeferred(request.deferred)
-    const storage = yield* workspace.changelogStorage()
     return PlanCommand.make({
       pending: Count.make(intents.length),
-      cycle: dropExcluded(cycleOf(members, tags, legacy, request.changelogDir, storage), deferred),
+      cycle: dropExcluded(cycleOf(members, tags, legacy), deferred),
       deferred: [...deferred],
       unknownDeferred: [],
       members: members.map((member) => member.name),
       legacy: [...legacy],
-      plannedByPnpm: request.plannedByPnpm,
     })
   })
 
@@ -80,10 +75,6 @@ const write = (
   }
   const decision = outcome.success
   const projected = Match.value(decision).pipe(
-    Match.tag('PlanVersion', (version) => ({
-      phase: 'version' as const,
-      thisCycle: Count.make(version.cycle.length),
-    })),
     Match.tag('PlanRelease', (release) => ({
       phase: 'release' as const,
       thisCycle: Count.make(release.cycle.length),

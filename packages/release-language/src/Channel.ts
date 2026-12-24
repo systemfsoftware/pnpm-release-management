@@ -1,5 +1,5 @@
 import * as Result from 'effect/Result'
-import type { Channel, ChannelRefusal } from './Channel.schema.js'
+import type { Channel, ReleaseBranchUnknown } from './Channel.schema.js'
 import type { ReleaseConfig } from './Config.schema.js'
 import { GitRef } from './Workspace.schema.js'
 
@@ -11,13 +11,11 @@ const BETA_RELEASE_BRANCH = GitRef.make('changeset-release/beta')
 export const channelOf = (
   release: ReleaseConfig,
   runningBranch: string | undefined,
-): Result.Result<Channel, ChannelRefusal> => {
+): Result.Result<Channel, ReleaseBranchUnknown> => {
   if (runningBranch === undefined || runningBranch === release.base) return Result.succeed('stable')
   if (runningBranch !== BETA_BRANCH) {
     return Result.fail({ _tag: 'ReleaseBranchUnknown', branch: runningBranch, base: release.base })
   }
-  const { strategy } = release.versioning
-  if (strategy !== undefined) return Result.fail({ _tag: 'BetaNeedsPnpm', strategy })
   return Result.succeed('beta')
 }
 

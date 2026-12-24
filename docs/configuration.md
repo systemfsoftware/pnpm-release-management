@@ -10,64 +10,52 @@ members are the packages its globs match, and the root is never a member. No
 a single package: the root manifest is the one member when it names the package
 and is not `private: true`, and its member directory is `.`.
 
-| Key                             | Default                     | Meaning                                                                     |
-| ------------------------------- | --------------------------- | --------------------------------------------------------------------------- |
-| `base`                          | required                    | branch the release PR targets                                               |
-| `branch`                        | required                    | branch the release PR is opened from                                        |
-| `changesetDir`                  | `.changeset`                | where pending intents live                                                  |
-| `changelogDir`                  | `<changesetDir>/changelogs` | `registry` storage: where generated per-package changelogs are parked       |
-| `versioning.strategy`           | pnpm                        | `surfaces` or `changesets`; omit it to let pnpm version                     |
-| `versioning.manifest`           | —                           | `surfaces`: the JSON manifest that owns the version                         |
-| `versioning.changelog`          | —                           | `surfaces`: the root changelog that receives the release summary            |
-| `versioning.surfaces[]`         | `[]`                        | additional files rewritten on every bump                                    |
-| `gate.strategy`                 | required                    | `turbo` (a task graph decides) or `paths` without a root Turbo config       |
-| `gate.task`                     | `build`                     | `turbo`: the task whose inputs decide the changed packages                  |
-| `distribution.launcherManifest` | —                           | required only for repositories that ship platform packages                  |
-| `distribution.targets[]`        | —                           | `{ target, suffix, os, cpu, libc?, runner, bin }`                           |
-| `legacyTags.tag` / `.through`   | —                           | release tags cut under an earlier scheme; see [Legacy tags](legacy-tags.md) |
-| `privatePackages`               | `[]`                        | private packages to release; see [Packages outside npm](distribution.md)    |
-| `pr.title` / `pr.body`          | built-in copy               | release PR copy                                                             |
+| Key                             | Default       | Meaning                                                                     |
+| ------------------------------- | ------------- | --------------------------------------------------------------------------- |
+| `base`                          | required      | branch the release PR targets                                               |
+| `branch`                        | required      | branch the release PR is opened from                                        |
+| `changesetDir`                  | `.changeset`  | where pending intents live                                                  |
+| `versioning.surfaces[]`         | `[]`          | files besides `package.json` that follow a package's version                |
+| `gate.strategy`                 | required      | `turbo` (a task graph decides) or `paths` without a root Turbo config       |
+| `gate.task`                     | `build`       | `turbo`: the task whose inputs decide the changed packages                  |
+| `distribution.launcherManifest` | —             | required only for repositories that ship platform packages                  |
+| `distribution.targets[]`        | —             | `{ target, suffix, os, cpu, libc?, runner, bin }`                           |
+| `legacyTags.tag` / `.through`   | —             | release tags cut under an earlier scheme; see [Legacy tags](legacy-tags.md) |
+| `privatePackages`               | `[]`          | private packages to release; see [Packages outside npm](distribution.md)    |
+| `pr.title` / `pr.body`          | built-in copy | release PR copy                                                             |
 
-Member changelogs follow `versioning.changelog.storage` in `pnpm-workspace.yaml`, read with
-`pnpm config get`. Under `repository`, `bump` adds a `## <version>` section to each moved member's
-`CHANGELOG.md`, above its earlier sections, and the release phase reads that section back. Under
-`registry` or unset, `bump` parks one file per moved member under `changelogDir`, and the release
-phase reads that file.
+## Versioning
 
-A surface is one of:
-
-| `kind`  | Fields                                                                              | Example           |
-| ------- | ----------------------------------------------------------------------------------- | ----------------- |
-| `json`  | `path`, optional `package`                                                          | `package.json`    |
-| `toml`  | `path` or `glob`, `header` (`[package]`, `[workspace.package]`), optional `package` | `Cargo.toml`      |
-| `cargo` | `path`, optional `package`                                                          | `Cargo.toml`      |
-| `nix`   | `path`, optional `package`                                                          | `nix/version.nix` |
-
-`surfaces` versioning bumps the manifest, rewrites the version in every declared
-surface, and appends the release summary to the root changelog. `changesets`
-versioning drives the changesets libraries per package: the assembled release
-plan decides each member's bump, workspace dependents move with it, and the
-consumed intents are removed. The workspace root's `package.json` is not read, so
-a private root with no `version` field versions like any other.
-
-A `cargo` surface rewrites `[workspace.package] version` in the named manifest,
-any workspace member that pins a literal `[package] version`, and every
-workspace-member entry in the sibling `Cargo.lock` (registry and git
-dependencies carry a `source` line and are left alone). Its optional `package`
-names the workspace package whose bumped version the Cargo workspace follows;
-it is required under `changesets` versioning, where there is no single version.
-
-## Versioning with pnpm
-
-Leave out `versioning.strategy` and pnpm plans the versions, writes each
-package's `CHANGELOG.md`, records the consumed changesets in
-`.changeset/ledger.yaml` and deletes them.
+pnpm plans the versions, writes each package's `CHANGELOG.md`, records the
+consumed changesets in `.changeset/ledger.yaml` and deletes them. The release
+phase reads each version's notes from that changelog.
 
 ```jsonc
 "versioning": {
   "surfaces": [{ "kind": "cargo", "path": "Cargo.toml", "package": "my-cli" }]
 }
 ```
+
+A surface is one of:
+
+| `kind`  | Fields                                                                     | Example           |
+| ------- | -------------------------------------------------------------------------- | ----------------- |
+| `json`  | `path`, `package`                                                          | `plugin.json`     |
+| `toml`  | `path` or `glob`, `header` (`[package]`, `[workspace.package]`), `package` | `Cargo.toml`      |
+| `cargo` | `path`, `package`                                                          | `Cargo.toml`      |
+| `nix`   | `path`, `package`                                                          | `nix/version.nix` |
+
+`package` names the workspace package whose version the surface follows.
+
+A `cargo` surface rewrites `[workspace.package] version` in the named manifest,
+any workspace member that pins a literal `[package] version`, and every
+workspace-member entry in the sibling `Cargo.lock` (registry and git
+dependencies carry a `source` line and are left alone).
+
+`release.jsonc` no longer takes `versioning.strategy`: a config that names it is
+refused. Delete it, give every surface a `package`, and set
+`versioning.changelog.storage: repository` in `pnpm-workspace.yaml`. Do this on
+the base branch before moving to a release of the tools without the strategies.
 
 The version step refuses, leaving the tree as it was, unless:
 
