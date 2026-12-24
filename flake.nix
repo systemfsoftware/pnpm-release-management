@@ -51,6 +51,20 @@
             inherit pkgs;
             src = self;
             pname = "pnpm-release-management";
+            members = [
+              "@systemfsoftware/changeset-engine"
+              "@systemfsoftware/changesets-adapter"
+              "@systemfsoftware/cli-adapter"
+              "@systemfsoftware/git-adapter"
+              "@systemfsoftware/git-hooks-engine"
+              "@systemfsoftware/github-adapter"
+              "@systemfsoftware/github-release-engine"
+              "@systemfsoftware/pnpm-adapter"
+              "@systemfsoftware/process-adapter"
+              "@systemfsoftware/release-language"
+              "@systemfsoftware/version-engine"
+              "@systemfsoftware/workspace-adapter"
+            ];
           };
           cliApp = appName:
             pkgs.callPackage ./nix/cli-app.nix {

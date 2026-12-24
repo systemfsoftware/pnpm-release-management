@@ -1,19 +1,27 @@
 {
   // This repository dogfoods its own release toolchain: the reusable
   // .github/workflows/release.yml runs these apps against this config on every
-  // push to the trunk. Every workspace member is private, so nothing is
-  // publishable and the plan settles to phase=none — the dogfood proves the
-  // workflow wiring end to end without ever cutting a tag or a GitHub Release.
+  // push to `main` and `beta`. No member ships through npm.
   "base": "main",
   "branch": "changeset-release/main",
   "changesetDir": ".changeset",
-  "changelogDir": ".changeset/changelogs",
-  "versioning": {
-    "strategy": "surfaces",
-    "manifest": "package.json",
-    "changelog": "CHANGELOG.md",
-    "surfaces": [],
-  },
+  // pnpm plans and writes versions. A push to `beta` releases prereleases.
+  "versioning": {},
+  // Released with tags and GitHub Releases, never published to npm.
+  "privatePackages": [
+    "@systemfsoftware/changeset-engine",
+    "@systemfsoftware/changesets-adapter",
+    "@systemfsoftware/cli-adapter",
+    "@systemfsoftware/git-adapter",
+    "@systemfsoftware/git-hooks-engine",
+    "@systemfsoftware/github-adapter",
+    "@systemfsoftware/github-release-engine",
+    "@systemfsoftware/pnpm-adapter",
+    "@systemfsoftware/process-adapter",
+    "@systemfsoftware/release-language",
+    "@systemfsoftware/version-engine",
+    "@systemfsoftware/workspace-adapter",
+  ],
   "gate": { "strategy": "turbo", "task": "build" },
   "pr": {
     "title": "chore(release): version packages",
