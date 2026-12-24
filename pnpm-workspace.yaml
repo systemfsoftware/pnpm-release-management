@@ -11,6 +11,9 @@ minimumReleaseAgeExclude:
   - effect
   - "@effect/*"
   - "@systemfsoftware/*"
+versioning:
+  changelog:
+    storage: repository
 packages:
   - packages/*
   - apps/*
