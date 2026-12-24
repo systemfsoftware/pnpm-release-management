@@ -1,0 +1,8 @@
+"@systemfsoftware/git-hooks-engine@0.0.1":
+  dir: packages/git-hooks-engine
+  intents:
+    - pnpm-versioning
+"@systemfsoftware/github-release-management@0.0.1":
+  dir: apps/github-release-management
+  intents:
+    - beta-release-title
