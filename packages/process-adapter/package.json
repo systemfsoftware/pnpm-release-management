@@ -4,7 +4,7 @@
     "node": ">=26.0.0"
   },
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "license": "Apache-2.0",
   "files": [
@@ -36,12 +36,12 @@
     "effect": "^4.0.0-rc.112"
   },
   "devDependencies": {
+    "@systemfsoftware/effect-gherkin-spec": "^4.0.1",
     "@systemfsoftware/tsconfig": "^2.3.0",
     "@types/node": "^26",
     "rimraf": "^6.1.4",
     "tsdown": "^0.23.7",
     "typescript": "7.1.2",
-    "vitest": "5.1.2",
-    "@systemfsoftware/effect-gherkin-spec": "^4.0.1"
+    "vitest": "5.1.2"
   }
 }
