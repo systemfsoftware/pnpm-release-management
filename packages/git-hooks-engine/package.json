@@ -28,6 +28,9 @@
   ],
   "license": "Apache-2.0",
   "name": "@systemfsoftware/git-hooks-engine",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
