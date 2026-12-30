@@ -1,13 +1,10 @@
 name: CI
 
-# One job per pull request. A pull request runs format, lint, typecheck and build on the affected packages. A Mergify queue draft (head ref
-# `mergify/merge-queue/*`) and a push to main run the full command. Mergify builds its drafts as pull requests, so
-# there is no merge_group trigger. The squash-message lint and the change-intent check are steps of the same job.
-# A newer push to a pull request cancels its older run.
 on:
   push:
-    branches: [main, beta]
+    branches: [mergify/merge-queue/**]
   pull_request:
+    types: [opened, reopened, synchronize]
   workflow_dispatch:
 
 permissions:
@@ -15,10 +12,19 @@ permissions:
 
 jobs:
   checks:
-    uses: systemfsoftware/systemfsoftware/.github/workflows/reusable-ci.yml@6c7bbe6a87ef1651ed49e88254cee11441e233a4
+    uses: systemfsoftware/systemfsoftware/.github/workflows/reusable-ci.yml@dbfb4810246e886f718888230c6dd6f31b363454
     with:
       shell: .#ci
       commitlint: true
       changeset: true
-      fast: pnpm format:check && export TURBO_SCM_BASE="$BASE" TURBO_SCM_HEAD="$HEAD" && pnpm exec turbo run lint typecheck typecheck:node build --affected
-      full: pnpm check:ci
+      flake-outputs: |
+        [
+          {"output": ".#changeset-management", "command": "changeset-management --help"},
+          {"output": ".#version-management", "command": "version-management --help"},
+          {"output": ".#github-release-management", "command": "github-release-management --help"},
+          {"output": ".#git-hooks", "command": "git-hooks --help"},
+          {"output": ".#sandbox", "command": "sandbox -- true"},
+          {"output": ".#comment-checker", "command": "comment-checker --version"}
+        ]
+      fast: scripts/check --static
+      full: scripts/check
