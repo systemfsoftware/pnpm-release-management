@@ -32,15 +32,10 @@ export const storesOf = (workspace: Workspace) =>
     ChangesetStoreLive({ root: workspace.root, changesetDir: workspace.release.changesetDir }),
   )
 
-const hasBetaChannel = (release: ReleaseConfig): boolean => release.versioning.strategy === undefined
+export const refusesPrereleases = (release: ReleaseConfig, targetBranch: string | undefined): boolean =>
+  targetBranch === undefined || targetBranch === '' || targetBranch === release.base
 
-export const refusesPrereleases = (release: ReleaseConfig, targetBranch: string | undefined): boolean => {
-  if (!hasBetaChannel(release)) return false
-  return targetBranch === undefined || targetBranch === '' || targetBranch === release.base
-}
-
-export const targetsBeta = (release: ReleaseConfig, targetBranch: string | undefined): boolean =>
-  hasBetaChannel(release) && targetBranch === BETA_BRANCH
+export const targetsBeta = (targetBranch: string | undefined): boolean => targetBranch === BETA_BRANCH
 
 export const taskOf = (gate: Gate): TaskName | undefined => {
   if (gate.strategy === 'turbo') return gate.task

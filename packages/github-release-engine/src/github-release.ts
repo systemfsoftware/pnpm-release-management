@@ -1,6 +1,5 @@
 import { Cell, Wire } from '@systemfsoftware/effect-cell-types'
 import type {
-  ChangelogStorage,
   CycleEntry,
   GithubReleaseRefusal,
   LegacyTagUnverified,
@@ -17,7 +16,6 @@ import {
   isPrerelease,
   LegacyTags,
   PackageName,
-  RelativePath,
   releaseMembersOf,
   releaseNotesOf,
   ReleaseTag,
@@ -45,7 +43,6 @@ export const GithubReleaseRequest = Wire.wire({
   capturedFile: Wire.mint(S.optional(FsPath)),
   assert: Wire.mint(S.Boolean),
   dryRun: Wire.mint(S.Boolean),
-  changelogDir: Wire.mint(RelativePath),
   legacyTags: Wire.mint(S.optional(LegacyTags)),
   privatePackages: Wire.mint(S.optional(S.Array(PackageName))),
 })
@@ -55,8 +52,6 @@ const readCycle = (
   workspace: WorkspaceStore,
   git: GitPort,
   capturedPath: FsPath | undefined,
-  changelogDir: RelativePath,
-  storage: ChangelogStorage,
   legacyTags: LegacyTags | undefined,
   privatePackages: ReadonlyArray<PackageName>,
 ): Effect.Effect<ReadonlyArray<CycleEntry>, PlanRefusal | MemberRefusal | TagRefusal | LegacyTagUnverified, never> => {
@@ -68,7 +63,7 @@ const readCycle = (
     const members = yield* Effect.fromResult(releaseMembersOf(yield* workspace.listMembers(), privatePackages))
     const tags = yield* git.remoteTags(remote)
     const legacy = yield* legacyReleased({ git, remote, members, remoteTags: tags, legacy: legacyTags })
-    return cycleOf(members, tags, legacy, changelogDir, storage)
+    return cycleOf(members, tags, legacy)
   })
 }
 
@@ -84,14 +79,11 @@ const read = (
     const git = yield* GitPort
     const cycles = yield* CycleStore
     const forge = yield* ForgePort
-    const storage = yield* workspace.changelogStorage()
     const cycle = yield* readCycle(
       cycles,
       workspace,
       git,
       request.captured ?? request.capturedFile,
-      request.changelogDir,
-      storage,
       request.legacyTags,
       request.privatePackages ?? [],
     )
@@ -100,7 +92,7 @@ const read = (
       Effect.map(
         Effect.match(workspace.readFileFromRoot(entry.changelog), {
           onFailure: () => undefined,
-          onSuccess: (file) => releaseNotesOf(storage, file.text, entry.version),
+          onSuccess: (file) => releaseNotesOf(file.text, entry.version),
         }),
         (body) => ({ entry, body }),
       ))

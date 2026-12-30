@@ -14,7 +14,6 @@ import {
 import { ProcessLive } from '@systemfsoftware/process-adapter'
 import { ReleaseConfigStore, RepoRoot } from '@systemfsoftware/release-language'
 import {
-  ChangelogStoreLive,
   ChangesetStoreLive,
   CycleStoreLive,
   ReleaseConfigStoreLive,
@@ -80,7 +79,6 @@ const MainLive = Layer.unwrap(
         GitLive,
         BranchLive,
         ProcessLive,
-        ChangelogStoreLive(root),
         ChangesetStoreLive({ root, changesetDir }),
         CycleStoreLive,
         ReleaseConfigStoreLive,

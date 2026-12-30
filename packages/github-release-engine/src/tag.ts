@@ -14,7 +14,6 @@ import {
   GitPort,
   LegacyTags,
   PackageName,
-  RelativePath,
   releaseMembersOf,
   RemoteName,
   TagAtOtherCommit,
@@ -42,7 +41,6 @@ export const TagRequest = Wire.wire({
   remote: Wire.mint(S.optional(RemoteName)),
   dryRun: Wire.mint(S.Boolean),
   json: Wire.mint(S.Boolean),
-  changelogDir: Wire.mint(RelativePath),
   legacyTags: Wire.mint(S.optional(LegacyTags)),
   privatePackages: Wire.mint(S.optional(S.Array(PackageName))),
 })
@@ -90,7 +88,6 @@ const readLive = (input: {
   readonly workspace: WorkspaceStore
   readonly git: GitPort
   readonly remote: RemoteName
-  readonly changelogDir: RelativePath
   readonly excluded: ReadonlyArray<PackageName>
   readonly legacyTags: LegacyTags | undefined
   readonly privatePackages: ReadonlyArray<PackageName>
@@ -107,9 +104,8 @@ const readLive = (input: {
       remoteTags: tags,
       legacy: input.legacyTags,
     })
-    const storage = yield* input.workspace.changelogStorage()
     return {
-      entries: dropExcluded(cycleOf(members, tags, legacy, input.changelogDir, storage), input.excluded),
+      entries: dropExcluded(cycleOf(members, tags, legacy), input.excluded),
       issue: undefined,
     }
   })
@@ -120,7 +116,6 @@ const readCycle = (input: {
   readonly git: GitPort
   readonly remote: RemoteName
   readonly capturedPath: FsPath | undefined
-  readonly changelogDir: RelativePath
   readonly excluded: ReadonlyArray<PackageName>
   readonly legacyTags: LegacyTags | undefined
   readonly privatePackages: ReadonlyArray<PackageName>
@@ -151,7 +146,6 @@ const read = (
       git,
       remote,
       capturedPath: request.captured ?? request.capturedFile,
-      changelogDir: request.changelogDir,
       excluded: exclusion.names,
       legacyTags: request.legacyTags,
       privatePackages: request.privatePackages ?? [],

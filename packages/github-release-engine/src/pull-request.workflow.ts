@@ -61,11 +61,6 @@ export class PullRequestHeadInvalid extends S.TaggedError<PullRequestHeadInvalid
   { branch: GitRef },
 ) {}
 
-export class PullRequestUnversioned extends S.TaggedError<PullRequestUnversioned>()(
-  'PullRequestUnversioned',
-  { pending: Count },
-) {}
-
 export class PullRequestCommand extends S.TaggedClass<PullRequestCommand>()(
   'PullRequestCommand',
   {
@@ -81,7 +76,6 @@ export class PullRequestCommand extends S.TaggedClass<PullRequestCommand>()(
     slug: RepoSlug,
     remote: RemoteName,
     labels: S.Array(ReleaseLabel),
-    plannedByPnpm: S.Boolean,
   },
 ) {}
 
@@ -93,14 +87,12 @@ export type PullRequestDecision =
 
 const BodyBadCase = S.TaggedStruct('BodyBad', { path: FsPath })
 const HeadBadCase = S.TaggedStruct('HeadBad', { branch: GitRef })
-const UnversionedCase = S.TaggedStruct('Unversioned', { pending: Count })
 const RefreshingCase = S.TaggedStruct('Refreshing', { number: PullRequestNumber })
 const ClosingCase = S.TaggedStruct('Closing', { number: PullRequestNumber, branch: GitRef })
 const VacantCase = S.TaggedStruct('Vacant', { branch: GitRef })
 const PullRequestCase = S.Union([
   BodyBadCase,
   HeadBadCase,
-  UnversionedCase,
   RefreshingCase,
   ClosingCase,
   VacantCase,
@@ -115,10 +107,6 @@ const pullRequestCaseOf = (command: PullRequestCommand): PullRequestCase => {
   const branch = command.branch
   if (branch === command.base) {
     return HeadBadCase.make({ branch })
-  }
-  // pnpm may keep changesets it has already applied, so their presence does not mean the version step is missing.
-  if (command.pending > 0 && !command.plannedByPnpm) {
-    return UnversionedCase.make({ pending: command.pending })
   }
   return Match.value(command.existing).pipe(
     Match.tag('PullRequestFound', (found): PullRequestCase => {
@@ -138,15 +126,12 @@ export const pullRequest = Workflow.make(
     command,
   ): Result.Result<
     PullRequestCreated | PullRequestUpdated | PullRequestClosed | PullRequestVacant,
-    PullRequestBodyUnreadable | PullRequestHeadInvalid | PullRequestUnversioned
+    PullRequestBodyUnreadable | PullRequestHeadInvalid
   > =>
     Match.value(pullRequestCaseOf(command)).pipe(
       Match.tag('BodyBad', (bad) => Result.fail(PullRequestBodyUnreadable.make({ path: bad.path }))),
       Match.tag('HeadBad', (bad) => Result.fail(PullRequestHeadInvalid.make({ branch: bad.branch }))),
-      Match.tag('Unversioned', (unversioned) =>
-        Result.fail(PullRequestUnversioned.make({ pending: unversioned.pending }))),
-      Match.tag('Refreshing', (refreshing) =>
-        Result.succeed(PullRequestUpdated.make({ number: refreshing.number }))),
+      Match.tag('Refreshing', (refreshing) => Result.succeed(PullRequestUpdated.make({ number: refreshing.number }))),
       Match.tag('Closing', (closing) =>
         Result.succeed(
           PullRequestClosed.make({

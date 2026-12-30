@@ -1,17 +1,6 @@
 import { NodeServices } from '@effect/platform-node'
-import { ChangesetsPortLive } from '@systemfsoftware/changesets-adapter'
-import { Cell } from '@systemfsoftware/effect-cell-types'
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
-import { ReleaseConfigStore, RepoRoot } from '@systemfsoftware/release-language'
-import { bumpCell, bumpInputOf } from '@systemfsoftware/version-engine'
-import {
-  ChangelogStoreLive,
-  ChangesetStoreLive,
-  ReleaseConfigStoreLive,
-  SurfaceStoreLive,
-  WorkspaceStoreLive,
-} from '@systemfsoftware/workspace-adapter'
-import { Effect, Layer } from 'effect'
+import { Effect } from 'effect'
 import { FileSystem } from 'effect/FileSystem'
 import { Path } from 'effect/Path'
 import * as Stream from 'effect/Stream'
@@ -64,7 +53,7 @@ const RELEASE_CONFIG = `${
     {
       base: 'main',
       branch: 'changeset-release/main',
-      versioning: { strategy: 'changesets' },
+      versioning: {},
       gate: { strategy: 'paths' },
     },
     null,
@@ -127,34 +116,17 @@ const topicBranch = (root: string, files: ReadonlyArray<readonly [string, string
     return root
   })
 
-const storesAt = (root: RepoRoot) =>
+const releaseCommit = (
+  root: string,
+  files: ReadonlyArray<readonly [string, string]>,
+  consumed: ReadonlyArray<string>,
+) =>
   Effect.gen(function*() {
-    const configs = yield* ReleaseConfigStore
-    const release = yield* configs.loadConfig(root)
-    return {
-      release,
-      layer: Layer.mergeAll(
-        WorkspaceStoreLive(root),
-        SurfaceStoreLive(root),
-        ChangelogStoreLive(root),
-        ChangesetsPortLive({ root, base: release.base }),
-        ChangesetStoreLive({ root, changesetDir: release.changesetDir }),
-      ),
-    }
-  }).pipe(Effect.provide(ReleaseConfigStoreLive))
-
-const versionPending = (root: string) =>
-  Effect.gen(function*() {
-    const stores = yield* storesAt(RepoRoot.make(root))
-    const request = bumpInputOf(stores.release)
-    if (request.strategy === 'pnpm') return yield* Effect.die(new Error('this fixture versions with changesets'))
-    yield* Cell.run(Cell.provide(bumpCell, stores.layer), request)
-  })
-
-const releaseBranch = (root: string, from: string) =>
-  Effect.gen(function*() {
-    yield* git(root, 'checkout', '-q', '-B', 'changeset-release/main', from)
-    yield* versionPending(root)
+    const fs = yield* FileSystem
+    const path = yield* Path
+    yield* git(root, 'checkout', '-q', '-b', 'changeset-release/main', 'main')
+    yield* write(root, files)
+    yield* Effect.forEach(consumed, (file) => fs.remove(path.join(root, file)), { discard: true })
     return yield* commitAll(root, 'chore(release): version packages')
   })
 
@@ -173,23 +145,10 @@ const gate = (root: string, base: string) =>
 
 const PENDING = [['.changeset/fix-a.md', intent({ '@t/a': 'patch' })]] as const
 
-const SINGLE_RELEASE_CONFIG = `${
-  JSON.stringify(
-    {
-      base: 'main',
-      branch: 'changeset-release/main',
-      versioning: { strategy: 'changesets' },
-      gate: { strategy: 'paths' },
-    },
-    null,
-    2,
-  )
-}\n`
-
 const SINGLE_BASE_FILES: ReadonlyArray<readonly [string, string]> = [
   ['package.json', '{\n  "name": "@t/single",\n  "version": "1.0.0",\n  "main": "src/index.js"\n}\n'],
   ['pnpm-workspace.yaml', 'versioning:\n  changelog:\n    storage: repository\n'],
-  ['release.jsonc', SINGLE_RELEASE_CONFIG],
+  ['release.jsonc', RELEASE_CONFIG],
   ['CHANGELOG.md', '# Changelog\n'],
   ['.changeset/README.md', '# Changesets\n'],
   ['src/index.js', 'export const single = 1\n'],
@@ -249,11 +208,21 @@ const ledger = (version: string) => `"@t/a@${version}":\n  dir: packages/a\n  in
 const memberRewrittenInAnotherKeyOrder = (name: string, version: string, extra: Readonly<Record<string, unknown>>) =>
   json({ type: 'module', name, version, main: 'index.js', ...extra })
 
-const PNPM_RELEASE: ReadonlyArray<readonly [string, string]> = [
+const FIX_A_RELEASE: ReadonlyArray<readonly [string, string]> = [
   ['.changeset/ledger.yaml', ledger('1.0.1')],
-  ['plugin.json', json({ name: 'plugin', version: '1.0.1' })],
   ['packages/a/package.json', member('@t/a', '1.0.1')],
   ['packages/a/CHANGELOG.md', '# @t/a\n\n## 1.0.1\n\n### Patch Changes\n\n- Fixes a thing.\n'],
+]
+
+const SINGLE_RELEASE: ReadonlyArray<readonly [string, string]> = [
+  ['.changeset/ledger.yaml', '"@t/single@1.1.0":\n  dir: .\n  intents:\n    - grow-single\n'],
+  ['package.json', '{\n  "name": "@t/single",\n  "version": "1.1.0",\n  "main": "src/index.js"\n}\n'],
+  ['CHANGELOG.md', '# Changelog\n\n## 1.1.0\n\n### Minor Changes\n\n- The root package grows.\n'],
+]
+
+const PNPM_RELEASE: ReadonlyArray<readonly [string, string]> = [
+  ...FIX_A_RELEASE,
+  ['plugin.json', json({ name: 'plugin', version: '1.0.1' })],
   ['packages/b/package.json', memberRewrittenInAnotherKeyOrder('@t/b', '1.0.1', DEPENDS_ON_A)],
   ['packages/b/CHANGELOG.md', '# @t/b\n\n## 1.0.1\n'],
 ]
@@ -265,13 +234,8 @@ const pnpmReleaseBranch = (
   consumed: ReadonlyArray<string>,
 ) =>
   Effect.gen(function*() {
-    const fs = yield* FileSystem
-    const path = yield* Path
     const root = yield* repositoryFrom(PNPM_BASE_FILES, PENDING)
-    yield* git(root, 'checkout', '-q', '-b', 'changeset-release/main', 'main')
-    yield* write(root, files)
-    yield* Effect.forEach(consumed, (file) => fs.remove(path.join(root, file)), { discard: true })
-    yield* commitAll(root, 'chore(release): version packages')
+    yield* releaseCommit(root, files, consumed)
     return root
   })
 
@@ -285,12 +249,12 @@ Feature('The changeset gate re-derives release commits in a real repository').bo
     'A queue draft holding the real release commit passes on a merge-queue branch',
     { scenarioLayer: NodeServices.layer },
     Gherkin.Do.pipe(
-      Given('a main with a pending intent and a queue draft merging the release commit the bump wrote')(
+      Given('a main with a pending intent and a queue draft merging its release commit')(
         'root',
         () =>
           Effect.gen(function*() {
             const root = yield* repository(PENDING)
-            const release = yield* releaseBranch(root, 'main')
+            const release = yield* releaseCommit(root, FIX_A_RELEASE, CONSUMED)
             yield* queueDraft(root, 'main', release)
             return root
           }),
@@ -335,15 +299,15 @@ Feature('The changeset gate re-derives release commits in a real repository').bo
   )
 
   scenario(
-    'A release commit that bumped the root package replays with the root changelog',
+    'A release commit that bumped the root package passes with the root changelog',
     { scenarioLayer: NodeServices.layer },
     Gherkin.Do.pipe(
-      Given('a release branch holding the bump the root intent wrote')(
+      Given('a release branch holding the bump of the root intent')(
         'root',
         () =>
           Effect.gen(function*() {
             const root = yield* repositoryFrom(SINGLE_BASE_FILES, SINGLE_PENDING)
-            yield* releaseBranch(root, 'main')
+            yield* releaseCommit(root, SINGLE_RELEASE, ['.changeset/grow-single.md'])
             return root
           }),
       ),

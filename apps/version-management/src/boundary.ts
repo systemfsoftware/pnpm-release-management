@@ -1,23 +1,12 @@
-import { ChangesetsPortLive } from '@systemfsoftware/changesets-adapter'
 import { resolveWorkspaceRoot } from '@systemfsoftware/cli-adapter'
 import { GitLive } from '@systemfsoftware/git-adapter'
 import { PnpmPortLive } from '@systemfsoftware/pnpm-adapter'
 import { RelativePath, type ReleaseConfig, ReleaseConfigStore, type RepoRoot } from '@systemfsoftware/release-language'
-import {
-  type PinRootManifestInput,
-  ROOT_MANIFEST,
-  type SyncInput,
-  versionTargetsOf,
-} from '@systemfsoftware/version-engine'
-import {
-  ChangelogStoreLive,
-  ChangesetStoreLive,
-  SurfaceStoreLive,
-  WorkspaceStoreLive,
-} from '@systemfsoftware/workspace-adapter'
+import { type PinRootManifestInput, ROOT_MANIFEST } from '@systemfsoftware/version-engine'
+import { ChangesetStoreLive, SurfaceStoreLive, WorkspaceStoreLive } from '@systemfsoftware/workspace-adapter'
 import { Effect, Layer, Option } from 'effect'
 import * as S from 'effect/Schema'
-import type { ManifestPathRefused, SyncActionMissing } from './refusal.schema.js'
+import type { ManifestPathRefused, SyncActionMissing, SyncActionUnknown } from './refusal.schema.js'
 
 export interface Workspace {
   readonly root: RepoRoot
@@ -26,13 +15,14 @@ export interface Workspace {
 
 export const syncActionOf = (
   subcommand: Option.Option<string>,
-): Effect.Effect<string, SyncActionMissing> =>
+): Effect.Effect<'check', SyncActionMissing | SyncActionUnknown> =>
   Effect.gen(function*() {
     const action = Option.getOrUndefined(subcommand)
     if (action === undefined) {
       return yield* Effect.fail<SyncActionMissing>({ _tag: 'SyncActionMissing' })
     }
-    return action
+    if (action === 'check') return 'check' as const
+    return yield* Effect.fail<SyncActionUnknown>({ _tag: 'SyncActionUnknown', given: action })
   })
 
 const releaseOf = (root: RepoRoot) =>
@@ -54,36 +44,19 @@ export const syncWorkspaceOf = (
 ) =>
   Effect.gen(function*() {
     const root = yield* resolveWorkspaceRoot(flag)
-    const action = yield* syncActionOf(subcommand)
+    yield* syncActionOf(subcommand)
     const release = yield* releaseOf(root)
-    return { root, release, action }
+    return { root, release }
   })
 
 export const storesOf = (workspace: Workspace) =>
   Layer.mergeAll(
     WorkspaceStoreLive(workspace.root),
     SurfaceStoreLive(workspace.root),
-    ChangelogStoreLive(workspace.root),
-    ChangesetsPortLive({ root: workspace.root, base: workspace.release.base }),
     PnpmPortLive(workspace.root),
     GitLive,
     ChangesetStoreLive({ root: workspace.root, changesetDir: workspace.release.changesetDir }),
   )
-
-export const syncRequestOf = (
-  release: ReleaseConfig,
-  action: string,
-  version: string | undefined,
-): SyncInput => {
-  const targets = versionTargetsOf(release)
-  return {
-    strategy: release.versioning.strategy ?? 'pnpm',
-    action,
-    version,
-    manifest: targets.manifest,
-    surfaces: targets.surfaces,
-  }
-}
 
 export const pinRequestOf = (
   release: ReleaseConfig,

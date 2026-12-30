@@ -1,10 +1,4 @@
-import type {
-  ChangelogStorage,
-  LegacyRelease,
-  Member,
-  PackageName,
-  RelativePath,
-} from '@systemfsoftware/release-language'
+import type { LegacyRelease, Member, PackageName } from '@systemfsoftware/release-language'
 import {
   CycleEntry,
   memberChangelogPathOf,
@@ -19,8 +13,6 @@ export const cycleOf = (
   members: ReadonlyArray<Member>,
   remoteTags: ReadonlyArray<ReleaseTag>,
   legacyReleased: ReadonlyArray<LegacyRelease>,
-  changelogDir: RelativePath,
-  storage: ChangelogStorage,
 ): ReadonlyArray<CycleEntry> =>
   members
     .filter((member) => member.publishable)
@@ -32,7 +24,7 @@ export const cycleOf = (
         name: member.name,
         version: member.manifest.version,
         tag: tagOf(member.name, member.manifest.version),
-        changelog: memberChangelogPathOf(storage, changelogDir, member, member.manifest.version),
+        changelog: memberChangelogPathOf(member),
       })
     )
 

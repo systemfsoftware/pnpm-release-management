@@ -14,7 +14,7 @@ A member that carries two identities: the workspace's own declaration and an npm
 
 ### Root manifest
 
-The manifest at the repository root. It declares the repository's own metadata rather than a member's, and where the package manager is pnpm it holds the dependency graph that task-level resolution consults before any task in the workspace runs. It may declare no version at all: versioning that moves each member on its own plan never reads it, while versioning that keeps one consolidated version reads it as the source of that version.
+The manifest at the repository root. It declares the repository's own metadata rather than a member's, and where the package manager is pnpm it holds the dependency graph that task-level resolution consults before any task in the workspace runs. In a workspace it may declare no version at all: each member moves on its own plan.
 
 ### Root-importer row
 
@@ -40,13 +40,17 @@ A comparison whose base and head revisions both hold a root Turbo config, so Tur
 
 ### Intent
 
-A pending note of one change to release. Its frontmatter names the members it affects and the bump each takes (major, minor, patch, or none), and its markdown body describes the change for readers of the changelog. A bump consumes every pending intent and removes it.
+A pending note of one change to release. Its frontmatter names the members it affects and the bump each takes (major, minor, patch, or none), and its markdown body describes the change for readers of the changelog. A bump consumes every pending intent, records it in the ledger and removes it; a beta bump keeps the file until the version goes stable.
 
 The body keeps its own block structure, paragraphs and lists included, so text assembled from several intents is joined as separate blocks, never inline.
 
-### Parked changelog
+### Version output
 
-A member's changelog for one released version, written by the version bump under the changelog directory rather than beside the member, when the release config stores changelogs in the registry. Its name joins the member name, with `/` replaced by `!`, to the version. The release step later turns it into that version's GitHub Release notes. The changelog directory is the tool's own: a fresh checkout does not have it, and the bump creates it.
+What a version bump writes: the new versions, each member's `CHANGELOG.md` section, the ledger entry naming the intents each version consumed, and the version surfaces. A release commit holds version output and nothing else, and the release step reads a version's GitHub Release notes from its changelog section.
+
+### Beta channel
+
+The prerelease line a push to `beta` releases. Its versions carry a prerelease tag, and its changes reach the base branch without its version output, so the base branch versions them again as stable.
 
 ## Flagged ambiguities
 

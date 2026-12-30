@@ -165,7 +165,7 @@ const configStore = Layer.succeed(ReleaseConfigStore, {
         base: 'main',
         branch: 'changeset-release/main',
         changesetDir: S.decodeUnknownSync(S.Struct({ changesetDir: S.String }))(parsed).changesetDir,
-        versioning: { strategy: 'changesets' },
+        versioning: {},
         gate: { strategy: 'paths' },
       }),
     )

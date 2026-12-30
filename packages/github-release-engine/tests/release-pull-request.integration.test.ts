@@ -1,22 +1,14 @@
 import { NodeServices } from '@effect/platform-node'
-import { ChangesetsPortLive } from '@systemfsoftware/changesets-adapter'
 import { Cell } from '@systemfsoftware/effect-cell-types'
 import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoftware/effect-gherkin-spec'
 import { GitLive } from '@systemfsoftware/git-adapter'
 import { pullRequestCell } from '@systemfsoftware/github-release-engine'
 import { GitRef, PrTitle, RelativePath, ReleaseLabel, RepoRoot } from '@systemfsoftware/release-language'
-import { bumpCell, BumpInput } from '@systemfsoftware/version-engine'
-import {
-  ChangelogStoreLive,
-  ChangesetStoreLive,
-  SurfaceStoreLive,
-  WorkspaceStoreLive,
-} from '@systemfsoftware/workspace-adapter'
+import { ChangesetStoreLive, WorkspaceStoreLive } from '@systemfsoftware/workspace-adapter'
 import { Effect, Layer } from 'effect'
 import { FileSystem } from 'effect/FileSystem'
 import * as Match from 'effect/Match'
 import { Path } from 'effect/Path'
-import * as S from 'effect/Schema'
 import { expect, vi } from 'vitest'
 import { makeFakeForge } from './__fixtures__/FakeForge.js'
 import { git, insideRepo, SEED_IDENTITY, withoutGitIdentity, writeFiles } from './__fixtures__/RealGit.js'
@@ -28,7 +20,7 @@ vi.setConfig({ testTimeout: SPAWNS_REAL_PNPM_AND_GIT_TIMEOUT_MS })
 
 const SLUG_URL = 'https://github.com/acme/acme.git'
 const changesetDir = RelativePath.make('.changeset')
-const changelogDir = RelativePath.make('.changeset/changelogs')
+const ledger = RelativePath.make('.changeset/ledger.yaml')
 const title = PrTitle.make('chore(release): version packages')
 const base = GitRef.make('main')
 const branch = GitRef.make('release')
@@ -38,7 +30,6 @@ const SETTLED_FILES: ReadonlyArray<readonly [string, string]> = [
   ['pnpm-workspace.yaml', 'packages:\n  - packages/*\n'],
   ['packages/alpha/package.json', `{\n  "name": "@e2e/alpha",\n  "version": "1.0.0"\n}\n`],
   ['.changeset/README.md', '# Changesets\n'],
-  ['.changeset/changelogs/.gitkeep', ''],
 ]
 
 const PENDING_FILES: ReadonlyArray<readonly [string, string]> = [
@@ -84,24 +75,21 @@ const withConsumerHusky = (files: ReadonlyArray<readonly [string, string]>) =>
     return repo
   })
 
+const PNPM_WROTE: ReadonlyArray<readonly [string, string]> = [
+  ['packages/alpha/package.json', `{\n  "name": "@e2e/alpha",\n  "version": "1.1.0"\n}\n`],
+  ['packages/alpha/CHANGELOG.md', '# @e2e/alpha\n\n## 1.1.0\n'],
+  ['.changeset/ledger.yaml', '"@e2e/alpha@1.1.0":\n  intents:\n    - alpha-minor\n'],
+]
+
 const bump = (root: RepoRoot) =>
   Effect.gen(function*() {
-    const bumpLayer = Layer.mergeAll(
-      WorkspaceStoreLive(root),
-      SurfaceStoreLive(root),
-      ChangelogStoreLive(root),
-      ChangesetStoreLive({ root, changesetDir }),
-      ChangesetsPortLive({ root, base }),
-    ).pipe(Layer.provide(NodeServices.layer))
-    const input = yield* S.decodeUnknownEffect(BumpInput)({
-      strategy: 'changesets',
-      changelogDir,
-      surfaces: [],
-    })
-    yield* Cell.run(Cell.provide(bumpCell, bumpLayer), input)
+    const fs = yield* FileSystem
+    const path = yield* Path
+    yield* writeFiles(root, PNPM_WROTE)
+    yield* fs.remove(path.join(root, '.changeset/alpha-minor.md'))
   })
 
-const openReleasePullRequest = (root: RepoRoot, pnpmLedger?: RelativePath) =>
+const openReleasePullRequest = (root: RepoRoot) =>
   Effect.gen(function*() {
     const forge = makeFakeForge()
     const prLayer = Layer.mergeAll(
@@ -118,8 +106,7 @@ const openReleasePullRequest = (root: RepoRoot, pnpmLedger?: RelativePath) =>
           base,
           branch,
           labels: [ReleaseLabel.make('release')],
-          changelogDir,
-          pnpmLedger,
+          ledger,
         }),
         {
           onFailure: (refusal) => ({ _tag: 'refused' as const, refusal }),
@@ -158,7 +145,7 @@ Feature('The release PR is opened from the tree the version step bumped').body((
             '"version": "1.1.0"',
           )
           expect(yield* git(s.repo.remote, 'ls-tree', '--name-only', 'release', '.changeset/')).toEqual(
-            ['.changeset/README.md', '.changeset/changelogs'].join('\n'),
+            ['.changeset/README.md', '.changeset/ledger.yaml'].join('\n'),
           )
         })
       ),
@@ -257,31 +244,6 @@ Feature('The release PR is opened from the tree the version step bumped').body((
   )
 
   scenario(
-    'pr with intents still pending refuses instead of reporting nothing to release',
-    { scenarioLayer: NodeServices.layer },
-    Gherkin.Do.pipe(
-      Given('a committed workspace with one pending minor intent for alpha')(
-        'repo',
-        () => committedRepo(PENDING_FILES),
-      ),
-      When('pr runs before the version step')('run', (s) => openReleasePullRequest(s.repo.root)),
-      Then('pr refuses with the pending count and pushes nothing')((s) =>
-        Effect.gen(function*() {
-          Match.value(s.run.outcome).pipe(
-            Match.tag('refused', ({ refusal }) =>
-              expect(refusal).toMatchObject({ _tag: 'PullRequestUnversioned', pending: 1 })),
-            Match.tag('decided', ({ decision }) =>
-              expect.fail(`expected a refusal, got ${decision._tag}`)),
-            Match.exhaustive,
-          )
-          expect(s.run.forge.calls.createdPullRequests).toEqual([])
-          expect(yield* remoteBranches(s.repo.remote)).toEqual('')
-        })
-      ),
-    ),
-  )
-
-  scenario(
     'With pnpm, a version step that keeps its changesets still opens the release PR',
     { scenarioLayer: NodeServices.layer },
     Gherkin.Do.pipe(
@@ -295,15 +257,7 @@ Feature('The release PR is opened from the tree the version step bumped').body((
       ),
       When('pnpm has written the version, its changelog and the ledger, and pr runs')(
         'run',
-        (s) =>
-          Effect.andThen(
-            writeFiles(s.repo.root, [
-              ['packages/alpha/package.json', `{\n  "name": "@e2e/alpha",\n  "version": "1.1.0"\n}\n`],
-              ['packages/alpha/CHANGELOG.md', '# @e2e/alpha\n\n## 1.1.0\n'],
-              ['.changeset/ledger.yaml', '"@e2e/alpha@1.1.0":\n  intents:\n    - alpha-minor\n'],
-            ]),
-            openReleasePullRequest(s.repo.root, RelativePath.make('.changeset/ledger.yaml')),
-          ),
+        (s) => Effect.andThen(writeFiles(s.repo.root, PNPM_WROTE), openReleasePullRequest(s.repo.root)),
       ),
       Then('the release commit holds what pnpm wrote beside the kept intent')((s) =>
         Effect.gen(function*() {
@@ -332,10 +286,7 @@ Feature('The release PR is opened from the tree the version step bumped').body((
             (repo) => writeFiles(repo.root, [['.release/captured.json', '{"entries":[]}\n']]),
           ),
       ),
-      When('the version step bumps nothing and pr runs')(
-        'run',
-        (s) => Effect.andThen(bump(s.repo.root), openReleasePullRequest(s.repo.root)),
-      ),
+      When('the version step bumps nothing and pr runs')('run', (s) => openReleasePullRequest(s.repo.root)),
       Then('the release PR rests vacant and nothing is committed or pushed')((s) =>
         Effect.gen(function*() {
           Match.value(s.run.outcome).pipe(
@@ -381,7 +332,8 @@ Feature('The release PR is opened from the tree the version step bumped').body((
           expect(yield* git(s.repo.remote, 'diff-tree', '--no-commit-id', '--name-status', '-r', 'release')).toEqual(
             [
               'D\t.changeset/alpha-minor.md',
-              'A\t.changeset/changelogs/@e2e!alpha@1.1.0.md',
+              'A\t.changeset/ledger.yaml',
+              'A\tpackages/alpha/CHANGELOG.md',
               'M\tpackages/alpha/package.json',
             ].join('\n'),
           )

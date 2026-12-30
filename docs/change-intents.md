@@ -22,14 +22,14 @@ node apps/changeset-management/dist/main.js new @scope/alpha --bump minor \
 ```
 
 `none` consumes an intent without moving a version — use it for work that must
-be recorded but does not ship. `version bump` deletes every intent it consumes,
-so the release PR diff _is_ the set of notes that shipped. `release pr` runs
-after `version bump` and commits the tree bump left: changes to tracked files
-open or refresh the release PR, an unchanged tree closes it, and an intent still
-on disk means bump has not run, so `pr` refuses instead of reporting nothing to
-release. The release commit holds the tracked changes plus the changelogs bump
-created; any other untracked file, such as a `.release/` artifacts directory,
-neither opens the release PR nor rides into its commit. The release commit is
+be recorded but does not ship. `version bump` records every intent it consumes
+in `.changeset/ledger.yaml` and deletes it (on `beta`, only once the version
+goes stable), so the release PR diff _is_ the set of notes that shipped.
+`release pr` runs after `version bump` and commits the tree bump left: changes
+to tracked files open or refresh the release PR, and an unchanged tree closes
+it. The release commit holds the tracked changes plus the changelogs and ledger
+bump created; any other untracked file, such as a `.release/` artifacts
+directory, neither opens the release PR nor rides into its commit. The release commit is
 authored and committed as `github-actions[bot]
 <41898282+github-actions[bot]@users.noreply.github.com>`, passed to that one
 `git commit` with `-c`, so `pr` needs no git identity on the runner and changes
@@ -41,14 +41,15 @@ The check runs on every pull request, the release PR and merge-queue drafts
 included; it never looks at the branch name. It reads the commits between the
 merge base and `HEAD` one at a time.
 
-- A commit that deletes intents present at the merge base and adds or edits
-  none is a release candidate. The check replays it: it checks out the commit's
-  parent in a temporary worktree, sets aside the intents the commit did not
-  delete, runs the same `version bump`, stages the result the way `release pr`
-  does and compares the tree. An exact match is a verified release commit, and
-  the paths it touched need no new intent. Any other difference refuses the
-  check and names each path, so a manifest edit, a dropped sibling release or
-  an extra file cannot ride in a release commit.
+- A commit that deletes intents present at the merge base, or changes the
+  ledger, and adds or edits no intent is a release candidate. The check judges
+  it by its contents: each new version has a ledger entry the commit adds or
+  depends on a package that has one, and nothing but versions, changelogs, the
+  ledger and the version surfaces differs. A verified release commit needs no
+  new intent for the paths it touched. Any other difference refuses the check
+  and names each path, so a manifest edit or an extra file cannot ride in a
+  release commit. The check does not run pnpm again, so review the version
+  numbers, changelog text and ledger entries in the release pull request.
 - A release commit cut from an older base is refused when the base has since
   changed `release.jsonc`, `pnpm-workspace.yaml`, any `package.json`, a version
   surface `release.jsonc` names, or a non-intent file in the changeset

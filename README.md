@@ -18,18 +18,26 @@ flowchart LR
   H --> P["npm publish<br/>(optional)"]
 ```
 
-| Step    | Runs when                                          | Does                                                                                                                                         |
-| ------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| version | pending intents exist on `main`                    | bumps every affected version surface, writes each package's changelog, opens or updates the release pull request on `changeset-release/main` |
-| release | a merged version has no tag yet                    | pushes the tag and cuts a GitHub Release whose body is that version's changelog                                                              |
-| publish | `npm-publish: true` and npm lacks a tagged version | publishes the workspace tarballs to npm through trusted publishing                                                                           |
-| none    | nothing is owed                                    | exits                                                                                                                                        |
+| Step    | Runs when                                          | Does                                                                                                                   |
+| ------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| version | pending intents exist on `main`                    | has pnpm write the versions and changelogs, then opens or updates the release pull request on `changeset-release/main` |
+| release | a merged version has no tag yet                    | pushes the tag and cuts a GitHub Release whose body is that version's changelog                                        |
+| publish | `npm-publish: true` and npm lacks a tagged version | publishes the workspace tarballs to npm through trusted publishing                                                     |
+| none    | nothing is owed                                    | exits                                                                                                                  |
 
 The changelog is written in the version phase, not rebuilt at release time. The release notes are the text reviewed in the release pull request.
 
 ## Quick start
 
-You need three files in the consuming repository: a release workflow, a changeset check and `release.jsonc`.
+You need three files in the consuming repository: a release workflow, a changeset check and `release.jsonc`. pnpm
+writes the versions, so `pnpm` must be 12.9.0 or newer and `pnpm-workspace.yaml` must keep changelogs in the
+repository:
+
+```yaml
+versioning:
+  changelog:
+    storage: repository
+```
 
 **1. The release workflow**, `.github/workflows/release.yml`. You keep the trigger and the permissions; the reusable workflow decides the phase.
 
@@ -81,12 +89,9 @@ jobs:
   "base": "main",
   "branch": "changeset-release/main",
   "versioning": {
-    "strategy": "surfaces",
-    "manifest": "package.json",
-    "changelog": "CHANGELOG.md",
     "surfaces": [
-      { "kind": "toml", "header": "[workspace.package]", "glob": "crates/*/Cargo.toml" },
-      { "kind": "nix", "path": "nix/version.nix" }
+      { "kind": "cargo", "path": "Cargo.toml", "package": "my-cli" },
+      { "kind": "nix", "path": "nix/version.nix", "package": "my-cli" }
     ]
   },
   "gate": { "strategy": "turbo", "task": "build" },
@@ -94,7 +99,7 @@ jobs:
 }
 ```
 
-`surfaces` lists every file besides `package.json` that carries the version, so a Cargo crate or a Nix derivation moves in step. The `gate` decides which packages need an intent: here, any package whose Turbo `build` hash changed. Every key is in [docs/configuration.md](docs/configuration.md).
+`surfaces` lists every file besides `package.json` that carries a package's version, so a Cargo crate or a Nix derivation moves in step with the `package` it names. The `gate` decides which packages need an intent: here, any package whose Turbo `build` hash changed. Every key is in [docs/configuration.md](docs/configuration.md).
 
 Then record an intent with each change, as [docs/change-intents.md](docs/change-intents.md) shows, and merge as usual.
 

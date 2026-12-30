@@ -27,7 +27,7 @@ const privatePhases = async (session: Session): Promise<void> => {
         `{ "name": "@e2e/${name}", "version": "1.0.0", "private": true }\n`,
       )
     }
-    await world.write(`${FIXTURE}/.changeset/changelogs/@e2e!tool@1.0.0.md`, 'The first release.\n')
+    await world.write(`${FIXTURE}/packages/tool/CHANGELOG.md`, '# @e2e/tool\n\n## 1.0.0\n\nThe first release.\n')
     await sh(world, `${list('@e2e/tool')} && git add -A && git commit -q -m "chore: two private packages"`)
     await sh(world, 'git push -q origin HEAD:main')
   })

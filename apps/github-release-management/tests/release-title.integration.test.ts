@@ -26,7 +26,6 @@ const FILES: Files = [
   ['pnpm-workspace.yaml', 'packages:\n  - packages/*\n'],
   ['packages/alpha/package.json', `{\n  "name": "@e2e/alpha",\n  "version": "1.0.0"\n}\n`],
   ['.changeset/README.md', '# Changesets\n'],
-  ['.changeset/changelogs/.gitkeep', ''],
 ]
 
 const openBetaRelease: Pull = {

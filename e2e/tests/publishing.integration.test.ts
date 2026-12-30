@@ -2,7 +2,7 @@ import { Gherkin, Given, it, layer, makeFeature, Then, When } from '@systemfsoft
 import { Effect } from 'effect'
 import * as S from 'effect/Schema'
 import { expect } from 'vitest'
-import { setupPublishingFixture } from '../fixture.js'
+import { bump, setupPublishedFixture, setupPublishingFixture } from '../fixture.js'
 import { FIXTURE, REGISTRY, type World } from '../harness.js'
 import { Session } from '../session.js'
 import { Release } from './__fixtures__/pipeline.schema.js'
@@ -36,25 +36,31 @@ const freshCheckout = async (world: World): Promise<void> => {
   )
 }
 
-const addIntent = async (world: World, slug: string): Promise<void> => {
-  const created = await world.tool(
-    'changeset-management',
-    'new',
-    `@e2e/alpha --bump minor --summary "${slug}" --slug ${slug}`,
-  )
-  expect(created.code).toBe(0)
+const addIntents = async (world: World, slug: string): Promise<void> => {
+  for (const member of ['alpha', 'beta']) {
+    const created = await world.tool(
+      'changeset-management',
+      'new',
+      `@e2e/${member} --bump minor --summary "${slug}" --slug ${slug}-${member}`,
+    )
+    expect(created.code).toBe(0)
+  }
 }
 
-const publishThenTagPhases = async (session: Session): Promise<void> => {
-  await session.phase('fixture and a registry account', setupPublishingFixture)
+const owedReleaseWithLateIntent = async (world: World): Promise<void> => {
+  await freshCheckout(world)
+  await addIntents(world, 'first')
+  expect((await bump(world)).code).toBe(0)
+  await commitAndPush(world, 'chore(release): version packages')
+  await addIntents(world, 'late')
+  await commitAndPush(world, 'chore: a changeset lands before the release is out')
+}
+
+const refusedUploadPhases = async (session: Session): Promise<void> => {
+  await session.phase('a published fixture', setupPublishedFixture)
 
   await session.phase('one refused upload tags nothing and leaves the release PR alone', async (world) => {
-    await freshCheckout(world)
-    await addIntent(world, 'first')
-    expect((await world.tool('version-management', 'bump')).code).toBe(0)
-    await commitAndPush(world, 'chore(release): version packages')
-    await addIntent(world, 'late')
-    await commitAndPush(world, 'chore: a changeset lands before the release is out')
+    await owedReleaseWithLateIntent(world)
     await world.must(`touch ${BETA_REFUSED}`)
 
     const run = await world.releaseRun(NPM_PUBLISH)
@@ -64,9 +70,14 @@ const publishThenTagPhases = async (session: Session): Promise<void> => {
     expect(await npmStatus(world, '@e2e/beta', '1.1.0')).toBe('404')
     expect(await remoteTags(world)).not.toContain('@v1.1.0')
   })
+}
+
+const partlyUploadedPhases = async (session: Session): Promise<void> => {
+  await session.phase('a published fixture', setupPublishedFixture)
 
   await session.phase('the next run publishes and tags before it plans the next version', async (world) => {
-    await world.must(`rm ${BETA_REFUSED}`)
+    await owedReleaseWithLateIntent(world)
+    await world.must('pnpm --filter @e2e/alpha publish --access public --no-git-checks', { cwd: FIXTURE })
     await freshCheckout(world)
 
     const run = await world.releaseRun(NPM_PUBLISH)
@@ -100,27 +111,30 @@ const nothingOwedPhases = async (session: Session): Promise<void> => {
   })
 }
 
-const headAndNoPublishPhases = async (session: Session): Promise<void> => {
-  await session.phase('fixture and a registry account', setupPublishingFixture)
+const mergedReleasePull = async (world: World): Promise<void> => {
+  await setupPublishedFixture(world)
+  await addIntents(world, 'first')
+  await commitAndPush(world, 'chore: changesets')
 
-  await session.phase('a changeset on a released workspace opens the release PR', async (world) => {
-    await freshCheckout(world)
-    await addIntent(world, 'first')
-    await commitAndPush(world, 'chore: a changeset')
+  const run = await world.releaseRun({ 'ci-workflow': '' })
+  expect(run.results).toEqual({ plan: 'success', publish: 'skipped', release: 'skipped', reconcile: 'success' })
+  await freshCheckout(world)
+  await world.must(`git merge -q --no-edit ${RELEASE_BRANCH} && git push -q origin HEAD:main`, { cwd: FIXTURE })
+}
 
-    const run = await world.releaseRun({ 'ci-workflow': '' })
-    expect(run.results).toEqual({ plan: 'success', publish: 'skipped', release: 'skipped', reconcile: 'success' })
-  })
+const owedHeadPhases = async (session: Session): Promise<void> => {
+  await session.phase('a changeset opens the release PR, and it is merged', mergedReleasePull)
 
   await session.phase('a head that owes a release is left to its own run', async (world) => {
-    await freshCheckout(world)
-    await world.must(`git merge -q --no-edit ${RELEASE_BRANCH} && git push -q origin HEAD:main`, { cwd: FIXTURE })
-
     const reconciled = await world.job('reconcile', { inputs: { 'ci-workflow': '' } })
     expect(reconciled.steps.map((step) => step.code)).toEqual(reconciled.steps.map(() => 0))
     expect(reconciled.steps.find((step) => step.step === 'head')?.outputs['phase']).toBe('release')
     expect(reconciled.steps.map((step) => step.step)).not.toContain('pr')
   })
+}
+
+const tagOnlyPhases = async (session: Session): Promise<void> => {
+  await session.phase('a changeset opens the release PR, and it is merged', mergedReleasePull)
 
   await session.phase('a repository that does not publish to npm tags without uploading', async (world) => {
     await freshCheckout(world)
@@ -140,7 +154,37 @@ const headAndNoPublishPhases = async (session: Session): Promise<void> => {
 
 Feature('Releasing to npm through the workflow').body(({ scenario }) => {
   scenario(
-    'the workflow publishes to npm before it tags, and tags before it versions',
+    'one refused upload tags nothing',
+    Gherkin.Do.pipe(
+      Given('a container world holding a workspace that publishes to npm')(
+        'session',
+        () =>
+          Effect.promise(() =>
+            Session.open({
+              repoRoot,
+              artifacts: artifactsFor('publishing-refused'),
+              filter: process.env['E2E_FILTER'],
+              keep: process.env['E2E_KEEP'] === '1',
+            })
+          ),
+      ),
+      When('the release workflow runs on the owed release')((s) =>
+        Effect.promise(async () => {
+          try {
+            await refusedUploadPhases(s.session)
+          } finally {
+            await s.session.close()
+          }
+        })
+      ),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
+  scenario(
+    'a partly uploaded release is finished before the next version',
     Gherkin.Do.pipe(
       Given('a container world holding a workspace that publishes to npm')(
         'session',
@@ -154,10 +198,10 @@ Feature('Releasing to npm through the workflow').body(({ scenario }) => {
             })
           ),
       ),
-      When('the release workflow runs on each push')((s) =>
+      When('the release workflow runs on the next push')((s) =>
         Effect.promise(async () => {
           try {
-            await publishThenTagPhases(s.session)
+            await partlyUploadedPhases(s.session)
           } finally {
             await s.session.close()
           }
@@ -200,7 +244,7 @@ Feature('Releasing to npm through the workflow').body(({ scenario }) => {
   )
 
   scenario(
-    'an owed head is left alone, and a repository that does not publish only tags',
+    'an owed head is left to its own run',
     Gherkin.Do.pipe(
       Given('a container world holding a released workspace')(
         'session',
@@ -214,10 +258,40 @@ Feature('Releasing to npm through the workflow').body(({ scenario }) => {
             })
           ),
       ),
-      When('the release workflow runs on each push')((s) =>
+      When('reconciliation runs on the merged release')((s) =>
         Effect.promise(async () => {
           try {
-            await headAndNoPublishPhases(s.session)
+            await owedHeadPhases(s.session)
+          } finally {
+            await s.session.close()
+          }
+        })
+      ),
+      Then('every phase reports success')((s) => {
+        expect(s.session.failed).toBe(false)
+      }),
+    ),
+  )
+
+  scenario(
+    'a repository that does not publish only tags',
+    Gherkin.Do.pipe(
+      Given('a container world holding a released workspace')(
+        'session',
+        () =>
+          Effect.promise(() =>
+            Session.open({
+              repoRoot,
+              artifacts: artifactsFor('publishing-tags'),
+              filter: process.env['E2E_FILTER'],
+              keep: process.env['E2E_KEEP'] === '1',
+            })
+          ),
+      ),
+      When('the release workflow runs on the merged release')((s) =>
+        Effect.promise(async () => {
+          try {
+            await tagOnlyPhases(s.session)
           } finally {
             await s.session.close()
           }

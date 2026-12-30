@@ -13,7 +13,7 @@ export {
   ReleaseChangelogMissing,
 } from './github-release.workflow.js'
 export { compareVersions } from './legacy.js'
-export { PlanDeferredUnknown, PlanRelease, PlanSettled, PlanVersion } from './plan-release.workflow.js'
+export { PlanDeferredUnknown, PlanRelease, PlanSettled } from './plan-release.workflow.js'
 export { planCell, PlanRequest } from './plan.js'
 export { PlanDecision, PlanReport } from './plan.schema.js'
 export { pullRequestCell, PullRequestRequest } from './pull-request.js'
@@ -23,7 +23,6 @@ export {
   PullRequestCreated,
   type PullRequestDecision,
   PullRequestHeadInvalid,
-  PullRequestUnversioned,
   PullRequestUpdated,
   PullRequestVacant,
 } from './pull-request.workflow.js'

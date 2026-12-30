@@ -76,10 +76,10 @@ const entriesEqual = (
 
 it.prop(
   '∀state_PlanRelease_≡PhaseFromState',
-  [pendingArb, cycleArb, deferredArb, unknownArb, membersArb, fc.boolean()],
-  ([pending, cycle, deferred, unknownDeferred, members, plannedByPnpm]) => {
+  [pendingArb, cycleArb, deferredArb, unknownArb, membersArb],
+  ([pending, cycle, deferred, unknownDeferred, members]) => {
     const outcome = planRelease(
-      PlanCommand.make({ pending, cycle, deferred, unknownDeferred, members, legacy: [], plannedByPnpm }),
+      PlanCommand.make({ pending, cycle, deferred, unknownDeferred, members, legacy: [] }),
     )
     if (unknownDeferred.length > 0) {
       if (Result.isFailure(outcome) === false) {
@@ -97,20 +97,6 @@ it.prop(
     if (cycle.length > 0) {
       return Match.value(decision).pipe(
         Match.tag('PlanRelease', (release) => entriesEqual([...release.cycle], [...cycle])),
-        Match.tag('PlanVersion', () => false),
-        Match.tag('PlanSettled', () => false),
-        Match.exhaustive,
-      )
-    }
-    if (pending > 0 && !plannedByPnpm) {
-      return Match.value(decision).pipe(
-        Match.tag('PlanVersion', (version) => {
-          if (version.pending !== pending) {
-            return false
-          }
-          return entriesEqual([...version.cycle], [...cycle])
-        }),
-        Match.tag('PlanRelease', () => false),
         Match.tag('PlanSettled', () => false),
         Match.exhaustive,
       )
@@ -123,7 +109,6 @@ it.prop(
         return settled.cycle === 0
       }),
       Match.tag('PlanRelease', () => false),
-      Match.tag('PlanVersion', () => false),
       Match.exhaustive,
     )
   },

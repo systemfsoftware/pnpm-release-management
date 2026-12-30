@@ -3,25 +3,17 @@ import { program, ReporterLive } from '@systemfsoftware/cli-adapter'
 import { Cell } from '@systemfsoftware/effect-cell-types'
 import { channelOf } from '@systemfsoftware/release-language'
 import {
-  bumpCell,
   bumpInputOf,
   pinRootManifestCell,
   pnpmBumpCell,
   pnpmSurfaceCheckCell,
-  syncCell,
+  surfaceTargetsOf,
 } from '@systemfsoftware/version-engine'
 import { ReleaseConfigStoreLive } from '@systemfsoftware/workspace-adapter'
 import { Effect, Layer, Option, Result } from 'effect'
 import { Argument, Command, Flag } from 'effect/unstable/cli'
-import { pinRequestOf, storesOf, syncRequestOf, syncWorkspaceOf, workspaceOf } from './boundary.js'
-import {
-  renderPackageCheck,
-  renderPinDecision,
-  renderRefusal,
-  renderSyncDecision,
-  renderSyncRefusal,
-  renderVersionDecision,
-} from './render.js'
+import { pinRequestOf, storesOf, syncWorkspaceOf, workspaceOf } from './boundary.js'
+import { renderPackageCheck, renderPinDecision, renderRefusal, renderVersionDecision } from './render.js'
 
 const configFlag = Flag.string('config').pipe(Flag.optional)
 
@@ -29,38 +21,20 @@ const runBump = (config: Option.Option<string>, runningBranch: Option.Option<str
   Effect.gen(function*() {
     const workspace = yield* workspaceOf(config)
     const channel = yield* Effect.fromResult(channelOf(workspace.release, Option.getOrUndefined(runningBranch)))
-    const request = bumpInputOf(workspace.release, channel)
-    if (request.strategy === 'pnpm') {
-      return yield* Cell.run(Cell.provide(pnpmBumpCell, storesOf(workspace)), request)
-    }
-    return yield* Cell.run(Cell.provide(bumpCell, storesOf(workspace)), request)
+    return yield* Cell.run(Cell.provide(pnpmBumpCell, storesOf(workspace)), bumpInputOf(workspace.release, channel))
   })
 
 const runSync = (flags: {
   readonly subcommand: Option.Option<string>
-  readonly version: Option.Option<string>
   readonly config: Option.Option<string>
 }) =>
   Effect.gen(function*() {
     const workspace = yield* syncWorkspaceOf(flags.config, flags.subcommand)
-    const request = syncRequestOf(
-      workspace.release,
-      workspace.action,
-      Option.getOrUndefined(flags.version),
+    const check = yield* Cell.run(
+      Cell.provide(pnpmSurfaceCheckCell, storesOf(workspace)),
+      { surfaces: surfaceTargetsOf(workspace.release) },
     )
-    if (request.strategy === 'pnpm' && request.action === 'check') {
-      return yield* Effect.flatMap(
-        Cell.run(Cell.provide(pnpmSurfaceCheckCell, storesOf(workspace)), request),
-        renderPackageCheck,
-      )
-    }
-    const outcome = yield* Cell.run(Cell.provide(syncCell, storesOf(workspace)), request).pipe(
-      Effect.result,
-    )
-    return yield* Result.match(outcome, {
-      onFailure: (refusal) => renderSyncRefusal(refusal, request.manifest.file),
-      onSuccess: renderSyncDecision,
-    })
+    return yield* renderPackageCheck(check)
   })
 
 const runPin = (flags: {
@@ -88,7 +62,6 @@ const bump = Command.make('bump', {
 
 const sync = Command.make('sync', {
   subcommand: Argument.string('subcommand').pipe(Argument.optional),
-  version: Argument.string('version').pipe(Argument.optional),
   config: configFlag,
 }, (flags) => runSync(flags).pipe(Effect.catch(renderRefusal)))
 

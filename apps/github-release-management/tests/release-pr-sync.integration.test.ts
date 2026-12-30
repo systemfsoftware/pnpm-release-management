@@ -23,7 +23,6 @@ const FILES: Files = [
   ['pnpm-workspace.yaml', 'packages:\n  - packages/*\n'],
   ['packages/alpha/package.json', `{\n  "name": "@e2e/alpha",\n  "version": "1.0.0"\n}\n`],
   ['.changeset/README.md', '# Changesets\n'],
-  ['.changeset/changelogs/.gitkeep', ''],
 ]
 
 const openRelease: Pull = {
@@ -66,7 +65,7 @@ const syncReleasePull = (repo: Repo, seed: Seed, step: { readonly bodyFile?: Rel
         base: GitRef.make('main'),
         branch: GitRef.make(RELEASE_BRANCH),
         labels: [ReleaseLabel.make('release')],
-        changelogDir: RelativePath.make('.changeset/changelogs'),
+        ledger: RelativePath.make('.changeset/ledger.yaml'),
         ...step,
       })),
     )

@@ -1,7 +1,6 @@
 # Beta releases
 
-A push to `beta` releases prereleases through the same pipeline as the base branch. It needs pnpm versioning: a
-`release.jsonc` whose `versioning` block names a `strategy` is refused.
+A push to `beta` releases prereleases through the same pipeline as the base branch.
 
 ## Setting up
 

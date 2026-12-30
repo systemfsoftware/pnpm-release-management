@@ -1,6 +1,4 @@
 export { VersionBumped, VersionConsumed, type VersionDecision, VersionIdle } from './bump-versions.workflow.js'
-export { bumpCell } from './bump.js'
-export { BumpInput } from './bump.schema.js'
 export {
   type PackageCheck,
   type PackageDrift,
@@ -21,16 +19,6 @@ export {
 } from './pin-root-manifest.workflow.js'
 export { pnpmBumpCell } from './pnpm-bump.js'
 export { PnpmBumpInput } from './pnpm.schema.js'
-export { bumpInputOf, ROOT_MANIFEST, versionTargetsOf } from './release-requests.js'
-export {
-  SyncActionUnknown,
-  SyncAligned,
-  type SyncDecision,
-  SyncRealigned,
-  SyncRefusal,
-  SyncStrategyMismatch,
-  SyncSurfacesDrifted,
-  SyncVersionMissing,
-} from './sync-surfaces.workflow.js'
-export { pnpmSurfaceCheckCell, syncCell } from './sync.js'
+export { bumpInputOf, ROOT_MANIFEST, surfaceTargetsOf } from './release-requests.js'
+export { pnpmSurfaceCheckCell } from './sync.js'
 export { SyncInput } from './sync.schema.js'
