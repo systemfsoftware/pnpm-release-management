@@ -30,7 +30,7 @@
   "dependencies": {
     "@systemfsoftware/process-adapter": "workspace:*",
     "@systemfsoftware/release-language": "workspace:*",
-    "effect": "^4.0.0-rc.112"
+    "effect": "^4.2.1"
   },
   "devDependencies": {
     "@systemfsoftware/tsconfig": "^2.3.0",
